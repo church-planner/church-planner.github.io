@@ -60,7 +60,7 @@ export default function App() {
 
   if (auth.status === 'loading') return <Message title="Loading…" />
   if (auth.status === 'signedOut') return <Login />
-  if (auth.status === 'recovery') return <NewPassword />
+  if (auth.status === 'recovery') return <NewPassword invite={auth.invite} />
   if (auth.status === 'pending') return <Pending email={auth.email} />
   if (auth.status === 'error') return <Message title="Can't connect" text={auth.message} retry />
   // Hold the app back until the first download finishes, so nobody edits a stale copy.

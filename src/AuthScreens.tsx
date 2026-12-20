@@ -1,10 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { recheck, signOut } from './auth'
-import { supabase } from './cloud'
+import { APP_URL, linkError, supabase } from './cloud'
 import { Field, formData } from './ui'
-
-// Email links come back to wherever the app is hosted (local or GitHub Pages).
-const APP_URL = location.origin + location.pathname
 
 function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -21,7 +18,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
 export function Login() {
   const [mode, setMode] = useState<'in' | 'up' | 'forgot'>('in')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(linkError && `That email link did not work: ${linkError}.`)
   const [info, setInfo] = useState('')
 
   const switchTo = (m: typeof mode) => {
@@ -123,10 +120,11 @@ export function Pending({ email }: { email: string }) {
   )
 }
 
-export function NewPassword() {
+export function NewPassword({ invite }: { invite: boolean }) {
   const [error, setError] = useState('')
   return (
-    <Shell title="Choose a new password">
+    <Shell title={invite ? 'Welcome! Choose a password' : 'Choose a new password'}>
+      {invite && <p style={{ marginBottom: '.8rem' }}>You've been invited to your church's planner. Set a password to finish.</p>}
       <form
         className="stack"
         style={{ gap: '.8rem' }}
@@ -137,7 +135,7 @@ export function NewPassword() {
           else void recheck()
         }}
       >
-        <Field label="New password (at least 8 characters)">
+        <Field label={invite ? 'Password (at least 8 characters)' : 'New password (at least 8 characters)'}>
           <input name="password" type="password" minLength={8} autoComplete="new-password" required autoFocus />
         </Field>
         {error && <p className="notice bad">{error}</p>}

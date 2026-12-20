@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { supabase } from './cloud'
+import { arrivedByInvite, supabase } from './cloud'
 import { startSync, stopSync } from './store'
 
 export type Role = 'admin' | 'staff'
@@ -8,7 +8,7 @@ export type Role = 'admin' | 'staff'
 export type Auth =
   | { status: 'loading' }
   | { status: 'signedOut' }
-  | { status: 'recovery' }
+  | { status: 'recovery'; invite: boolean }
   | { status: 'pending'; email: string }
   | { status: 'member'; role: Role; email: string; userId: string }
   | { status: 'error'; message: string }
@@ -16,6 +16,7 @@ export type Auth =
 const ROLE_KEY = 'church-planner-role-v1'
 
 let state: Auth = { status: 'loading' }
+let inviteHandled = false
 const listeners = new Set<() => void>()
 
 function set(next: Auth) {
@@ -66,7 +67,12 @@ async function resolve(session: Session | null) {
 
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === 'TOKEN_REFRESHED') return
-  if (event === 'PASSWORD_RECOVERY') return set({ status: 'recovery' })
+  if (event === 'PASSWORD_RECOVERY') return set({ status: 'recovery', invite: false })
+  // An invited person arrives signed in but has no password yet: ask for one first.
+  if (arrivedByInvite && session && !inviteHandled) {
+    inviteHandled = true
+    return set({ status: 'recovery', invite: true })
+  }
   if (state.status === 'recovery' && session) return // stay on the new-password form
   // Supabase forbids calling its own API from inside this callback, so defer.
   setTimeout(() => void resolve(session), 0)
