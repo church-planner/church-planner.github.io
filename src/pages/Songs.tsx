@@ -1,0 +1,130 @@
+import { useState } from 'react'
+import { remove, save, uid, useDB } from '../store'
+import type { Song } from '../types'
+import { Empty, Field, Header, Modal, fmtDate, formData } from '../ui'
+
+const blank = (): Song => ({ id: uid(), title: '', author: '', key: '', bpm: '', ccli: '', notes: '' })
+
+export default function Songs() {
+  const db = useDB()
+  const [q, setQ] = useState('')
+  const [editing, setEditing] = useState<Song | null>(null)
+  const isNew = editing ? !db.songs.some((s) => s.id === editing.id) : false
+
+  // Most recent plan date each song was scheduled in, and how many times.
+  const usage = new Map<string, { count: number; last: string }>()
+  for (const plan of db.plans)
+    for (const item of plan.items)
+      if (item.songId) {
+        const u = usage.get(item.songId) ?? { count: 0, last: '' }
+        usage.set(item.songId, { count: u.count + 1, last: plan.date > u.last ? plan.date : u.last })
+      }
+
+  const needle = q.trim().toLowerCase()
+  const list = db.songs
+    .filter((s) => !needle || `${s.title} ${s.author}`.toLowerCase().includes(needle))
+    .sort((a, b) => a.title.localeCompare(b.title))
+
+  return (
+    <>
+      <Header title="Songs" sub="Your song library for service planning">
+        <button className="primary" onClick={() => setEditing(blank())}>
+          Add song
+        </button>
+      </Header>
+      <div className="row" style={{ marginBottom: '1rem' }}>
+        <input className="grow" placeholder="Search title or author" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      <div className="card table-wrap">
+        {list.length === 0 ? (
+          <Empty>{db.songs.length ? 'No songs match that search.' : 'No songs yet.'}</Empty>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Key</th>
+                <th>BPM</th>
+                <th>Times used</th>
+                <th>Last scheduled</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((s) => (
+                <tr key={s.id} className="click" onClick={() => setEditing(s)}>
+                  <td>
+                    <strong>{s.title}</strong>
+                  </td>
+                  <td>{s.author}</td>
+                  <td>{s.key}</td>
+                  <td>{s.bpm}</td>
+                  <td>{usage.get(s.id)?.count ?? 0}</td>
+                  <td>{fmtDate(usage.get(s.id)?.last ?? '') || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {editing && (
+        <Modal title={isNew ? 'Add song' : 'Edit song'} onClose={() => setEditing(null)}>
+          <form
+            className="form"
+            onSubmit={(e) => {
+              save('songs', { ...editing, ...formData(e) })
+              setEditing(null)
+            }}
+          >
+            <div className="full">
+              <Field label="Title">
+                <input name="title" defaultValue={editing.title} required autoFocus />
+              </Field>
+            </div>
+            <div className="full">
+              <Field label="Author">
+                <input name="author" defaultValue={editing.author} />
+              </Field>
+            </div>
+            <Field label="Key">
+              <input name="key" defaultValue={editing.key} />
+            </Field>
+            <Field label="BPM">
+              <input name="bpm" defaultValue={editing.bpm} />
+            </Field>
+            <div className="full">
+              <Field label="CCLI number">
+                <input name="ccli" defaultValue={editing.ccli} />
+              </Field>
+            </div>
+            <div className="full">
+              <Field label="Notes (arrangement, links to charts)">
+                <textarea name="notes" rows={3} defaultValue={editing.notes} />
+              </Field>
+            </div>
+            <div className="form-actions">
+              {isNew ? (
+                <span />
+              ) : (
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => {
+                    if (confirm(`Delete "${editing.title}"? Past plans keep the song title.`)) {
+                      remove('songs', editing.id)
+                      setEditing(null)
+                    }
+                  }}
+                >
+                  Delete
+                </button>
+              )}
+              <button className="primary">Save</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </>
+  )
+}

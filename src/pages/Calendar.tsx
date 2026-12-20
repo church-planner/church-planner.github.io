@@ -1,0 +1,167 @@
+import { useState } from 'react'
+import { remove, save, uid, useDB } from '../store'
+import type { ChurchEvent } from '../types'
+import { Field, Header, Modal, formData, today, ymd } from '../ui'
+
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** Two events clash when they share a room on the same day and their times overlap. */
+function findConflict(ev: ChurchEvent, all: ChurchEvent[]) {
+  if (!ev.room.trim() || !ev.start || !ev.end) return undefined
+  return all.find(
+    (o) =>
+      o.id !== ev.id &&
+      o.date === ev.date &&
+      o.room.trim().toLowerCase() === ev.room.trim().toLowerCase() &&
+      o.start &&
+      o.end &&
+      ev.start < o.end &&
+      o.start < ev.end,
+  )
+}
+
+export default function Calendar() {
+  const db = useDB()
+  const [month, setMonth] = useState(() => {
+    const d = new Date()
+    return new Date(d.getFullYear(), d.getMonth(), 1)
+  })
+  const [editing, setEditing] = useState<ChurchEvent | null>(null)
+  const isNew = editing ? !db.events.some((e) => e.id === editing.id) : false
+
+  const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
+  const cells: (string | null)[] = [
+    ...Array<null>(month.getDay()).fill(null),
+    ...Array.from({ length: daysInMonth }, (_, i) => ymd(new Date(month.getFullYear(), month.getMonth(), i + 1))),
+  ]
+  while (cells.length % 7) cells.push(null)
+
+  const newEvent = (date: string): ChurchEvent => ({ id: uid(), title: '', date, start: '18:00', end: '19:00', room: '', description: '' })
+
+  return (
+    <>
+      <Header title="Calendar" sub="Events and room bookings. Service plans appear in purple.">
+        <button onClick={() => shift(-1)} aria-label="Previous month">
+          ←
+        </button>
+        <strong style={{ minWidth: '9.5rem', textAlign: 'center' }}>
+          {month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+        </strong>
+        <button onClick={() => shift(1)} aria-label="Next month">
+          →
+        </button>
+        <button className="primary" onClick={() => setEditing(newEvent(today()))}>
+          New event
+        </button>
+      </Header>
+
+      <div className="cal">
+        {DOW.map((d) => (
+          <div key={d} className="dow">
+            {d}
+          </div>
+        ))}
+        {cells.map((date, i) =>
+          date === null ? (
+            <div key={i} className="day out" />
+          ) : (
+            <div key={i} className={`day ${date === today() ? 'today' : ''}`} onClick={() => setEditing(newEvent(date))}>
+              <span className="n">{Number(date.slice(8))}</span>
+              {db.plans
+                .filter((p) => p.date === date)
+                .map((p) => (
+                  <a key={p.id} className="chip plan" href={`#/services/${p.id}`} onClick={(e) => e.stopPropagation()}>
+                    {p.time} {p.title}
+                  </a>
+                ))}
+              {db.events
+                .filter((e) => e.date === date)
+                .sort((a, b) => a.start.localeCompare(b.start))
+                .map((ev) => (
+                  <button
+                    key={ev.id}
+                    className="chip"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setEditing(ev)
+                    }}
+                  >
+                    {ev.start} {ev.title}
+                  </button>
+                ))}
+            </div>
+          ),
+        )}
+      </div>
+
+      {editing && (
+        <Modal title={isNew ? 'New event' : 'Edit event'} onClose={() => setEditing(null)}>
+          <form
+            className="form"
+            onSubmit={(e) => {
+              const ev: ChurchEvent = { ...editing, ...formData(e) }
+              if (ev.start && ev.end && ev.end <= ev.start) return alert('The end time must be after the start time.')
+              const clash = findConflict(ev, db.events)
+              if (clash && !confirm(`"${clash.title}" already has ${clash.room} from ${clash.start} to ${clash.end} that day. Save anyway?`))
+                return
+              save('events', ev)
+              setEditing(null)
+            }}
+          >
+            <div className="full">
+              <Field label="Title">
+                <input name="title" defaultValue={editing.title} required autoFocus />
+              </Field>
+            </div>
+            <div className="full">
+              <Field label="Date">
+                <input name="date" type="date" defaultValue={editing.date} required />
+              </Field>
+            </div>
+            <Field label="Starts">
+              <input name="start" type="time" defaultValue={editing.start} />
+            </Field>
+            <Field label="Ends">
+              <input name="end" type="time" defaultValue={editing.end} />
+            </Field>
+            <div className="full">
+              <Field label="Room (used to warn about double bookings)">
+                <input name="room" defaultValue={editing.room} list="rooms" />
+              </Field>
+              <datalist id="rooms">
+                {[...new Set(db.events.map((e) => e.room).filter(Boolean))].map((r) => (
+                  <option key={r} value={r} />
+                ))}
+              </datalist>
+            </div>
+            <div className="full">
+              <Field label="Description">
+                <textarea name="description" rows={3} defaultValue={editing.description} />
+              </Field>
+            </div>
+            <div className="form-actions">
+              {isNew ? (
+                <span />
+              ) : (
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => {
+                    if (confirm(`Delete "${editing.title}"?`)) {
+                      remove('events', editing.id)
+                      setEditing(null)
+                    }
+                  }}
+                >
+                  Delete
+                </button>
+              )}
+              <button className="primary">Save</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </>
+  )
+}

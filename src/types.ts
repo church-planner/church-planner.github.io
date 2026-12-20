@@ -1,0 +1,124 @@
+export type PersonStatus = 'member' | 'visitor' | 'inactive'
+
+export interface Person {
+  id: string
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+  birthdate: string
+  status: PersonStatus
+  household: string
+  notes: string
+}
+
+export interface Song {
+  id: string
+  title: string
+  author: string
+  key: string
+  bpm: string
+  ccli: string
+  notes: string
+}
+
+export interface Team {
+  id: string
+  name: string
+  positions: string[]
+}
+
+export interface PlanItem {
+  id: string
+  type: 'song' | 'item' | 'header'
+  title: string
+  songId?: string
+  minutes: number
+  notes: string
+}
+
+export type AssignmentStatus = 'pending' | 'confirmed' | 'declined'
+
+export interface Assignment {
+  id: string
+  personId: string
+  teamId: string
+  position: string
+  status: AssignmentStatus
+}
+
+export interface Plan {
+  id: string
+  date: string
+  time: string
+  title: string
+  series: string
+  items: PlanItem[]
+  assignments: Assignment[]
+}
+
+export interface GroupSession {
+  id: string
+  date: string
+  presentIds: string[]
+}
+
+export interface Group {
+  id: string
+  name: string
+  description: string
+  meetingDay: string
+  location: string
+  leaderId: string
+  memberIds: string[]
+  sessions: GroupSession[]
+}
+
+export interface ChurchEvent {
+  id: string
+  title: string
+  date: string
+  start: string
+  end: string
+  room: string
+  description: string
+}
+
+export interface CheckIn {
+  id: string
+  eventName: string
+  date: string
+  personId: string
+  code: string
+  time: string
+  checkedOutAt: string
+}
+
+export interface Fund {
+  id: string
+  name: string
+}
+
+export interface Donation {
+  id: string
+  personId: string
+  fundId: string
+  amount: number
+  date: string
+  method: string
+  note: string
+}
+
+export interface DB {
+  churchName: string
+  currency: string
+  people: Person[]
+  songs: Song[]
+  teams: Team[]
+  plans: Plan[]
+  groups: Group[]
+  events: ChurchEvent[]
+  checkins: CheckIn[]
+  funds: Fund[]
+  donations: Donation[]
+}
