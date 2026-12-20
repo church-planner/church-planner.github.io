@@ -3,12 +3,14 @@ import type { Session } from '@supabase/supabase-js'
 import { arrivedByInvite, supabase } from './cloud'
 import { startSync, stopSync } from './store'
 
+/** 'admin' manages everything; 'staff' is the standard, view-only level. */
 export type Role = 'admin' | 'staff'
 
 export type Auth =
   | { status: 'loading' }
   | { status: 'signedOut' }
   | { status: 'recovery'; invite: boolean }
+  | { status: 'mfa' }
   | { status: 'pending'; email: string }
   | { status: 'member'; role: Role; email: string; userId: string }
   | { status: 'error'; message: string }
@@ -34,6 +36,14 @@ export function useAuth(): Auth {
   )
 }
 
+/** For event handlers and non-component code; components should use useIsAdmin. */
+export const isAdminNow = () => state.status === 'member' && state.role === 'admin'
+
+export function useIsAdmin() {
+  const auth = useAuth()
+  return auth.status === 'member' && auth.role === 'admin'
+}
+
 async function resolve(session: Session | null) {
   if (!session) {
     stopSync(false)
@@ -43,6 +53,13 @@ async function resolve(session: Session | null) {
   const userId = session.user.id
   const email = session.user.email ?? ''
   if (state.status === 'member' && state.userId === userId) return // tab refocus, nothing changed
+
+  // Someone with two-step verification turned on must enter a code before anything loads.
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+    stopSync(false)
+    return set({ status: 'mfa' })
+  }
 
   let role: string | null = null
   const { data, error } = await supabase.rpc('join_church')
@@ -58,7 +75,7 @@ async function resolve(session: Session | null) {
 
   if (role === 'admin' || role === 'staff') {
     set({ status: 'member', role, email, userId })
-    void startSync()
+    void startSync(role === 'admin')
   } else {
     stopSync(false)
     set({ status: 'pending', email })
@@ -78,7 +95,7 @@ supabase.auth.onAuthStateChange((event, session) => {
   setTimeout(() => void resolve(session), 0)
 })
 
-/** Re-checks the signed-in user's role (used by "Check again" and after a password reset). */
+/** Re-checks the signed-in user's role (used by "Check again", after a password reset, after a code). */
 export async function recheck() {
   const { data } = await supabase.auth.getSession()
   if (state.status !== 'member') set({ status: 'loading' })

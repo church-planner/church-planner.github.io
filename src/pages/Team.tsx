@@ -61,6 +61,14 @@ export default function Team() {
     setSending(false)
     await load()
   }
+  const resetMfa = async (m: Member) => {
+    if (!confirm(`Remove two-step verification for ${m.email}? They will sign in with their password only until they set it up again.`)) return
+    const { error } = await supabase.functions.invoke('invite-member', { body: { action: 'reset-mfa', userId: m.user_id } })
+    if (error) {
+      const detail = await (error as { context?: Response }).context?.json().catch(() => null)
+      setError(detail?.error ?? error.message)
+    } else setNotice(`Two-step verification was reset for ${m.email}.`)
+  }
   const removeMember = async (m: Member) => {
     if (!confirm(`Remove ${m.email}? They will lose access to all church data.`)) return
     const { error } = await supabase.from('members').delete().eq('user_id', m.user_id)
@@ -78,13 +86,14 @@ export default function Team() {
       </div>
       {auth.role !== 'admin' ? (
         <p className="muted small" style={{ marginTop: '.5rem' }}>
-          You have staff access. Only an administrator can approve or remove people.
+          You have view-only access. Only an administrator can approve or remove people.
         </p>
       ) : (
         <>
           <p className="muted small" style={{ marginTop: '.5rem' }}>
-            Invite someone by email and they get access as soon as they open the link. Anyone who creates an account
-            on their own appears here as pending, and sees nothing until you approve them.
+            Invite someone by email and they get view-only access as soon as they open the link. Make someone an admin
+            to let them edit, see giving and change settings. Anyone who creates an account on their own appears here
+            as pending, and sees nothing until you approve them.
           </p>
           <form
             className="row"
@@ -107,7 +116,7 @@ export default function Team() {
                 <div className="grow">
                   {m.email} {m.user_id === me && <span className="muted small">(you)</span>}
                 </div>
-                <span className={`badge ${m.role === 'pending' ? 'pending' : ''}`}>{m.role}</span>
+                <span className={`badge ${m.role === 'pending' ? 'pending' : ''}`}>{m.role === 'staff' ? 'View only' : m.role}</span>
                 {m.user_id !== me && (
                   <>
                     {m.role === 'pending' && (
@@ -122,7 +131,12 @@ export default function Team() {
                     )}
                     {m.role === 'admin' && (
                       <button className="sm" onClick={() => void setRole(m, 'staff')}>
-                        Make staff
+                        Make view only
+                      </button>
+                    )}
+                    {m.role !== 'pending' && (
+                      <button className="ghost sm" onClick={() => void resetMfa(m)}>
+                        Reset 2-step
                       </button>
                     )}
                     <button className="ghost sm danger" onClick={() => void removeMember(m)}>

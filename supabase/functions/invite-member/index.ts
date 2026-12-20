@@ -1,8 +1,9 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-// Sends an email invitation and pre-approves the invited person as staff.
-// JWT verification is done here (not at the gateway): the caller must be a signed-in admin.
-// Deployed to Supabase as the `invite-member` edge function with verify_jwt = false.
+// Admin-only actions that need the service key:
+//   { action: 'invite', email, redirectTo }  emails an invitation and pre-approves the person
+//   { action: 'reset-mfa', userId }          removes someone's two-step verification
+// JWT verification is done here (verify_jwt = false at the gateway).
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -26,14 +27,35 @@ Deno.serve(async (req: Request) => {
   if (callerError || !caller.user) return json({ error: 'Please sign in again.' }, 401)
 
   const { data: me } = await admin.from('members').select('role').eq('user_id', caller.user.id).maybeSingle()
-  if (me?.role !== 'admin') return json({ error: 'Only an administrator can send invitations.' }, 403)
+  if (me?.role !== 'admin') return json({ error: 'Only an administrator can do this.' }, 403)
 
-  let body: { email?: unknown; redirectTo?: unknown }
+  // An admin who uses two-step verification must have completed it in this session.
+  const hasMfa = (caller.user.factors ?? []).some((f) => f.status === 'verified')
+  let aal = ''
+  try {
+    aal = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal ?? ''
+  } catch {
+    // unreadable token: treated as not verified
+  }
+  if (hasMfa && aal !== 'aal2') return json({ error: 'Finish two-step verification first.' }, 403)
+
+  let body: { action?: unknown; email?: unknown; redirectTo?: unknown; userId?: unknown }
   try {
     body = await req.json()
   } catch {
     return json({ error: 'Invalid request.' }, 400)
   }
+
+  if (body.action === 'reset-mfa') {
+    const userId = typeof body.userId === 'string' ? body.userId : ''
+    const { data: target } = await admin.from('members').select('user_id').eq('user_id', userId).maybeSingle()
+    if (!target) return json({ error: 'That person was not found.' }, 404)
+    const { data: list, error } = await admin.auth.admin.mfa.listFactors({ userId })
+    if (error) return json({ error: error.message }, 500)
+    for (const factor of list.factors) await admin.auth.admin.mfa.deleteFactor({ id: factor.id, userId })
+    return json({ status: 'reset', removed: list.factors.length })
+  }
+
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ error: 'Enter a valid email address.' }, 400)
   const redirectTo = typeof body.redirectTo === 'string' && /^https?:\/\//.test(body.redirectTo) ? body.redirectTo : undefined

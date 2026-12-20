@@ -28,7 +28,7 @@ export default function Songs() {
   return (
     <>
       <Header title="Songs" sub="Your song library for service planning">
-        <button className="primary" onClick={() => setEditing(blank())}>
+        <button className="primary admin-only" onClick={() => setEditing(blank())}>
           Add song
         </button>
       </Header>

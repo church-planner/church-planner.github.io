@@ -50,7 +50,7 @@ export default function People() {
   return (
     <>
       <Header title="People" sub={`${db.people.length} in the directory`}>
-        <button className="primary" onClick={() => setEditing(blank())}>
+        <button className="primary admin-only" onClick={() => setEditing(blank())}>
           Add person
         </button>
       </Header>

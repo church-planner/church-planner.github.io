@@ -1,7 +1,12 @@
 import { useState } from 'react'
-import { remove, uid, update, useDB } from '../store'
+import { useIsAdmin } from '../auth'
+import { remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
-import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName } from '../ui'
+import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd } from '../ui'
+
+// Section names most churches use to break up a service; anything else can be typed in.
+const SECTIONS = ['Pre-Service', 'Worship', 'Welcome', 'Announcements', 'Offering', 'Message', 'Response', 'Communion', 'Closing', 'Post-Service']
+const ITEMS = ['Countdown', 'Call to Worship', 'Welcome', 'Announcements', 'Prayer', 'Scripture Reading', 'Offering', 'Sermon', 'Communion', 'Baptism', 'Testimony', 'Video', 'Benediction']
 
 const NEXT_STATUS: Record<AssignmentStatus, AssignmentStatus> = {
   pending: 'confirmed',
@@ -9,12 +14,18 @@ const NEXT_STATUS: Record<AssignmentStatus, AssignmentStatus> = {
   declined: 'pending',
 }
 
-export default function PlanDetail({ id }: { id: string }) {
+/**
+ * One service plan. Everyone gets the read-only view; admins switch to `edit` (#/services/<id>/edit)
+ * to change it. The view is the edit page with its controls hidden, so both always match.
+ */
+export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) {
   const db = useDB()
+  const admin = useIsAdmin()
   const plan = db.plans.find((p) => p.id === id)
   const [editing, setEditing] = useState(false)
   const [songId, setSongId] = useState('')
   const [teamId, setTeamId] = useState('')
+  const [kind, setKind] = useState<'item' | 'header'>('item')
 
   if (!plan)
     return (
@@ -36,12 +47,26 @@ export default function PlanDetail({ id }: { id: string }) {
       ;[p.items[index], p.items[j]] = [p.items[j], p.items[index]]
     })
 
+  const duplicate = () => {
+    const next = new Date(plan.date + 'T00:00')
+    next.setDate(next.getDate() + 7)
+    const copyId = uid()
+    save('plans', {
+      ...plan,
+      id: copyId,
+      date: ymd(next),
+      items: plan.items.map((i) => ({ ...i, id: uid() })),
+      assignments: plan.assignments.map((a) => ({ ...a, id: uid(), status: 'pending' as const })),
+    })
+    location.hash = `#/services/${copyId}/edit`
+  }
+
   const total = plan.items.reduce((sum, i) => sum + (i.minutes || 0), 0)
   const team = db.teams.find((t) => t.id === teamId)
   const people = [...db.people].filter((p) => p.status !== 'inactive').sort(byName)
 
   return (
-    <>
+    <div className={edit ? 'plan-edit' : 'view-only'}>
       <Header
         title={plan.title}
         sub={`${fmtDate(plan.date)}${plan.time ? ' · ' + plan.time : ''}${plan.series ? ' · ' + plan.series : ''}`}
@@ -52,10 +77,28 @@ export default function PlanDetail({ id }: { id: string }) {
         <button className="no-print" onClick={() => print()}>
           Print
         </button>
-        <button className="no-print" onClick={() => setEditing(true)}>
+        {admin && !edit && (
+          <a className="btn primary no-print" href={`#/services/${id}/edit`}>
+            Edit plan
+          </a>
+        )}
+        <button className="no-print admin-only" onClick={duplicate} title="Copy this plan to the following week">
+          Duplicate
+        </button>
+        <button className="no-print admin-only" onClick={() => setEditing(true)}>
           Edit details
         </button>
+        {edit && (
+          <a className="btn primary no-print" href={`#/services/${id}`}>
+            Done
+          </a>
+        )}
       </Header>
+      {edit && (
+        <p className="notice info no-print" style={{ marginBottom: '1rem' }}>
+          You're editing this plan. Changes save automatically. Press Done to see it the way everyone else does.
+        </p>
+      )}
 
       <div className="two-col">
         <div className="card">
@@ -89,7 +132,7 @@ export default function PlanDetail({ id }: { id: string }) {
                     />
                   )}
                   {item.type !== 'header' && <span className="muted small">min</span>}
-                  <span className="no-print row" style={{ gap: 0 }}>
+                  <span className="no-print admin-only row" style={{ gap: 0 }}>
                     <button className="ghost sm" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>
                       ↑
                     </button>
@@ -105,7 +148,19 @@ export default function PlanDetail({ id }: { id: string }) {
             </ul>
           )}
 
-          <div className="stack no-print" style={{ marginTop: '1rem', gap: '.6rem' }}>
+          <div className="stack no-print admin-only" style={{ marginTop: '1rem', gap: '.6rem' }}>
+            <div className="picks">
+              <span className="muted small">Add a section:</span>
+              {SECTIONS.map((name) => (
+                <button
+                  key={name}
+                  className="pick"
+                  onClick={() => mut((p) => p.items.push({ id: uid(), type: 'header', title: name, minutes: 0, notes: '' }))}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
             <div className="row">
               <select className="grow" value={songId} onChange={(e) => setSongId(e.target.value)} aria-label="Song to add">
                 <option value="">Choose a song…</option>
@@ -145,11 +200,27 @@ export default function PlanDetail({ id }: { id: string }) {
                 form.reset()
               }}
             >
-              <select name="kind" aria-label="Kind">
+              <select name="kind" aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value as 'item' | 'header')}>
                 <option value="item">Item</option>
                 <option value="header">Section header</option>
               </select>
-              <input className="grow" name="title" placeholder="e.g. Sermon, Prayer, Offering" required />
+              <input
+                className="grow"
+                name="title"
+                list={kind === 'header' ? 'section-names' : 'item-names'}
+                placeholder={kind === 'header' ? 'Pick a section or type your own' : 'e.g. Sermon, Prayer, Offering'}
+                required
+              />
+              <datalist id="section-names">
+                {SECTIONS.map((n) => (
+                  <option key={n} value={n} />
+                ))}
+              </datalist>
+              <datalist id="item-names">
+                {ITEMS.map((n) => (
+                  <option key={n} value={n} />
+                ))}
+              </datalist>
               <input name="notes" placeholder="Notes" style={{ width: '8rem' }} />
               <input name="minutes" type="number" min={0} defaultValue={5} style={{ width: '4.5rem' }} aria-label="Minutes" />
               <button>Add</button>
@@ -179,7 +250,7 @@ export default function PlanDetail({ id }: { id: string }) {
                   >
                     {a.status}
                   </button>
-                  <button className="ghost sm danger no-print" aria-label="Remove" onClick={() => mut((p) => p.assignments.splice(i, 1))}>
+                  <button className="ghost sm danger no-print admin-only" aria-label="Remove" onClick={() => mut((p) => p.assignments.splice(i, 1))}>
                     ✕
                   </button>
                 </li>
@@ -188,10 +259,10 @@ export default function PlanDetail({ id }: { id: string }) {
           )}
 
           {db.teams.length === 0 || people.length === 0 ? (
-            <p className="muted small no-print">Add people and teams first, then schedule them here.</p>
+            <p className="muted small no-print admin-only">Add people and teams first, then schedule them here.</p>
           ) : (
             <form
-              className="stack no-print"
+              className="stack no-print admin-only"
               style={{ gap: '.5rem', marginTop: '1rem' }}
               onSubmit={(e) => {
                 const f = formData(e)
@@ -234,7 +305,7 @@ export default function PlanDetail({ id }: { id: string }) {
               <button className="primary">Schedule</button>
             </form>
           )}
-          <p className="muted small no-print" style={{ marginTop: '.75rem' }}>
+          <p className="muted small no-print admin-only" style={{ marginTop: '.75rem' }}>
             Click a status badge to cycle pending → confirmed → declined.
           </p>
         </div>
@@ -284,6 +355,6 @@ export default function PlanDetail({ id }: { id: string }) {
           </form>
         </Modal>
       )}
-    </>
+    </div>
   )
 }

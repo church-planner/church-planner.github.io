@@ -60,6 +60,8 @@ let db: DB = load()
 const pending = new Map<string, Row>(loadPending())
 let status: SyncStatus = 'local'
 let active = false
+/** Standard (view-only) members never queue or upload changes. */
+let canWrite = false
 let flushing = false
 let flushTimer: ReturnType<typeof setTimeout> | undefined
 let channel: RealtimeChannel | null = null
@@ -169,6 +171,14 @@ async function fetchAll(): Promise<Row[]> {
 
 async function hydrate() {
   const rows = await fetchAll()
+  if (!canWrite) {
+    pending.clear()
+    savePending()
+    const view: DB = { ...emptyDB(), funds: [] }
+    for (const row of rows) applyRow(view, row)
+    setLocal(view)
+    return
+  }
   if (rows.length === 0) {
     // Brand-new shared database: whatever this device holds becomes the starting data.
     queueDiff({ ...emptyDB(), funds: [], churchName: '', currency: '' }, db)
@@ -203,9 +213,10 @@ function onWake() {
 }
 
 /** Call once a signed-in, approved member is known. Safe to call repeatedly. */
-export async function startSync() {
+export async function startSync(write: boolean) {
   if (active) return
   active = true
+  canWrite = write
   setStatus('loading')
   await refresh()
   if (!active) return
@@ -226,6 +237,7 @@ export async function startSync() {
 /** Stops syncing. With `clear`, also wipes this device's copy (used on sign-out). */
 export function stopSync(clear: boolean) {
   active = false
+  canWrite = false
   clearTimeout(flushTimer)
   if (channel) void supabase.removeChannel(channel)
   channel = null
@@ -241,7 +253,11 @@ export function stopSync(clear: boolean) {
 
 export const unsavedCount = () => pending.size
 
+/** Pulls the latest data right now (used after server-side actions such as accepting a request). */
+export const syncNow = () => refresh()
+
 export function setDB(next: DB) {
+  if (!canWrite) return // view-only: the database would reject it anyway
   const prev = db
   setLocal(next)
   queueDiff(prev, next)

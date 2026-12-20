@@ -1,14 +1,17 @@
 import { useRef } from 'react'
 import { sampleDB } from '../seed'
+import { useIsAdmin } from '../auth'
 import { emptyDB, setDB, update, useDB } from '../store'
 import type { DB } from '../types'
 import { Field, Header, downloadFile, toast, today } from '../ui'
+import Account from './Account'
 import Team from './Team'
 
 const ARRAYS = ['people', 'songs', 'teams', 'plans', 'groups', 'events', 'checkins', 'funds', 'donations'] as const
 
 export default function Settings() {
   const db = useDB()
+  const admin = useIsAdmin()
   const fileInput = useRef<HTMLInputElement>(null)
   const hasData = ARRAYS.some((k) => k !== 'funds' && db[k].length > 0)
 
@@ -22,6 +25,16 @@ export default function Settings() {
       toast('That file is not a Church Planner backup.')
     }
   }
+
+  if (!admin)
+    return (
+      <>
+        <Header title="Account" sub="You have view-only access. An administrator manages the church's data." />
+        <div className="stack" style={{ maxWidth: 640 }}>
+          <Account />
+        </div>
+      </>
+    )
 
   return (
     <>
@@ -42,6 +55,8 @@ export default function Settings() {
             </Field>
           </div>
         </div>
+
+        <Account />
 
         <Team />
 

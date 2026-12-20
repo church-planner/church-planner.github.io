@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { useIsAdmin } from './auth'
 import { Icon } from './icons'
 import type { Person } from './types'
 
@@ -32,6 +33,7 @@ export const byName = (a: Person, b: Person) =>
   (a.lastName + a.firstName).localeCompare(b.lastName + b.firstName)
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const admin = useIsAdmin()
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-label={title}>
@@ -41,7 +43,10 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
             ✕
           </button>
         </div>
-        {children}
+        {/* Standard members can open a record to read it, but every control inside is disabled. */}
+        <fieldset className="plain" disabled={!admin}>
+          {children}
+        </fieldset>
       </div>
     </div>
   )
@@ -139,4 +144,31 @@ export function Toasts() {
       ))}
     </div>
   )
+}
+
+/** Saves a one-event calendar file; phones and desktop calendars offer to add it when opened. */
+export function downloadIcs(ev: { uid: string; title: string; date: string; time: string; description: string }) {
+  const esc = (s: string) => s.replace(/[\\;,]/g, (m) => '\\' + m).replace(/\n/g, '\\n')
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+  const local = (d: Date) =>
+    `${ymd(d).replace(/-/g, '')}T${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}00`
+  let when: string[]
+  if (ev.time) {
+    const start = new Date(`${ev.date}T${ev.time}`)
+    when = [`DTSTART:${local(start)}`, `DTEND:${local(new Date(start.getTime() + 90 * 60000))}`]
+  } else when = [`DTSTART;VALUE=DATE:${ev.date.replace(/-/g, '')}`]
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Church Planner//EN',
+    'BEGIN:VEVENT',
+    `UID:${ev.uid}@church-planner`,
+    `DTSTAMP:${stamp}`,
+    ...when,
+    `SUMMARY:${esc(ev.title)}`,
+    `DESCRIPTION:${esc(ev.description)}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ]
+  downloadFile(`${ev.title.replace(/[^\w -]/g, '').trim() || 'event'}.ics`, lines.join('\r\n'), 'text/calendar')
 }

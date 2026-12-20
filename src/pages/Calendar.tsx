@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { isAdminNow } from '../auth'
 import { remove, save, uid, useDB } from '../store'
+import { useMe } from './Mine'
 import type { ChurchEvent } from '../types'
 import { Field, Header, Modal, formData, toast, today, ymd } from '../ui'
 
@@ -27,6 +29,10 @@ export default function Calendar() {
     return new Date(d.getFullYear(), d.getMonth(), 1)
   })
   const [editing, setEditing] = useState<ChurchEvent | null>(null)
+  const me = useMe()
+  /** The position I accepted in a plan, so my serving dates stand out on the calendar. */
+  const myRole = (planId: string) =>
+    me && db.plans.find((p) => p.id === planId)?.assignments.find((a) => a.personId === me.id && a.status === 'confirmed')?.position
   const isNew = editing ? !db.events.some((e) => e.id === editing.id) : false
 
   const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
@@ -41,7 +47,7 @@ export default function Calendar() {
 
   return (
     <>
-      <Header title="Calendar" sub="Events and room bookings. Service plans appear in purple.">
+      <Header title="Calendar" sub="Events, room bookings and service plans. Services you accepted to serve at are highlighted.">
         <button onClick={() => shift(-1)} aria-label="Previous month">
           ←
         </button>
@@ -51,7 +57,7 @@ export default function Calendar() {
         <button onClick={() => shift(1)} aria-label="Next month">
           →
         </button>
-        <button className="primary" onClick={() => setEditing(newEvent(today()))}>
+        <button className="primary admin-only" onClick={() => setEditing(newEvent(today()))}>
           New event
         </button>
       </Header>
@@ -66,13 +72,20 @@ export default function Calendar() {
           date === null ? (
             <div key={i} className="day out" />
           ) : (
-            <div key={i} className={`day ${date === today() ? 'today' : ''}`} onClick={() => setEditing(newEvent(date))}>
+            <div key={i} className={`day ${date === today() ? 'today' : ''}`} onClick={() => isAdminNow() && setEditing(newEvent(date))}>
               <span className="n">{Number(date.slice(8))}</span>
               {db.plans
                 .filter((p) => p.date === date)
                 .map((p) => (
-                  <a key={p.id} className="chip plan" href={`#/services/${p.id}`} onClick={(e) => e.stopPropagation()}>
+                  <a
+                    key={p.id}
+                    className={myRole(p.id) ? 'chip plan mine' : 'chip plan'}
+                    href={`#/services/${p.id}`}
+                    title={myRole(p.id) ? `You are serving: ${myRole(p.id)}` : p.title}
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     {p.time} {p.title}
+                    {myRole(p.id) && ` · You: ${myRole(p.id)}`}
                   </a>
                 ))}
               {db.events

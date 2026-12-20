@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
-import { Login, Message, NewPassword, Pending } from './AuthScreens'
+import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
 import { Icon, type IconName } from './icons'
 import { unsavedCount, useDB, useSyncStatus, type SyncStatus } from './store'
 import { Toasts } from './ui'
@@ -58,52 +58,56 @@ export default function App() {
   const auth = useAuth()
   const db = useDB()
   const sync = useSyncStatus()
-  const [section = '', id] = useRoute()
+  const [section = '', id, sub] = useRoute()
 
   if (auth.status === 'loading') return <Message title="Loading…" />
   if (auth.status === 'signedOut') return <Login />
   if (auth.status === 'recovery') return <NewPassword invite={auth.invite} />
+  if (auth.status === 'mfa') return <MfaChallenge />
   if (auth.status === 'pending') return <Pending email={auth.email} />
   if (auth.status === 'error') return <Message title="Can't connect" text={auth.message} retry />
   // Hold the app back until the first download finishes, so nobody edits a stale copy.
   if (sync === 'loading' || sync === 'local') return <Message title="Loading your church data…" />
 
+  const admin = auth.role === 'admin'
   let page
   if (section === 'people') page = <People />
-  else if (section === 'services') page = id ? <PlanDetail id={id} /> : <Services />
+  else if (section === 'services') page = id ? <PlanDetail id={id} edit={admin && sub === 'edit'} /> : <Services />
   else if (section === 'songs') page = <Songs />
   else if (section === 'groups') page = id ? <GroupDetail id={id} /> : <Groups />
   else if (section === 'calendar') page = <Calendar />
   else if (section === 'checkins') page = <CheckIns />
-  else if (section === 'giving') page = <Giving />
+  else if (section === 'giving' && admin) page = <Giving />
   else if (section === 'settings') page = <Settings />
   else page = <Dashboard />
 
   return (
-    <div className="app">
+    <div className={admin ? 'app' : 'app view-only'}>
       <nav className="sidebar">
         <div className="brand">
           <span className="brand-mark">{(db.churchName.trim()[0] ?? 'C').toUpperCase()}</span>
           {db.churchName}
         </div>
         <div className="nav-links">
-          {NAV.map(([path, label]) => (
+          {NAV.filter(([path]) => admin || path !== 'giving').map(([path, label]) => (
             <a key={path} href={`#/${path}`} className={section === path ? 'active' : ''}>
               <Icon name={(path || 'home') as IconName} />
-              {label}
+              {path === 'settings' && !admin ? 'Account' : label}
             </a>
           ))}
         </div>
         <div className="sidebar-foot">
           <div className={`sync ${sync}`}>{SYNC_LABEL[sync]}</div>
-          <div className="who-email">{auth.email}</div>
+          <div className="who-email">
+            {auth.email} · {admin ? 'Admin' : 'View only'}
+          </div>
           <button className="ghost sm" onClick={confirmSignOut}>
             Sign out
           </button>
         </div>
       </nav>
       <main>
-        <div className="page" key={`${section}/${id ?? ''}`}>
+        <div className="page" key={`${section}/${id ?? ''}/${sub ?? ''}`}>
           {page}
         </div>
       </main>

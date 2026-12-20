@@ -87,7 +87,7 @@ export default function CheckIns() {
                     <span className="badge inactive">Checked out</span>
                   ) : (
                     <button
-                      className="sm"
+                      className="sm admin-only"
                       onClick={() =>
                         update((d) => {
                           const rec = d.checkins.find((x) => x.id === c.id)
@@ -98,7 +98,7 @@ export default function CheckIns() {
                       Check out
                     </button>
                   )}
-                  <button className="ghost sm danger" aria-label="Undo check-in" title="Undo check-in" onClick={() => remove('checkins', c.id)}>
+                  <button className="ghost sm danger admin-only" aria-label="Undo check-in" title="Undo check-in" onClick={() => remove('checkins', c.id)}>
                     ✕
                   </button>
                 </li>
@@ -123,7 +123,7 @@ export default function CheckIns() {
                     {fullName(p)}
                     {p.household && <span className="muted small"> · {p.household}</span>}
                   </div>
-                  <button className="primary sm" onClick={() => checkIn(p.id)}>
+                  <button className="primary sm admin-only" onClick={() => checkIn(p.id)}>
                     Check in
                   </button>
                 </li>

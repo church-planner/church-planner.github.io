@@ -1,10 +1,13 @@
 import { sampleDB } from '../seed'
+import { useIsAdmin } from '../auth'
 import { setDB, useDB } from '../store'
+import { Birthdays, MySchedule } from './Mine'
 import { Icon } from '../icons'
 import { Avatar, fmtDate, fullName, money, today } from '../ui'
 
 export default function Dashboard() {
   const db = useDB()
+  const admin = useIsAdmin()
   const now = today()
   const month = now.slice(0, 7)
 
@@ -30,7 +33,7 @@ export default function Dashboard() {
         <p className="muted">Here's what's happening at {db.churchName}.</p>
       </div>
 
-      {isEmpty && (
+      {isEmpty && admin && (
         <div className="card" style={{ marginBottom: '1rem' }}>
           <h2>Getting started</h2>
           <p>
@@ -64,7 +67,7 @@ export default function Dashboard() {
           <div className="muted small">Groups</div>
           <div className="stat">{db.groups.length}</div>
         </a>
-        <a className="card stat-card" href="#/giving">
+        <a className="card stat-card admin-only" href="#/giving">
           <span className="stat-icon">
             <Icon name="giving" />
           </span>
@@ -110,6 +113,7 @@ export default function Dashboard() {
         </div>
 
         <div className="stack">
+          <MySchedule />
           <div className="card">
             <h2>Awaiting a response</h2>
             {pending.length === 0 ? (
@@ -131,6 +135,7 @@ export default function Dashboard() {
               </ul>
             )}
           </div>
+          <Birthdays />
           <div className="card">
             <h2>Upcoming events</h2>
             {upcomingEvents.length === 0 ? (

@@ -39,7 +39,7 @@ export default function Services() {
   return (
     <>
       <Header title="Services" sub="Plan each service and schedule your teams">
-        <button className="primary" onClick={() => setAdding(true)}>
+        <button className="primary admin-only" onClick={() => setAdding(true)}>
           New plan
         </button>
       </Header>
@@ -60,7 +60,9 @@ export default function Services() {
         <section>
           <div className="spread" style={{ marginBottom: '.75rem' }}>
             <h2 style={{ margin: 0 }}>Teams</h2>
-            <button onClick={() => setTeam({ id: uid(), name: '', positions: [] })}>Add team</button>
+            <button className="admin-only" onClick={() => setTeam({ id: uid(), name: '', positions: [] })}>
+              Add team
+            </button>
           </div>
           <div className="card table-wrap">
             {db.teams.length === 0 ? (
@@ -97,7 +99,7 @@ export default function Services() {
               const f = formData(e)
               const id = uid()
               save('plans', { id, date: f.date, time: f.time, title: f.title, series: f.series, items: [], assignments: [] })
-              location.hash = `#/services/${id}`
+              location.hash = `#/services/${id}/edit`
             }}
           >
             <div className="full">

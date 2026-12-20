@@ -45,8 +45,17 @@ export function Login() {
     setError('')
     setInfo('')
     if (mode === 'in') {
-      const { error } = await supabase.auth.signInWithPassword({ email: f.email, password: f.password })
-      if (error) setError(error.message)
+      const id = f.email.trim()
+      if (id.includes('@')) {
+        const { error } = await supabase.auth.signInWithPassword({ email: id, password: f.password })
+        if (error) setError(error.message)
+      } else {
+        // A phone number: the server finds the matching account and signs in.
+        const { data, error } = await supabase.functions.invoke('phone-login', { body: { phone: id, password: f.password } })
+        const tokens = data as { access_token: string; refresh_token: string } | null
+        if (error || !tokens) setError('Wrong phone number or password.')
+        else await supabase.auth.setSession(tokens)
+      }
     } else if (mode === 'up') {
       const { data, error } = await supabase.auth.signUp({
         email: f.email,
@@ -69,8 +78,8 @@ export function Login() {
   return (
     <Shell title={mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create your account' : 'Reset your password'}>
       <form className="stack" style={{ gap: '.8rem' }} onSubmit={(e) => void submit(formData(e))}>
-        <Field label="Email">
-          <input name="email" type="email" autoComplete="email" required autoFocus />
+        <Field label={mode === 'in' ? 'Email or phone number' : 'Email'}>
+          <input name="email" type={mode === 'in' ? 'text' : 'email'} autoComplete="username" required autoFocus key={mode} />
         </Field>
         {mode !== 'forgot' && (
           <Field label={mode === 'up' ? 'Password (at least 8 characters)' : 'Password'}>
@@ -112,6 +121,45 @@ export function Login() {
           approval before they can see any data.
         </p>
       )}
+    </Shell>
+  )
+}
+
+export function MfaChallenge() {
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  return (
+    <Shell title="Enter your code">
+      <p style={{ marginBottom: '.8rem' }}>Open your authenticator app and enter the 6-digit code for Church Planner.</p>
+      <form
+        className="stack"
+        style={{ gap: '.8rem' }}
+        onSubmit={async (e) => {
+          const code = formData(e).code.replace(/\s/g, '')
+          setBusy(true)
+          const { data } = await supabase.auth.mfa.listFactors()
+          const factor = data?.totp[0]
+          if (!factor) return void recheck()
+          const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code })
+          setBusy(false)
+          if (error) setError('That code is not right. Enter the newest code from your app.')
+          else void recheck()
+        }}
+      >
+        <Field label="6-digit code">
+          <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" required autoFocus />
+        </Field>
+        {error && <p className="notice bad">{error}</p>}
+        <button className="primary" disabled={busy}>
+          Verify
+        </button>
+      </form>
+      <div className="auth-links">
+        <button className="ghost" onClick={() => void signOut()}>
+          Sign in as someone else
+        </button>
+      </div>
+      <p className="muted small">Lost your phone? Ask an administrator to reset your two-step verification.</p>
     </Shell>
   )
 }

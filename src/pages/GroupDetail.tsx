@@ -36,14 +36,16 @@ export default function GroupDetail({ id }: { id: string }) {
         <a className="btn" href="#/groups">
           ← All groups
         </a>
-        <button onClick={() => setEditing(true)}>Edit details</button>
+        <button className="admin-only" onClick={() => setEditing(true)}>
+          Edit details
+        </button>
       </Header>
       {group.description && <p style={{ marginBottom: '1rem' }}>{group.description}</p>}
 
       <div className="two-col">
         <div className="card">
           <h2>Attendance</h2>
-          <div className="row" style={{ marginBottom: '.75rem' }}>
+          <div className="row admin-only" style={{ marginBottom: '.75rem' }}>
             <input type="date" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} aria-label="Meeting date" />
             <button
               disabled={!sessionDate || group.sessions.some((s) => s.date === sessionDate)}
@@ -66,7 +68,7 @@ export default function GroupDetail({ id }: { id: string }) {
                       </span>
                     </h3>
                     <button
-                      className="ghost sm danger"
+                      className="ghost sm danger admin-only"
                       onClick={() => confirm('Delete this meeting record?') && mut((g) => (g.sessions = g.sessions.filter((x) => x.id !== s.id)))}
                     >
                       Delete
@@ -112,12 +114,12 @@ export default function GroupDetail({ id }: { id: string }) {
                     {fullName(p)} {group.leaderId === p.id && <span className="badge">Leader</span>}
                   </div>
                   {group.leaderId !== p.id && (
-                    <button className="ghost sm" onClick={() => mut((g) => (g.leaderId = p.id))}>
+                    <button className="ghost sm admin-only" onClick={() => mut((g) => (g.leaderId = p.id))}>
                       Make leader
                     </button>
                   )}
                   <button
-                    className="ghost sm danger"
+                    className="ghost sm danger admin-only"
                     aria-label={`Remove ${fullName(p)}`}
                     onClick={() =>
                       mut((g) => {
@@ -132,7 +134,7 @@ export default function GroupDetail({ id }: { id: string }) {
               ))}
             </ul>
           )}
-          <div className="row" style={{ marginTop: '.75rem' }}>
+          <div className="row admin-only" style={{ marginTop: '.75rem' }}>
             <select className="grow" value={addId} onChange={(e) => setAddId(e.target.value)} aria-label="Person to add">
               <option value="">Add a member…</option>
               {candidates.map((p) => (

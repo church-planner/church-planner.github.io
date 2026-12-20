@@ -9,7 +9,7 @@ export default function Groups() {
   return (
     <>
       <Header title="Groups" sub="Small groups, classes and ministries">
-        <button className="primary" onClick={() => setAdding(true)}>
+        <button className="primary admin-only" onClick={() => setAdding(true)}>
           New group
         </button>
       </Header>
