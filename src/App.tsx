@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
 import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
 import { Icon, type IconName } from './icons'
-import { unsavedCount, useDB, useSyncStatus, type SyncStatus } from './store'
+import { unsavedCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
 import { Toasts } from './ui'
 import Dashboard from './pages/Dashboard'
 import People from './pages/People'
@@ -13,7 +13,7 @@ import Groups from './pages/Groups'
 import GroupDetail from './pages/GroupDetail'
 import Calendar from './pages/Calendar'
 import CheckIns from './pages/CheckIns'
-import Giving from './pages/Giving'
+import Finance from './pages/Finance'
 import Settings from './pages/Settings'
 
 const NAV = [
@@ -24,7 +24,7 @@ const NAV = [
   ['groups', 'Groups'],
   ['calendar', 'Calendar'],
   ['checkins', 'Check-Ins'],
-  ['giving', 'Giving'],
+  ['finance', 'Finance'],
   ['settings', 'Settings'],
 ] as const
 
@@ -60,6 +60,12 @@ export default function App() {
   const sync = useSyncStatus()
   const [section = '', id, sub] = useRoute()
 
+  // Reminders are timed in the church's time zone; the first admin's own zone is the starting value.
+  const needsZone = auth.status === 'member' && auth.role === 'admin' && sync === 'saved' && !db.timezone
+  useEffect(() => {
+    if (needsZone) update((d) => (d.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone))
+  }, [needsZone])
+
   if (auth.status === 'loading') return <Message title="Loading…" />
   if (auth.status === 'signedOut') return <Login />
   if (auth.status === 'recovery') return <NewPassword invite={auth.invite} />
@@ -77,7 +83,7 @@ export default function App() {
   else if (section === 'groups') page = id ? <GroupDetail id={id} /> : <Groups />
   else if (section === 'calendar') page = <Calendar />
   else if (section === 'checkins') page = <CheckIns />
-  else if (section === 'giving' && admin) page = <Giving />
+  else if ((section === 'finance' || section === 'giving') && admin) page = <Finance />
   else if (section === 'settings') page = <Settings />
   else page = <Dashboard />
 
@@ -89,9 +95,9 @@ export default function App() {
           {db.churchName}
         </div>
         <div className="nav-links">
-          {NAV.filter(([path]) => admin || path !== 'giving').map(([path, label]) => (
+          {NAV.filter(([path]) => admin || path !== 'finance').map(([path, label]) => (
             <a key={path} href={`#/${path}`} className={section === path ? 'active' : ''}>
-              <Icon name={(path || 'home') as IconName} />
+              <Icon name={(path === 'finance' ? 'giving' : path || 'home') as IconName} />
               {path === 'settings' && !admin ? 'Account' : label}
             </a>
           ))}

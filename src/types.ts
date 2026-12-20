@@ -112,6 +112,9 @@ export interface Donation {
 export interface DB {
   churchName: string
   currency: string
+  /** IANA zone, e.g. Africa/Kigali; reminders are timed against it. */
+  timezone: string
+  reminders: boolean
   people: Person[]
   songs: Song[]
   teams: Team[]

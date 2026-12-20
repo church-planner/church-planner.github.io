@@ -15,7 +15,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
         <ul className="auth-points">
           <li>Services, songs and volunteer schedules</li>
           <li>Groups, events and check-ins</li>
-          <li>Giving records your whole team shares</li>
+          <li>Contributions logged in one place</li>
         </ul>
       </aside>
       <div className="auth-main">

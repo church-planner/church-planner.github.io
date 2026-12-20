@@ -67,11 +67,11 @@ export default function Dashboard() {
           <div className="muted small">Groups</div>
           <div className="stat">{db.groups.length}</div>
         </a>
-        <a className="card stat-card admin-only" href="#/giving">
+        <a className="card stat-card admin-only" href="#/finance">
           <span className="stat-icon">
             <Icon name="giving" />
           </span>
-          <div className="muted small">Giving this month</div>
+          <div className="muted small">Contributions this month</div>
           <div className="stat">{money(givingThisMonth, db.currency)}</div>
         </a>
         <a className="card stat-card" href="#/checkins">

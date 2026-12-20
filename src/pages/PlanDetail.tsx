@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useIsAdmin } from '../auth'
+import { Respond, useMe } from './Mine'
 import { remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
 import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd } from '../ui'
@@ -21,6 +22,7 @@ const NEXT_STATUS: Record<AssignmentStatus, AssignmentStatus> = {
 export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) {
   const db = useDB()
   const admin = useIsAdmin()
+  const me = useMe()
   const plan = db.plans.find((p) => p.id === id)
   const [editing, setEditing] = useState(false)
   const [songId, setSongId] = useState('')
@@ -235,7 +237,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
           ) : (
             <ul className="items">
               {plan.assignments.map((a, i) => (
-                <li key={a.id}>
+                <li key={a.id} className="wrap">
                   <Avatar name={fullName(db.people.find((p) => p.id === a.personId))} />
                   <div className="grow">
                     <strong>{fullName(db.people.find((p) => p.id === a.personId))}</strong>
@@ -243,13 +245,17 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                       {db.teams.find((t) => t.id === a.teamId)?.name ?? 'Team'} · {a.position}
                     </div>
                   </div>
-                  <button
-                    className={`badge ${a.status}`}
-                    title="Click to change status"
-                    onClick={() => mut((p) => (p.assignments[i].status = NEXT_STATUS[a.status]))}
-                  >
-                    {a.status}
-                  </button>
+                  {!edit && me && a.personId === me.id ? (
+                    <Respond plan={plan} a={a} />
+                  ) : (
+                    <button
+                      className={`badge ${a.status}`}
+                      title="Click to change status"
+                      onClick={() => mut((p) => (p.assignments[i].status = NEXT_STATUS[a.status]))}
+                    >
+                      {a.status}
+                    </button>
+                  )}
                   <button className="ghost sm danger no-print admin-only" aria-label="Remove" onClick={() => mut((p) => p.assignments.splice(i, 1))}>
                     ✕
                   </button>

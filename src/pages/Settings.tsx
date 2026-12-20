@@ -5,6 +5,7 @@ import { emptyDB, setDB, update, useDB } from '../store'
 import type { DB } from '../types'
 import { Field, Header, downloadFile, toast, today } from '../ui'
 import Account from './Account'
+import Reminders from './Reminders'
 import Team from './Team'
 
 const ARRAYS = ['people', 'songs', 'teams', 'plans', 'groups', 'events', 'checkins', 'funds', 'donations'] as const
@@ -59,6 +60,8 @@ export default function Settings() {
         <Account />
 
         <Team />
+
+        <Reminders />
 
         <div className="card">
           <h2>Backup and restore</h2>

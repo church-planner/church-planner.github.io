@@ -25,6 +25,8 @@ export type SyncStatus = 'local' | 'loading' | 'saving' | 'saved' | 'offline'
 export const emptyDB = (): DB => ({
   churchName: 'My Church',
   currency: 'USD',
+  timezone: '',
+  reminders: true,
   people: [],
   songs: [],
   teams: [],
@@ -101,11 +103,23 @@ function queueDiff(prev: DB, next: DB) {
     }
     for (const old of before.values()) pending.set(`${c}/${old.id}`, { collection: c, id: old.id, data: old, deleted: true })
   }
-  if (prev.churchName !== next.churchName || prev.currency !== next.currency)
+  if (
+    prev.churchName !== next.churchName ||
+    prev.currency !== next.currency ||
+    prev.timezone !== next.timezone ||
+    prev.reminders !== next.reminders
+  )
     pending.set('meta/settings', {
       collection: 'meta',
       id: 'settings',
-      data: { churchName: next.churchName, currency: next.currency },
+      data: {
+        churchName: next.churchName,
+        currency: next.currency,
+        timezone: next.timezone,
+        reminders: next.reminders,
+        // Lets reminder messages link back to the app (never a developer's localhost).
+        ...(/^(localhost|127\.)/.test(location.hostname) ? {} : { appUrl: location.origin + location.pathname }),
+      },
       deleted: false,
     })
   savePending()
@@ -117,6 +131,8 @@ function applyRow(d: DB, row: Row) {
     const s = row.data as Partial<DB>
     if (typeof s.churchName === 'string') d.churchName = s.churchName
     if (typeof s.currency === 'string') d.currency = s.currency
+    if (typeof s.timezone === 'string') d.timezone = s.timezone
+    if (typeof s.reminders === 'boolean') d.reminders = s.reminders
     return
   }
   if (!(COLLS as readonly string[]).includes(row.collection)) return
