@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
 import { Login, Message, NewPassword, Pending } from './AuthScreens'
+import { Icon, type IconName } from './icons'
 import { unsavedCount, useDB, useSyncStatus, type SyncStatus } from './store'
+import { Toasts } from './ui'
 import Dashboard from './pages/Dashboard'
 import People from './pages/People'
 import Services from './pages/Services'
@@ -80,23 +82,32 @@ export default function App() {
   return (
     <div className="app">
       <nav className="sidebar">
-        <div className="brand">{db.churchName}</div>
+        <div className="brand">
+          <span className="brand-mark">{(db.churchName.trim()[0] ?? 'C').toUpperCase()}</span>
+          {db.churchName}
+        </div>
         <div className="nav-links">
           {NAV.map(([path, label]) => (
             <a key={path} href={`#/${path}`} className={section === path ? 'active' : ''}>
+              <Icon name={(path || 'home') as IconName} />
               {label}
             </a>
           ))}
         </div>
         <div className="sidebar-foot">
           <div className={`sync ${sync}`}>{SYNC_LABEL[sync]}</div>
-          <div className="small">{auth.email}</div>
+          <div className="who-email">{auth.email}</div>
           <button className="ghost sm" onClick={confirmSignOut}>
             Sign out
           </button>
         </div>
       </nav>
-      <main>{page}</main>
+      <main>
+        <div className="page" key={`${section}/${id ?? ''}`}>
+          {page}
+        </div>
+      </main>
+      <Toasts />
     </div>
   )
 }

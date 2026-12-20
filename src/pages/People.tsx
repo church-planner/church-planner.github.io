@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { save, uid, update, useDB } from '../store'
 import type { Person, PersonStatus } from '../types'
-import { Empty, Field, Header, Modal, byName, formData, fullName } from '../ui'
+import { Icon } from '../icons'
+import { Avatar, Empty, Field, Header, Modal, byName, formData, fullName } from '../ui'
 
 const blank = (): Person => ({
   id: uid(),
@@ -55,7 +56,10 @@ export default function People() {
       </Header>
 
       <div className="row" style={{ marginBottom: '1rem' }}>
-        <input className="grow" placeholder="Search name, email, phone, household" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="search">
+          <Icon name="search" size={16} />
+          <input placeholder="Search name, email, phone, household" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
         <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
           <option value="all">All statuses</option>
           <option value="member">Members</option>
@@ -82,7 +86,10 @@ export default function People() {
               {list.map((p) => (
                 <tr key={p.id} className="click" onClick={() => setEditing(p)}>
                   <td>
-                    <strong>{fullName(p)}</strong>
+                    <div className="who">
+                      <Avatar name={fullName(p)} />
+                      <strong>{fullName(p)}</strong>
+                    </div>
                   </td>
                   <td>
                     <span className={`badge ${p.status}`}>{p.status}</span>

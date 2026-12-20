@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { remove, save, uid, useDB } from '../store'
 import type { ChurchEvent } from '../types'
-import { Field, Header, Modal, formData, today, ymd } from '../ui'
+import { Field, Header, Modal, formData, toast, today, ymd } from '../ui'
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -101,7 +101,7 @@ export default function Calendar() {
             className="form"
             onSubmit={(e) => {
               const ev: ChurchEvent = { ...editing, ...formData(e) }
-              if (ev.start && ev.end && ev.end <= ev.start) return alert('The end time must be after the start time.')
+              if (ev.start && ev.end && ev.end <= ev.start) return toast('The end time must be after the start time.')
               const clash = findConflict(ev, db.events)
               if (clash && !confirm(`"${clash.title}" already has ${clash.room} from ${clash.start} to ${clash.end} that day. Save anyway?`))
                 return

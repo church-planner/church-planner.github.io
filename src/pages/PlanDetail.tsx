@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { remove, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
-import { Empty, Field, Header, Modal, byName, fmtDate, formData, fullName } from '../ui'
+import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName } from '../ui'
 
 const NEXT_STATUS: Record<AssignmentStatus, AssignmentStatus> = {
   pending: 'confirmed',
@@ -165,6 +165,7 @@ export default function PlanDetail({ id }: { id: string }) {
             <ul className="items">
               {plan.assignments.map((a, i) => (
                 <li key={a.id}>
+                  <Avatar name={fullName(db.people.find((p) => p.id === a.personId))} />
                   <div className="grow">
                     <strong>{fullName(db.people.find((p) => p.id === a.personId))}</strong>
                     <div className="muted small">

@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { sampleDB } from '../seed'
 import { emptyDB, setDB, update, useDB } from '../store'
 import type { DB } from '../types'
-import { Field, Header, downloadFile, today } from '../ui'
+import { Field, Header, downloadFile, toast, today } from '../ui'
 import Team from './Team'
 
 const ARRAYS = ['people', 'songs', 'teams', 'plans', 'groups', 'events', 'checkins', 'funds', 'donations'] as const
@@ -19,7 +19,7 @@ export default function Settings() {
       if (!confirm('Replace the shared church data, for everyone, with the contents of that backup?')) return
       setDB({ ...emptyDB(), ...data })
     } catch {
-      alert('That file is not a Church Planner backup.')
+      toast('That file is not a Church Planner backup.')
     }
   }
 

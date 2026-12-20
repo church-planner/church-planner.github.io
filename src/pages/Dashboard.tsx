@@ -1,6 +1,7 @@
 import { sampleDB } from '../seed'
 import { setDB, useDB } from '../store'
-import { Header, fmtDate, fullName, money, today } from '../ui'
+import { Icon } from '../icons'
+import { Avatar, fmtDate, fullName, money, today } from '../ui'
 
 export default function Dashboard() {
   const db = useDB()
@@ -16,11 +17,18 @@ export default function Dashboard() {
   const pending = db.plans
     .filter((p) => p.date >= now)
     .flatMap((p) => p.assignments.filter((a) => a.status === 'pending').map((a) => ({ plan: p, a })))
+  const hour = new Date().getHours()
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+  const visitors = db.people.filter((p) => p.status === 'visitor').length
   const isEmpty = !db.people.length && !db.plans.length && !db.groups.length && !db.events.length
 
   return (
     <>
-      <Header title={`Welcome to ${db.churchName}`} sub={fmtDate(now, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} />
+      <div className="card hero" style={{ marginBottom: '1.1rem' }}>
+        <div className="muted small">{fmtDate(now, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</div>
+        <h1>{greeting}</h1>
+        <p className="muted">Here's what's happening at {db.churchName}.</p>
+      </div>
 
       {isEmpty && (
         <div className="card" style={{ marginBottom: '1rem' }}>
@@ -41,20 +49,32 @@ export default function Dashboard() {
       )}
 
       <div className="grid" style={{ marginBottom: '1rem' }}>
-        <a className="card" href="#/people">
+        <a className="card stat-card" href="#/people">
+          <span className="stat-icon">
+            <Icon name="people" />
+          </span>
           <div className="muted small">People</div>
           <div className="stat">{db.people.length}</div>
-          <div className="muted small">{db.people.filter((p) => p.status === 'visitor').length} visitors</div>
+          <div className="muted small">{visitors} {visitors === 1 ? 'visitor' : 'visitors'}</div>
         </a>
-        <a className="card" href="#/groups">
+        <a className="card stat-card" href="#/groups">
+          <span className="stat-icon">
+            <Icon name="groups" />
+          </span>
           <div className="muted small">Groups</div>
           <div className="stat">{db.groups.length}</div>
         </a>
-        <a className="card" href="#/giving">
+        <a className="card stat-card" href="#/giving">
+          <span className="stat-icon">
+            <Icon name="giving" />
+          </span>
           <div className="muted small">Giving this month</div>
           <div className="stat">{money(givingThisMonth, db.currency)}</div>
         </a>
-        <a className="card" href="#/checkins">
+        <a className="card stat-card" href="#/checkins">
+          <span className="stat-icon">
+            <Icon name="checkins" />
+          </span>
           <div className="muted small">Checked in today</div>
           <div className="stat">{db.checkins.filter((c) => c.date === now).length}</div>
         </a>
@@ -98,6 +118,7 @@ export default function Dashboard() {
               <ul className="items">
                 {pending.slice(0, 8).map(({ plan, a }) => (
                   <li key={a.id}>
+                    <Avatar name={fullName(db.people.find((p) => p.id === a.personId))} />
                     <div className="grow">
                       {fullName(db.people.find((p) => p.id === a.personId))}
                       <div className="muted small">

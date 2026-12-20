@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { remove, uid, update, useDB } from '../store'
 import type { Group } from '../types'
-import { Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, today } from '../ui'
+import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, today } from '../ui'
 
 export default function GroupDetail({ id }: { id: string }) {
   const db = useDB()
@@ -107,6 +107,7 @@ export default function GroupDetail({ id }: { id: string }) {
             <ul className="items">
               {members.map((p) => (
                 <li key={p.id}>
+                  <Avatar name={fullName(p)} />
                   <div className="grow">
                     {fullName(p)} {group.leaderId === p.id && <span className="badge">Leader</span>}
                   </div>

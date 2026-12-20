@@ -6,10 +6,23 @@ import { Field, formData } from './ui'
 function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="auth">
-      <div className="card auth-card">
-        <div className="auth-brand">Church Planner</div>
-        <h1 style={{ marginBottom: '1rem' }}>{title}</h1>
-        {children}
+      <aside className="auth-aside">
+        <div className="brand">
+          <span className="brand-mark">C</span>
+          Church Planner
+        </div>
+        <p className="auth-quote">Plan Sundays and care for your people, in one place.</p>
+        <ul className="auth-points">
+          <li>Services, songs and volunteer schedules</li>
+          <li>Groups, events and check-ins</li>
+          <li>Giving records your whole team shares</li>
+        </ul>
+      </aside>
+      <div className="auth-main">
+        <div className="auth-card">
+          <h1>{title}</h1>
+          {children}
+        </div>
       </div>
     </div>
   )
@@ -148,7 +161,15 @@ export function NewPassword({ invite }: { invite: boolean }) {
 export function Message({ title, text, retry }: { title: string; text?: string; retry?: boolean }) {
   return (
     <Shell title={title}>
-      {text && <p>{text}</p>}
+      {text ? (
+        <p>{text}</p>
+      ) : (
+        <div className="skeleton" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
       {retry && (
         <div className="row" style={{ marginTop: '1rem' }}>
           <button className="primary" onClick={() => void recheck()}>

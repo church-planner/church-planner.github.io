@@ -1,4 +1,5 @@
-import type { FormEvent, ReactNode } from 'react'
+import { useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { Icon } from './icons'
 import type { Person } from './types'
 
 export const fullName = (p?: Person) => (p ? `${p.firstName} ${p.lastName}`.trim() : 'Unknown')
@@ -68,7 +69,14 @@ export function Header({ title, sub, children }: { title: string; sub?: string; 
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="empty">{children}</div>
+  return (
+    <div className="empty">
+      <span className="empty-icon">
+        <Icon name="inbox" size={22} />
+      </span>
+      <div>{children}</div>
+    </div>
+  )
 }
 
 export function downloadFile(name: string, content: string, type: string) {
@@ -78,4 +86,57 @@ export function downloadFile(name: string, content: string, type: string) {
   a.download = name
   a.click()
   URL.revokeObjectURL(url)
+}
+
+/** Initials on a soft tint; the tint is derived from the name so it stays stable. */
+export function Avatar({ name }: { name: string }) {
+  const initials =
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('') || '?'
+  let hash = 0
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) % 997
+  return (
+    <span className={`avatar t${hash % 6}`} aria-hidden="true">
+      {initials}
+    </span>
+  )
+}
+
+// Brief messages at the bottom of the screen, used instead of browser alert boxes.
+let toasts: { id: number; text: string }[] = []
+let toastId = 0
+const toastListeners = new Set<() => void>()
+const emitToasts = () => toastListeners.forEach((l) => l())
+
+export function toast(text: string) {
+  const id = ++toastId
+  toasts = [...toasts, { id, text }]
+  emitToasts()
+  setTimeout(() => {
+    toasts = toasts.filter((t) => t.id !== id)
+    emitToasts()
+  }, 4500)
+}
+
+export function Toasts() {
+  const list = useSyncExternalStore(
+    (cb) => {
+      toastListeners.add(cb)
+      return () => toastListeners.delete(cb)
+    },
+    () => toasts,
+  )
+  return (
+    <div className="toasts" role="status" aria-live="polite">
+      {list.map((t) => (
+        <div key={t.id} className="toast">
+          {t.text}
+        </div>
+      ))}
+    </div>
+  )
 }

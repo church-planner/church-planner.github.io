@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { remove, save, uid, update, useDB } from '../store'
-import { Empty, Header, byName, fullName, today } from '../ui'
+import { Avatar, Empty, Header, byName, fullName, today } from '../ui'
 
 // Letters and digits that are hard to confuse when read aloud or printed.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -118,6 +118,7 @@ export default function CheckIns() {
             <ul className="items" style={{ marginTop: '.5rem' }}>
               {matches.map((p) => (
                 <li key={p.id}>
+                  <Avatar name={fullName(p)} />
                   <div className="grow">
                     {fullName(p)}
                     {p.household && <span className="muted small"> · {p.household}</span>}

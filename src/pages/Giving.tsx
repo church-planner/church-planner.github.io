@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { remove, save, uid, update, useDB } from '../store'
 import type { Donation } from '../types'
-import { Empty, Field, Header, Modal, byName, downloadFile, fmtDate, formData, fullName, money, today } from '../ui'
+import { Empty, Field, Header, Modal, byName, downloadFile, fmtDate, formData, fullName, money, toast, today } from '../ui'
 
 const METHODS = ['Cash', 'Check', 'Bank transfer', 'Mobile money', 'Card', 'Other']
 
@@ -129,7 +129,7 @@ export default function Giving() {
             onSubmit={(e) => {
               const f = formData(e)
               const amount = Math.round(Number(f.amount) * 100) / 100
-              if (!(amount > 0)) return alert('Enter an amount greater than zero.')
+              if (!(amount > 0)) return toast('Enter an amount greater than zero.')
               save('donations', { ...editing, ...f, amount })
               setYear(f.date.slice(0, 4))
               setEditing(null)
