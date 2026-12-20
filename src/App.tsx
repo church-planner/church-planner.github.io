@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useDB } from './store'
+import { signOut, useAuth } from './auth'
+import { Login, Message, NewPassword, Pending } from './AuthScreens'
+import { unsavedCount, useDB, useSyncStatus, type SyncStatus } from './store'
 import Dashboard from './pages/Dashboard'
 import People from './pages/People'
 import Services from './pages/Services'
@@ -24,6 +26,14 @@ const NAV = [
   ['settings', 'Settings'],
 ] as const
 
+const SYNC_LABEL: Record<SyncStatus, string> = {
+  local: '',
+  loading: 'Loading…',
+  saving: 'Saving…',
+  saved: 'All changes saved',
+  offline: 'Offline — changes saved on this device',
+}
+
 // Hash routing (#/people) works on any static host without server rewrites.
 function useRoute() {
   const read = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
@@ -36,9 +46,25 @@ function useRoute() {
   return parts
 }
 
+export function confirmSignOut() {
+  const n = unsavedCount()
+  if (n && !confirm(`${n} change(s) have not reached the server yet and will be lost if you sign out now. Sign out anyway?`)) return
+  void signOut()
+}
+
 export default function App() {
+  const auth = useAuth()
   const db = useDB()
+  const sync = useSyncStatus()
   const [section = '', id] = useRoute()
+
+  if (auth.status === 'loading') return <Message title="Loading…" />
+  if (auth.status === 'signedOut') return <Login />
+  if (auth.status === 'recovery') return <NewPassword />
+  if (auth.status === 'pending') return <Pending email={auth.email} />
+  if (auth.status === 'error') return <Message title="Can't connect" text={auth.message} retry />
+  // Hold the app back until the first download finishes, so nobody edits a stale copy.
+  if (sync === 'loading' || sync === 'local') return <Message title="Loading your church data…" />
 
   let page
   if (section === 'people') page = <People />
@@ -61,6 +87,13 @@ export default function App() {
               {label}
             </a>
           ))}
+        </div>
+        <div className="sidebar-foot">
+          <div className={`sync ${sync}`}>{SYNC_LABEL[sync]}</div>
+          <div className="small">{auth.email}</div>
+          <button className="ghost sm" onClick={confirmSignOut}>
+            Sign out
+          </button>
         </div>
       </nav>
       <main>{page}</main>

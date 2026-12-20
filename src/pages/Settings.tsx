@@ -3,6 +3,7 @@ import { sampleDB } from '../seed'
 import { emptyDB, setDB, update, useDB } from '../store'
 import type { DB } from '../types'
 import { Field, Header, downloadFile, today } from '../ui'
+import Team from './Team'
 
 const ARRAYS = ['people', 'songs', 'teams', 'plans', 'groups', 'events', 'checkins', 'funds', 'donations'] as const
 
@@ -15,7 +16,7 @@ export default function Settings() {
     try {
       const data = JSON.parse(await file.text()) as Partial<DB>
       if (!ARRAYS.every((k) => Array.isArray(data[k]))) throw new Error('missing collections')
-      if (!confirm('Replace everything in this browser with the contents of that backup?')) return
+      if (!confirm('Replace the shared church data, for everyone, with the contents of that backup?')) return
       setDB({ ...emptyDB(), ...data })
     } catch {
       alert('That file is not a Church Planner backup.')
@@ -42,11 +43,13 @@ export default function Settings() {
           </div>
         </div>
 
+        <Team />
+
         <div className="card">
           <h2>Backup and restore</h2>
           <p className="muted small">
-            Your data is stored in this browser on this device. Download a backup regularly, and use it to move your
-            data to another computer or phone.
+            Your data is saved to your church's shared database and synced to everyone on the team. A downloaded
+            backup is an extra copy you keep yourself. Restoring replaces the shared data for everyone.
           </p>
           <div className="row" style={{ marginTop: '.75rem' }}>
             <button
@@ -85,7 +88,7 @@ export default function Settings() {
               className="danger"
               disabled={!hasData}
               onClick={() => {
-                if (confirm('Erase ALL data in this browser? This cannot be undone unless you have a backup.'))
+                if (confirm('Erase ALL church data for everyone on the team? This cannot be undone unless you have a backup.'))
                   setDB({ ...emptyDB(), churchName: db.churchName, currency: db.currency })
               }}
             >

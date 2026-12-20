@@ -1,0 +1,164 @@
+import { useState, type ReactNode } from 'react'
+import { recheck, signOut } from './auth'
+import { supabase } from './cloud'
+import { Field, formData } from './ui'
+
+// Email links come back to wherever the app is hosted (local or GitHub Pages).
+const APP_URL = location.origin + location.pathname
+
+function Shell({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="auth">
+      <div className="card auth-card">
+        <div className="auth-brand">Church Planner</div>
+        <h1 style={{ marginBottom: '1rem' }}>{title}</h1>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function Login() {
+  const [mode, setMode] = useState<'in' | 'up' | 'forgot'>('in')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
+
+  const switchTo = (m: typeof mode) => {
+    setMode(m)
+    setError('')
+    setInfo('')
+  }
+
+  const submit = async (f: Record<string, string>) => {
+    setBusy(true)
+    setError('')
+    setInfo('')
+    if (mode === 'in') {
+      const { error } = await supabase.auth.signInWithPassword({ email: f.email, password: f.password })
+      if (error) setError(error.message)
+    } else if (mode === 'up') {
+      const { data, error } = await supabase.auth.signUp({
+        email: f.email,
+        password: f.password,
+        options: { emailRedirectTo: APP_URL },
+      })
+      if (error) setError(error.message)
+      else if (!data.session) {
+        setMode('in')
+        setInfo('Account created. Open the confirmation link we emailed you, then sign in here.')
+      }
+    } else {
+      const { error } = await supabase.auth.resetPasswordForEmail(f.email, { redirectTo: APP_URL })
+      if (error) setError(error.message)
+      else setInfo('If that email has an account, a reset link is on its way. Open it in this browser.')
+    }
+    setBusy(false)
+  }
+
+  return (
+    <Shell title={mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create your account' : 'Reset your password'}>
+      <form className="stack" style={{ gap: '.8rem' }} onSubmit={(e) => void submit(formData(e))}>
+        <Field label="Email">
+          <input name="email" type="email" autoComplete="email" required autoFocus />
+        </Field>
+        {mode !== 'forgot' && (
+          <Field label={mode === 'up' ? 'Password (at least 8 characters)' : 'Password'}>
+            <input
+              name="password"
+              type="password"
+              minLength={mode === 'up' ? 8 : undefined}
+              autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
+              required
+            />
+          </Field>
+        )}
+        {error && <p className="notice bad">{error}</p>}
+        {info && <p className="notice good">{info}</p>}
+        <button className="primary" disabled={busy}>
+          {busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Send reset link'}
+        </button>
+      </form>
+      <div className="auth-links">
+        {mode !== 'in' && (
+          <button className="ghost" onClick={() => switchTo('in')}>
+            Back to sign in
+          </button>
+        )}
+        {mode === 'in' && (
+          <>
+            <button className="ghost" onClick={() => switchTo('up')}>
+              Create an account
+            </button>
+            <button className="ghost" onClick={() => switchTo('forgot')}>
+              Forgot password?
+            </button>
+          </>
+        )}
+      </div>
+      {mode === 'up' && (
+        <p className="muted small">
+          The first account created becomes the church administrator. Everyone after that needs the administrator's
+          approval before they can see any data.
+        </p>
+      )}
+    </Shell>
+  )
+}
+
+export function Pending({ email }: { email: string }) {
+  return (
+    <Shell title="Waiting for approval">
+      <p>
+        You're signed in as <strong>{email}</strong>, but an administrator of this church needs to approve your access.
+        Ask them to open <em>Settings → Team access</em>.
+      </p>
+      <div className="row" style={{ marginTop: '1rem' }}>
+        <button className="primary" onClick={() => void recheck()}>
+          Check again
+        </button>
+        <button onClick={() => void signOut()}>Sign out</button>
+      </div>
+    </Shell>
+  )
+}
+
+export function NewPassword() {
+  const [error, setError] = useState('')
+  return (
+    <Shell title="Choose a new password">
+      <form
+        className="stack"
+        style={{ gap: '.8rem' }}
+        onSubmit={async (e) => {
+          const f = formData(e)
+          const { error } = await supabase.auth.updateUser({ password: f.password })
+          if (error) setError(error.message)
+          else void recheck()
+        }}
+      >
+        <Field label="New password (at least 8 characters)">
+          <input name="password" type="password" minLength={8} autoComplete="new-password" required autoFocus />
+        </Field>
+        {error && <p className="notice bad">{error}</p>}
+        <button className="primary">Save password</button>
+      </form>
+    </Shell>
+  )
+}
+
+export function Message({ title, text, retry }: { title: string; text?: string; retry?: boolean }) {
+  return (
+    <Shell title={title}>
+      {text && <p>{text}</p>}
+      {retry && (
+        <div className="row" style={{ marginTop: '1rem' }}>
+          <button className="primary" onClick={() => void recheck()}>
+            Try again
+          </button>
+          <button onClick={() => void signOut()}>Sign out</button>
+        </div>
+      )}
+    </Shell>
+  )
+}

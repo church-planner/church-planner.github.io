@@ -99,6 +99,22 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .empty { text-align: center; color: var(--muted); padding: 2.5rem 1rem; }
 .notice { background: var(--warn-soft); color: var(--warn); padding: .6rem .8rem; border-radius: 8px; font-size: .9rem; }
 
+.notice.bad { background: var(--bad-soft); color: var(--bad); }
+.notice.good { background: var(--good-soft); color: var(--good); }
+
+.auth { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+.auth-card { width: 100%; max-width: 400px; padding: 1.75rem; }
+.auth-brand { color: var(--accent); font-weight: 700; margin-bottom: .5rem; }
+.auth-links { display: flex; justify-content: space-between; flex-wrap: wrap; margin: .75rem 0 .25rem; }
+.auth-links button { color: var(--accent); }
+
+.sidebar { display: flex; flex-direction: column; }
+.sidebar-foot { margin-top: auto; padding: 1rem .6rem 0; color: #cfe0df; display: flex; flex-direction: column; gap: .3rem; align-items: flex-start; overflow-wrap: anywhere; }
+.sidebar-foot button { color: #fff; padding-left: 0; }
+.sidebar-foot button:hover { background: transparent; text-decoration: underline; }
+.sync { font-size: .8rem; }
+.sync.offline { color: #ffd08a; }
+
 .overlay { position: fixed; inset: 0; background: rgba(20,30,30,.45); display: flex; align-items: flex-start; justify-content: center; padding: 5vh 1rem; overflow-y: auto; z-index: 10; }
 .modal { background: #fff; border-radius: 14px; padding: 1.25rem 1.4rem 1.4rem; width: 100%; max-width: 560px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
 .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .9rem; }
@@ -126,6 +142,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .brand { padding-bottom: .5rem; }
   .nav-links { flex-direction: row; overflow-x: auto; }
   .nav-links a { white-space: nowrap; }
+  .sidebar-foot { flex-direction: row; align-items: center; gap: .75rem; padding-top: .5rem; margin-top: 0; }
   main { padding: 1.1rem 1rem 3rem; }
   .two-col, .form { grid-template-columns: 1fr; }
   .cal .day { min-height: 64px; }

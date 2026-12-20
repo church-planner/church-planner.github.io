@@ -1,0 +1,86 @@
+import { useSyncExternalStore } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from './cloud'
+import { startSync, stopSync } from './store'
+
+export type Role = 'admin' | 'staff'
+
+export type Auth =
+  | { status: 'loading' }
+  | { status: 'signedOut' }
+  | { status: 'recovery' }
+  | { status: 'pending'; email: string }
+  | { status: 'member'; role: Role; email: string; userId: string }
+  | { status: 'error'; message: string }
+
+const ROLE_KEY = 'church-planner-role-v1'
+
+let state: Auth = { status: 'loading' }
+const listeners = new Set<() => void>()
+
+function set(next: Auth) {
+  state = next
+  listeners.forEach((l) => l())
+}
+
+export function useAuth(): Auth {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb)
+      return () => listeners.delete(cb)
+    },
+    () => state,
+  )
+}
+
+async function resolve(session: Session | null) {
+  if (!session) {
+    stopSync(false)
+    set({ status: 'signedOut' })
+    return
+  }
+  const userId = session.user.id
+  const email = session.user.email ?? ''
+  if (state.status === 'member' && state.userId === userId) return // tab refocus, nothing changed
+
+  let role: string | null = null
+  const { data, error } = await supabase.rpc('join_church')
+  if (error) {
+    // Offline: fall back to the role this device last saw for this user.
+    const [cachedUser, cachedRole] = (localStorage.getItem(ROLE_KEY) ?? '').split(':')
+    if (cachedUser === userId) role = cachedRole
+    if (!role) return set({ status: 'error', message: 'Could not reach the server. Check your connection and try again.' })
+  } else {
+    role = data as string
+    localStorage.setItem(ROLE_KEY, `${userId}:${role}`)
+  }
+
+  if (role === 'admin' || role === 'staff') {
+    set({ status: 'member', role, email, userId })
+    void startSync()
+  } else {
+    stopSync(false)
+    set({ status: 'pending', email })
+  }
+}
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'TOKEN_REFRESHED') return
+  if (event === 'PASSWORD_RECOVERY') return set({ status: 'recovery' })
+  if (state.status === 'recovery' && session) return // stay on the new-password form
+  // Supabase forbids calling its own API from inside this callback, so defer.
+  setTimeout(() => void resolve(session), 0)
+})
+
+/** Re-checks the signed-in user's role (used by "Check again" and after a password reset). */
+export async function recheck() {
+  const { data } = await supabase.auth.getSession()
+  if (state.status !== 'member') set({ status: 'loading' })
+  await resolve(data.session)
+}
+
+export async function signOut() {
+  stopSync(true)
+  localStorage.removeItem(ROLE_KEY)
+  await supabase.auth.signOut()
+}
