@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useIsAdmin } from '../auth'
 import { update, useDB } from '../store'
 import type { AttendanceStatus, CheckIn } from '../types'
-import { Avatar, Empty, Header, byName, fmtDate, fmtTime, fullName, today } from '../ui'
+import { Avatar, Empty, Header, byName, fmtDate, fmtTime, fullName, partOf, today } from '../ui'
 
 const STATUSES: [AttendanceStatus, string][] = [
   ['present', 'Present'],
@@ -31,7 +31,8 @@ export default function Attendance() {
   const choices = [...past, ...sessions.filter((s) => s.date > today()).slice(0, 2)].reverse()
 
   const marks = new Map(db.checkins.filter((c) => c.sessionId === session?.id).map((c) => [c.personId, c.status]))
-  const roster = db.people.filter((p) => p.status === 'member' || marks.has(p.id)).sort(byName)
+  const order = (v?: string) => (['Soprano', 'Alto', 'Tenor', 'Bass'].indexOf(v ?? '') + 5) % 5
+  const roster = db.people.filter((p) => p.status === 'member' || marks.has(p.id)).sort((a, b) => order(a.voice) - order(b.voice) || byName(a, b))
   const count = (s: AttendanceStatus) => roster.filter((p) => marks.get(p.id) === s).length
 
   const mark = (personIds: string[], status: AttendanceStatus | null) => {
@@ -102,7 +103,10 @@ export default function Attendance() {
                 {roster.map((p) => (
                   <li key={p.id}>
                     <Avatar name={fullName(p)} />
-                    <div className="grow">{fullName(p)}</div>
+                    <div className="grow">
+                      {fullName(p)}
+                      {partOf(p) && <div className="muted small">{partOf(p)}</div>}
+                    </div>
                     <div className="seg small" role="radiogroup" aria-label={`Attendance for ${fullName(p)}`}>
                       {STATUSES.map(([s, label]) => (
                         <button

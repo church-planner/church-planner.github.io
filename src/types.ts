@@ -10,6 +10,10 @@ export interface Person {
   status: PersonStatus
   household: string
   notes: string
+  /** Choir section: Soprano, Alto, Tenor or Bass. Empty for non-singers. */
+  voice?: string
+  /** Instrument played, if any. */
+  instrument?: string
 }
 
 export interface Song {
@@ -20,6 +24,9 @@ export interface Song {
   bpm: string
   ccli: string
   notes: string
+  /** Who leads the song, and its time signature (e.g. 4/4). */
+  lead?: string
+  timeSignature?: string
   /** Where to listen: a Spotify, Apple Music, YouTube or other web link. */
   link?: string
 }

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { remove, save, uid, useDB } from '../store'
 import type { Song } from '../types'
-import { Empty, Field, Header, Modal, SongLink, fmtDate, formData } from '../ui'
+import { Empty, Field, Header, Modal, SongLink, fmtDate, formData, fullName } from '../ui'
 
-const blank = (): Song => ({ id: uid(), title: '', author: '', key: '', bpm: '', ccli: '', notes: '', link: '' })
+const blank = (): Song => ({ id: uid(), title: '', author: '', key: '', bpm: '', ccli: '', notes: '', link: '', lead: '', timeSignature: '' })
 
 export default function Songs() {
   const db = useDB()
@@ -46,8 +46,8 @@ export default function Songs() {
                 <th>Author</th>
                 <th>Key</th>
                 <th>BPM</th>
+                <th>Lead</th>
                 <th>Listen</th>
-                <th>Times used</th>
                 <th>Last scheduled</th>
               </tr>
             </thead>
@@ -60,10 +60,10 @@ export default function Songs() {
                   <td>{s.author}</td>
                   <td>{s.key}</td>
                   <td>{s.bpm}</td>
+                  <td>{s.lead}</td>
                   <td>
                     <SongLink url={s.link} />
                   </td>
-                  <td>{usage.get(s.id)?.count ?? 0}</td>
                   <td>{fmtDate(usage.get(s.id)?.last ?? '') || '—'}</td>
                 </tr>
               ))}
@@ -91,11 +91,22 @@ export default function Songs() {
                 <input name="author" defaultValue={editing.author} />
               </Field>
             </div>
-            <Field label="Key">
+            <Field label="Key we sing it in">
               <input name="key" defaultValue={editing.key} />
             </Field>
-            <Field label="BPM">
-              <input name="bpm" defaultValue={editing.bpm} />
+            <Field label="Tempo (BPM)">
+              <input name="bpm" inputMode="numeric" defaultValue={editing.bpm} />
+            </Field>
+            <Field label="Lead singer">
+              <input name="lead" list="lead-names" defaultValue={editing.lead ?? ''} />
+              <datalist id="lead-names">
+                {db.people.filter((p) => p.status !== 'inactive').map((p) => (
+                  <option key={p.id} value={fullName(p)} />
+                ))}
+              </datalist>
+            </Field>
+            <Field label="Time signature">
+              <input name="timeSignature" placeholder="4/4" defaultValue={editing.timeSignature ?? ''} />
             </Field>
             <div className="full">
               <Field label="Link to listen (Spotify, Apple Music or YouTube)">
@@ -108,7 +119,7 @@ export default function Songs() {
               </Field>
             </div>
             <div className="full">
-              <Field label="Notes (arrangement, links to charts)">
+              <Field label="Rehearsal notes (arrangement, parts, what to watch for)">
                 <textarea name="notes" rows={3} defaultValue={editing.notes} />
               </Field>
             </div>

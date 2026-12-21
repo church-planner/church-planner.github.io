@@ -60,7 +60,7 @@ export default function Dashboard() {
                   <>
                     <dl className="kv">
                       <dt>Your role</dt>
-                      <dd>{next.a.position || 'To be confirmed'}</dd>
+                      <dd>{next.a.position || me?.voice || 'To be confirmed'}</dd>
                       {plan.callTime && (
                         <>
                           <dt>Arrive by</dt>
@@ -96,7 +96,12 @@ export default function Dashboard() {
                   return (
                     <li key={item.id}>
                       <span className="num">{String(i + 1).padStart(2, '0')}</span>
-                      <div className="grow">{item.title}</div>
+                      <div className="grow">
+                        {item.title}
+                        {(song?.lead || song?.notes) && (
+                          <div className="muted small">{[song.lead && `Lead: ${song.lead}`, song.notes].filter(Boolean).join(' · ')}</div>
+                        )}
+                      </div>
                       {song?.key && <span className="key">{song.key}</span>}
                       <SongLink url={song?.link} />
                     </li>

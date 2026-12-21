@@ -4,7 +4,7 @@ import { supabase } from '../cloud'
 import { Respond, useMe } from './Mine'
 import { remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
-import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes, SongLink } from '../ui'
+import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes, SongLink, partOf } from '../ui'
 
 // Section names most churches use to break up a service; anything else can be typed in.
 const SECTIONS = ['Pre-Service', 'Worship', 'Welcome', 'Announcements', 'Offering', 'Message', 'Response', 'Communion', 'Closing', 'Post-Service']
@@ -121,6 +121,9 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                     {item.title}
                     {item.type === 'song' && db.songs.find((s) => s.id === item.songId)?.key && (
                       <span className="muted small"> · Key {db.songs.find((s) => s.id === item.songId)!.key}</span>
+                    )}
+                    {item.type === 'song' && db.songs.find((s) => s.id === item.songId)?.lead && (
+                      <span className="muted small"> · Lead {db.songs.find((s) => s.id === item.songId)!.lead}</span>
                     )}
                     {item.notes && <div className="muted small">{item.notes}</div>}
                   </div>
@@ -291,6 +294,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                 {people.map((p) => (
                   <option key={p.id} value={p.id}>
                     {fullName(p)}
+                    {partOf(p) && ` · ${partOf(p)}`}
                   </option>
                 ))}
               </select>

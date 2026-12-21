@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { save, uid, update, useDB } from '../store'
 import type { Person, PersonStatus } from '../types'
 import { Icon } from '../icons'
-import { Avatar, Empty, Field, Header, Modal, byName, formData, fullName } from '../ui'
+import { Avatar, Empty, Field, Header, Modal, VOICES, byName, formData, fullName, partOf } from '../ui'
 
 const blank = (): Person => ({
   id: uid(),
@@ -14,6 +14,8 @@ const blank = (): Person => ({
   status: 'member',
   household: '',
   notes: '',
+  voice: '',
+  instrument: '',
 })
 
 /** Deletes a person and every reference to them, so no screen shows a dangling id. */
@@ -38,12 +40,14 @@ export default function People() {
   const db = useDB()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('all')
+  const [voice, setVoice] = useState('all')
   const [editing, setEditing] = useState<Person | null>(null)
 
   const needle = q.trim().toLowerCase()
   const list = db.people
     .filter((p) => status === 'all' || p.status === status)
-    .filter((p) => !needle || `${fullName(p)} ${p.email} ${p.phone} ${p.household}`.toLowerCase().includes(needle))
+    .filter((p) => voice === 'all' || (voice === 'instrument' ? !!p.instrument : p.voice === voice))
+    .filter((p) => !needle || `${fullName(p)} ${p.email} ${p.phone} ${partOf(p)}`.toLowerCase().includes(needle))
     .sort(byName)
   const isNew = editing ? !db.people.some((p) => p.id === editing.id) : false
 
@@ -58,8 +62,17 @@ export default function People() {
       <div className="row" style={{ marginBottom: '1rem' }}>
         <div className="search">
           <Icon name="search" size={16} />
-          <input placeholder="Search name, email, phone, household" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input placeholder="Search name, email, phone, section" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
+        <select value={voice} onChange={(e) => setVoice(e.target.value)} aria-label="Filter by section">
+          <option value="all">All sections</option>
+          {VOICES.map((v) => (
+            <option key={v} value={v}>
+              {v} ({db.people.filter((p) => p.voice === v && p.status !== 'inactive').length})
+            </option>
+          ))}
+          <option value="instrument">Instrumentalists</option>
+        </select>
         <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
           <option value="all">All statuses</option>
           <option value="member">Members</option>
@@ -77,7 +90,7 @@ export default function People() {
               <tr>
                 <th>Name</th>
                 <th>Status</th>
-                <th>Household</th>
+                <th>Section</th>
                 <th>Email</th>
                 <th>Phone</th>
               </tr>
@@ -94,7 +107,7 @@ export default function People() {
                   <td>
                     <span className={`badge ${p.status}`}>{p.status}</span>
                   </td>
-                  <td>{p.household}</td>
+                  <td>{partOf(p)}</td>
                   <td>{p.email}</td>
                   <td>{p.phone}</td>
                 </tr>
@@ -136,11 +149,17 @@ export default function People() {
                 <option value="inactive">Inactive</option>
               </select>
             </Field>
-            <div className="full">
-              <Field label="Household (family name — used to group families)">
-                <input name="household" defaultValue={editing.household} />
-              </Field>
-            </div>
+            <Field label="Voice section">
+              <select name="voice" defaultValue={editing.voice ?? ''}>
+                <option value="">None</option>
+                {VOICES.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Instrument">
+              <input name="instrument" defaultValue={editing.instrument ?? ''} placeholder="e.g. Keys, Guitar, Drums" />
+            </Field>
             <div className="full">
               <Field label="Notes">
                 <textarea name="notes" rows={3} defaultValue={editing.notes} />
@@ -154,7 +173,7 @@ export default function People() {
                   type="button"
                   className="danger"
                   onClick={() => {
-                    if (confirm(`Delete ${fullName(editing)}? They will be removed from teams, groups and check-ins.`)) {
+                    if (confirm(`Delete ${fullName(editing)}? They will be removed from teams, groups and attendance.`)) {
                       deletePerson(editing.id)
                       setEditing(null)
                     }

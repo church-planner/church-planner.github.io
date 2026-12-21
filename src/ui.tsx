@@ -239,3 +239,7 @@ export function SongLink({ url }: { url?: string }) {
     </a>
   )
 }
+
+export const VOICES = ['Soprano', 'Alto', 'Tenor', 'Bass']
+/** "Tenor · Guitar", or whichever of the two a person has. */
+export const partOf = (p?: { voice?: string; instrument?: string }) => [p?.voice, p?.instrument].filter(Boolean).join(' · ')
