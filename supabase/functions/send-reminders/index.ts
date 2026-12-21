@@ -1,17 +1,17 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import nodemailer from 'npm:nodemailer@6'
 
-// Runs every hour (pg_cron). For each service starting within the next 24 hours it reminds
-// everyone on the schedule who has not declined: by email when their directory entry has an
-// email, otherwise by text message when it has a phone number. Each person is reminded once.
+// Sends the two serving emails. Runs every hour (pg_cron) and right after an admin schedules someone.
+//   1. Request:  "you've been asked to serve", once, as soon as a person is put on a plan.
+//   2. Reminder: once, 24 hours before the service, to everyone who has not declined.
+// Emails go to the address on the person's entry in People.
 //
 // Secrets (Supabase dashboard -> Edge Functions -> Secrets):
-//   SMTP_USER, SMTP_PASS          required for email (a Gmail address and its app password)
-//   SMTP_HOST                     optional, defaults to smtp.gmail.com
-//   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM   optional, paid, enables text messages
+//   SMTP_USER, SMTP_PASS   a Gmail address and its app password
+//   SMTP_HOST              optional, defaults to smtp.gmail.com
 //
-// Calling it by hand is harmless: it only sends reminders that are due and not yet sent.
-// { "test": true } with an admin's sign-in sends that admin one test email instead.
+// Calling it by hand is harmless: it only sends what is due and not yet sent.
+// { "test": true } with an admin's sign-in sends that admin one sample email instead.
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -20,6 +20,9 @@ const cors = {
 }
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+
+const DEFAULT_APP_URL = 'https://deosgracius.github.io/church-planner/'
+type Rec = Record<string, unknown>
 
 /** Milliseconds since epoch for a wall-clock date and time in the given time zone. */
 function zonedToUtc(date: string, time: string, tz: string): number {
@@ -33,7 +36,45 @@ function zonedToUtc(date: string, time: string, tz: string): number {
   }
 }
 
-type Rec = Record<string, unknown>
+const esc = (s: unknown) =>
+  String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+
+const clock = (time: string) => {
+  const [h, m] = time.split(':').map(Number)
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+interface Mail {
+  church: string
+  heading: string
+  intro: string
+  details: [string, string][]
+  button: string
+  url: string
+  note: string
+}
+
+/** One branded layout shared by every serving email, with a plain-text twin for simple mail apps. */
+function compose(m: Mail) {
+  const rows = m.details
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:6px 16px 6px 0;font-size:14px;color:#667085;white-space:nowrap;vertical-align:top;">${esc(k)}</td><td style="padding:6px 0;font-size:15px;font-weight:bold;color:#101828;">${esc(v)}</td></tr>`,
+    )
+    .join('')
+  const html = `<div style="margin:0;padding:32px 16px;background:#f2f4fb;font-family:Arial,Helvetica,sans-serif;color:#101828;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;">
+<tr><td style="background:#1e3a9f;padding:24px 32px;color:#ffffff;font-size:18px;font-weight:bold;">${esc(m.church)}</td></tr>
+<tr><td style="padding:32px;">
+<h1 style="margin:0 0 12px;font-size:24px;line-height:1.2;color:#101828;">${esc(m.heading)}</h1>
+<p style="margin:0 0 20px;font-size:16px;line-height:1.55;color:#475467;">${esc(m.intro)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 26px;background:#f2f4fb;border-radius:12px;padding:12px 18px;width:100%;">${rows}</table>
+<a href="${esc(m.url)}" style="display:inline-block;background:#2f55d4;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:13px 26px;border-radius:10px;">${esc(m.button)}</a>
+<p style="margin:28px 0 0;font-size:13px;line-height:1.5;color:#667085;">${esc(m.note)}</p>
+</td></tr></table></div>`
+  const text = [m.heading, m.intro, m.details.map(([k, v]) => `${k}: ${v}`).join('\n'), `${m.button}: ${m.url}`, m.note, `— ${m.church}`].join('\n\n')
+  return { html, text }
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -54,16 +95,12 @@ Deno.serve(async (req: Request) => {
           auth: { user: smtpUser, pass: smtpPass },
         })
       : null
-  const sid = Deno.env.get('TWILIO_ACCOUNT_SID')
-  const twilioToken = Deno.env.get('TWILIO_AUTH_TOKEN')
-  const twilioFrom = Deno.env.get('TWILIO_FROM')
-  const canText = Boolean(sid && twilioToken && twilioFrom)
 
   const { data: meta } = await admin.from('records').select('data').eq('collection', 'meta').eq('id', 'settings').maybeSingle()
   const settings = (meta?.data ?? {}) as Rec
   const church = typeof settings.churchName === 'string' && settings.churchName ? settings.churchName : 'Your church'
   const tz = typeof settings.timezone === 'string' && settings.timezone ? settings.timezone : 'UTC'
-  const appUrl = typeof settings.appUrl === 'string' ? settings.appUrl : ''
+  const appUrl = typeof settings.appUrl === 'string' && settings.appUrl ? settings.appUrl : DEFAULT_APP_URL
   const from = `"${church.replace(/"/g, '')}" <${smtpUser}>`
 
   if (body.test) {
@@ -82,30 +119,37 @@ Deno.serve(async (req: Request) => {
       return json({ error: `Email sending is not set up yet. Missing secret: ${missing}.${hint}` }, 400)
     }
     try {
-      await mailer.sendMail({
-        from,
-        to: caller.user.email,
-        subject: `Test reminder from ${church}`,
-        text: `This is a test. Reminders are working and will be sent 24 hours before each service (time zone: ${tz}).`,
+      const sample = compose({
+        church,
+        heading: "You've been asked to serve",
+        intro: 'Hello, this is a sample of the email people receive when they are scheduled. Nobody else received it.',
+        details: [['Service', 'Sunday Worship'], ['When', 'Sunday, January 4 at 10:00 AM'], ['Your role', 'Worship · Vocals']],
+        button: 'Accept or decline',
+        url: appUrl,
+        note: `Reminders follow automatically 24 hours before each service (time zone: ${tz}).`,
       })
+      await mailer.sendMail({ from, to: caller.user.email, subject: `Sample: you've been asked to serve at ${church}`, ...sample })
     } catch (e) {
       return json({ error: `The mail server refused the message: ${(e as Error).message}` }, 400)
     }
-    return json({ status: 'sent', to: caller.user.email, textMessages: canText })
+    return json({ status: 'sent', to: caller.user.email })
   }
 
   if (settings.reminders === false) return json({ status: 'off' })
+  if (!mailer) return json({ status: 'no-mailer' })
 
-  const [{ data: plans }, { data: people }, { data: sentRows }] = await Promise.all([
+  const [{ data: plans }, { data: people }, { data: teams }, { data: sentRows }] = await Promise.all([
     admin.from('records').select('data').eq('collection', 'plans').eq('deleted', false),
     admin.from('records').select('data').eq('collection', 'people').eq('deleted', false),
-    admin.from('reminders_sent').select('assignment_id, plan_start').gte('sent_at', new Date(Date.now() - 4 * 86400000).toISOString()),
+    admin.from('records').select('data').eq('collection', 'teams').eq('deleted', false),
+    admin.from('reminders_sent').select('assignment_id, plan_start'),
   ])
   const byId = new Map((people ?? []).map((r) => [(r.data as Rec).id as string, r.data as Rec]))
+  const teamName = new Map((teams ?? []).map((r) => [(r.data as Rec).id as string, String((r.data as Rec).name ?? '')]))
   const sent = new Set((sentRows ?? []).map((r) => `${r.assignment_id}|${r.plan_start}`))
 
   const now = Date.now()
-  const counts = { email: 0, text: 0, noContact: 0, failed: 0 }
+  const counts = { requests: 0, reminders: 0, noEmail: 0, failed: 0 }
 
   for (const row of plans ?? []) {
     const plan = row.data as Rec
@@ -113,51 +157,65 @@ Deno.serve(async (req: Request) => {
     const time = String(plan.time || '09:00')
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue
     const untilStart = zonedToUtc(date, time, tz) - now
-    if (untilStart <= 0 || untilStart > 24 * 3600000) continue
+    if (untilStart <= 0) continue
+    const soon = untilStart <= 24 * 3600000
 
     const planStart = `${date} ${time}`
-    const when = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
+    const day = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
+    const when = `${day} at ${clock(time)}`
+    const url = `${appUrl}#/services/${plan.id}`
 
     for (const a of (plan.assignments ?? []) as Rec[]) {
-      if (a.status === 'declined' || sent.has(`${a.id}|${planStart}`)) continue
+      if (a.status === 'declined') continue
+      // A request goes out once per assignment; a reminder once per assignment and start time.
+      const kind = soon && !sent.has(`${a.id}|${planStart}`) ? 'reminder' : a.status === 'pending' && !sent.has(`${a.id}|request`) ? 'request' : ''
+      if (!kind) continue
       const person = byId.get(String(a.personId))
-      if (!person) continue
-      const email = String(person.email ?? '').trim()
-      const phone = String(person.phone ?? '').trim()
-      const first = String(person.firstName ?? '').trim()
-      const lines = [
-        `Hi ${first || 'there'},`,
-        `This is a reminder that you are serving as ${a.position} at ${plan.title} on ${when} at ${time}.`,
-        a.status === 'pending' ? 'You have not responded yet. Please accept or decline in the app.' : "If you can no longer make it, please decline in the app so your leader knows.",
-        appUrl,
-        `— ${church}`,
-      ].filter(Boolean)
-
-      let channel = ''
+      const email = String(person?.email ?? '').trim()
+      // Skip missing addresses and the made-up ones in the sample church.
+      if (!person || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || /@(example\.(com|org|net)|.*\.(test|invalid))$/i.test(email)) {
+        counts.noEmail++
+        continue
+      }
+      const first = String(person.firstName ?? '').trim() || 'there'
+      const role = [teamName.get(String(a.teamId)), a.position].filter(Boolean).join(' · ')
+      const details: [string, string][] = [['Service', String(plan.title ?? 'Service')], ['When', when], ['Your role', role]]
+      const mail =
+        kind === 'request'
+          ? compose({
+              church,
+              heading: "You've been asked to serve",
+              intro: `Hello ${first}, you have been scheduled to serve at ${church}. Please let us know whether you are available.`,
+              details,
+              button: 'Accept or decline',
+              url,
+              note: 'Sign in with this email address to respond. Accepting adds the service to your calendar, and you can still decline later if your plans change.',
+            })
+          : compose({
+              church,
+              heading: 'You are serving tomorrow',
+              intro:
+                a.status === 'pending'
+                  ? `Hello ${first}, this is a reminder about a serving request you have not answered yet. Please accept or decline so your leader can plan.`
+                  : `Hello ${first}, this is a friendly reminder that you are serving within the next 24 hours. Thank you for being part of the team.`,
+              details,
+              button: a.status === 'pending' ? 'Accept or decline' : 'View the service plan',
+              url,
+              note: 'If you can no longer make it, please decline in the app so your leader knows.',
+            })
+      const subject = kind === 'request' ? `You've been asked to serve: ${plan.title}, ${day}` : `Reminder: ${plan.title}, ${when}`
       try {
-        if (email && mailer) {
-          await mailer.sendMail({ from, to: email, subject: `Reminder: ${plan.title}, ${when} at ${time}`, text: lines.join('\n\n') })
-          channel = 'email'
-        } else if (phone.startsWith('+') && canText) {
-          const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
-            method: 'POST',
-            headers: { Authorization: 'Basic ' + btoa(`${sid}:${twilioToken}`), 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({ To: '+' + phone.replace(/\D/g, ''), From: twilioFrom!, Body: `${church}: reminder, you serve as ${a.position} at ${plan.title}, ${when} ${time}.` }),
-          })
-          if (!res.ok) throw new Error(`Twilio ${res.status}`)
-          channel = 'text'
-        }
+        await mailer.sendMail({ from, to: email, subject, ...mail })
       } catch (e) {
-        console.error('reminder failed', a.id, (e as Error).message)
+        console.error(`${kind} failed`, a.id, (e as Error).message)
         counts.failed++
         continue
       }
-      if (!channel) {
-        counts.noContact++
-        continue
-      }
-      counts[channel as 'email' | 'text']++
-      await admin.from('reminders_sent').upsert({ assignment_id: String(a.id), plan_id: String(plan.id), plan_start: planStart, channel })
+      counts[kind === 'request' ? 'requests' : 'reminders']++
+      const rowsToMark = [{ assignment_id: String(a.id), plan_id: String(plan.id), plan_start: kind === 'request' ? 'request' : planStart, channel: 'email' }]
+      // A reminder covers the request too: no point asking again after reminding.
+      if (kind === 'reminder') rowsToMark.push({ ...rowsToMark[0], plan_start: 'request' })
+      await admin.from('reminders_sent').upsert(rowsToMark)
     }
   }
   return json({ status: 'ok', ...counts })

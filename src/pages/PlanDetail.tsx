@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useIsAdmin } from '../auth'
+import { supabase } from '../cloud'
 import { Respond, useMe } from './Mine'
 import { remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
-import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd } from '../ui'
+import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast } from '../ui'
 
 // Section names most churches use to break up a service; anything else can be typed in.
 const SECTIONS = ['Pre-Service', 'Worship', 'Welcome', 'Announcements', 'Offering', 'Message', 'Response', 'Communion', 'Closing', 'Post-Service']
@@ -275,6 +276,11 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                 mut((p) =>
                   p.assignments.push({ id: uid(), personId: f.personId, teamId: f.teamId, position: f.position, status: 'pending' }),
                 )
+                // Once the change has reached the server, have the "asked to serve" email go out now
+                // rather than at the next hourly run.
+                setTimeout(() => void supabase.functions.invoke('send-reminders', { body: {} }), 5000)
+                const who = db.people.find((x) => x.id === f.personId)
+                toast(who?.email ? `${fullName(who)} will get an email asking them to accept or decline.` : `${fullName(who)} has no email in People, so no request email can be sent.`)
               }}
             >
               <select name="personId" required aria-label="Person" defaultValue="">
