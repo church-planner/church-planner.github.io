@@ -1,12 +1,14 @@
 import Playlists from './Playlists'
 import { useIsAdmin } from '../auth'
+import { youtubeThumb } from '../logic/embed'
+import { nextSetlist, songUsage, type Usage } from '../logic/library'
 import { lookupTrack, trackId, trackLink, type Recording } from '../logic/recording'
 import { spotifyCover } from '../logic/song'
 import { useEffect, useState } from 'react'
 import { t } from '../i18n'
 import { remove, save, uid, useDB } from '../store'
 import type { Song } from '../types'
-import { Empty, Field, Header, Modal, SongLink, fmtDate, formData, fullName } from '../ui'
+import { Empty, Field, Header, Modal, SongLink, fmtDate, formData, fullName, today } from '../ui'
 
 const blank = (): Song => ({ id: uid(), title: '', author: '', key: '', bpm: '', ccli: '', notes: '', link: '', lead: '', timeSignature: '' })
 
@@ -24,24 +26,27 @@ export default function Songs({ playlists }: { playlists: boolean }) {
 
 function SongLibrary() {
   const db = useDB()
+  const admin = useIsAdmin()
   const [q, setQ] = useState('')
+  const [filter, setFilter] = useState<'all' | 'soon' | 'nokey'>('all')
+  const [showAll, setShowAll] = useState(false)
   const [loadingTrack, setLoadingTrack] = useState(false)
   const [editing, setEditing] = useState<Song | null>(null)
   const isNew = editing ? !db.songs.some((s) => s.id === editing.id) : false
 
-  // Most recent plan date each song was scheduled in, and how many times.
-  const usage = new Map<string, { count: number; last: string }>()
-  for (const plan of db.plans)
-    for (const item of plan.items)
-      if (item.songId) {
-        const u = usage.get(item.songId) ?? { count: 0, last: '' }
-        usage.set(item.songId, { count: u.count + 1, last: plan.date > u.last ? plan.date : u.last })
-      }
-
+  const usage = songUsage(db.plans, today())
+  const set = nextSetlist(db.plans, db.songs, today())
   const needle = q.trim().toLowerCase()
-  const list = db.songs
-    .filter((s) => !needle || `${s.title} ${s.artist ?? ''} ${s.author}`.toLowerCase().includes(needle))
+  const soon = db.songs.filter((s) => usage.get(s.id)?.next)
+  const noKey = db.songs.filter((s) => !s.key)
+  const list = (filter === 'soon' ? soon : filter === 'nokey' ? noKey : db.songs)
+    .filter((s) => !needle || `${s.title} ${s.artist ?? ''} ${s.author} ${s.lead ?? ''}`.toLowerCase().includes(needle))
     .sort((a, b) => a.title.localeCompare(b.title))
+  const shown = showAll || needle ? list : list.slice(0, FIRST)
+  const pick = (f: typeof filter) => {
+    setFilter(f)
+    setShowAll(false)
+  }
 
   return (
     <>
@@ -50,60 +55,59 @@ function SongLibrary() {
           {t('Add song')}
         </button>
       </Header>
-      <div className="row" style={{ marginBottom: '1rem' }}>
-        <input className="grow" placeholder={t('Search title, artist or author')} value={q} onChange={(e) => setQ(e.target.value)} />
+
+      {set && !needle && filter === 'all' && (
+        <section className="card setlist">
+          <div className="setlist-head">
+            <div>
+              <span className="eyebrow">{t('Songs to practise')}</span>
+              <h2>{set.plan.title}</h2>
+            </div>
+            <a className="btn" href={`#/services/${set.plan.id}`}>
+              {fmtDate(set.plan.date, { weekday: 'short', month: 'short', day: 'numeric' })} →
+            </a>
+          </div>
+          <ol className="song-rows">
+            {set.songs.map((s, i) => (
+              <SongRow key={s.id + i} song={s} n={i + 1} open={() => setEditing(s)} />
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <div className="song-tools">
+        <input type="search" placeholder={t('Search title, artist or singer')} value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="seg">
+          <button className={filter === 'all' ? 'on' : ''} onClick={() => pick('all')}>
+            {t('All')} <span className="count quiet">{db.songs.length}</span>
+          </button>
+          <button className={filter === 'soon' ? 'on' : ''} onClick={() => pick('soon')}>
+            {t('Coming up')} <span className="count quiet">{soon.length}</span>
+          </button>
+          {admin && (
+            <button className={filter === 'nokey' ? 'on' : ''} onClick={() => pick('nokey')}>
+              {t('No key yet')} <span className="count quiet">{noKey.length}</span>
+            </button>
+          )}
+        </div>
       </div>
-      <div className="card table-wrap song-library">
+
+      <div className="card song-list">
         {list.length === 0 ? (
-          <Empty>{db.songs.length ? t('No matches.') : t('No songs yet.')}</Empty>
+          <Empty>{db.songs.length === 0 ? t('No songs yet.') : filter === 'soon' && !needle ? t('No songs are on an upcoming service yet.') : t('No matches.')}</Empty>
         ) : (
-          <>
-          <ul className="mobile-songs">
-            {list.map(s => (
-              <li key={s.id}>
-                <button onClick={() => setEditing(s)}>
-                  <SongCover url={s.cover} />
-                  <strong>{s.title}</strong>
-                  <small>{[s.artist || s.author, s.bpm && s.bpm + ' ' + t('BPM'), s.lead].filter(Boolean).join(' · ')}</small>
-                </button>
-                {s.key && <b>{s.key}</b>}
-                <SongLink url={s.link} />
-              </li>
+          <ul className="song-rows two">
+            {shown.map((s) => (
+              <SongRow key={s.id} song={s} usage={usage.get(s.id)} open={() => setEditing(s)} />
             ))}
           </ul>
-          <table>
-            <thead>
-              <tr>
-                <th>{t('Title')}</th>
-                <th>{t('Artist / author')}</th>
-                <th>{t('Key')}</th>
-                <th>{t('BPM')}</th>
-                <th>{t('Lead')}</th>
-                <th>{t('Listen')}</th>
-                <th>{t('Last scheduled')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((s) => (
-                <tr key={s.id} className="click" onClick={() => setEditing(s)}>
-                  <td>
-                    <SongCover url={s.cover} />
-                    <strong>{s.title}</strong>
-                  </td>
-                  <td>{s.artist || s.author}</td>
-                  <td>{s.key}</td>
-                  <td>{s.bpm}</td>
-                  <td>{s.lead}</td>
-                  <td>
-                    <SongLink url={s.link} />
-                  </td>
-                  <td>{fmtDate(usage.get(s.id)?.last ?? '') || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table></>
         )}
       </div>
+      {shown.length < list.length && (
+        <button className="ghost on-photo" style={{ marginTop: '.6rem' }} onClick={() => setShowAll(true)}>
+          {t('Show all {n}', { n: list.length })}
+        </button>
+      )}
 
       {editing && (
         <Modal title={isNew ? t('Add song') : t('Edit song')} onClose={() => setEditing(null)}>
@@ -165,12 +169,47 @@ function SongLibrary() {
   )
 }
 
-function SongCover({ url }: { url?: string }) {
+const FIRST = 20
+
+/** One song: picture, title, artist, what we know about it, and the play button. */
+function SongRow({ song: s, n, usage, open }: { song: Song; n?: number; usage?: Usage; open: () => void }) {
+  const when = usage?.next
+    ? t('On {date}', { date: fmtDate(usage.next, { month: 'short', day: 'numeric' }) })
+    : usage?.last
+      ? t('Last sung {date}', { date: fmtDate(usage.last, { month: 'short', day: 'numeric' }) })
+      : ''
+  const facts = [s.bpm && `${s.bpm} ${t('BPM')}`, s.lead, when].filter(Boolean).join(' · ')
+  return (
+    <li className={usage?.next ? 'soon' : undefined}>
+      <button type="button" className="song-main" onClick={open}>
+        {n && <span className="num">{n}</span>}
+        <SongCover url={s.cover} link={s.link} title={s.title} />
+        <span className="song-text">
+          <strong>{s.title}</strong>
+          <small>{s.artist || s.author || '\u00a0'}</small>
+          {facts && <small className="facts">{facts}</small>}
+        </span>
+      </button>
+      {s.key && <b className="key">{s.key}</b>}
+      <SongLink url={s.link} />
+    </li>
+  )
+}
+
+function SongCover({ url, link, title }: { url?: string; link?: string; title?: string }) {
   const [missing, setMissing] = useState('')
-  const src = spotifyCover(url)
-  return src && src !== missing ? (
-    <img className="song-cover" src={src} referrerPolicy="no-referrer" alt="" loading="lazy" onError={() => setMissing(src)} />
-  ) : null
+  const src = spotifyCover(url) ?? youtubeThumb(link)
+  if (src && src !== missing)
+    return <img className="song-cover" src={src} referrerPolicy="no-referrer" alt="" loading="lazy" onError={() => setMissing(src)} />
+  if (title === undefined) return null
+  // No picture: a tile with the first letter, tinted from the title so it stays the same each time.
+  let h = 0
+  for (const ch of title) h = (h * 31 + ch.charCodeAt(0)) % 360
+  return (
+    <span className="song-cover tile" style={{ background: `hsl(${h} 38% 88%)`, color: `hsl(${h} 45% 30%)` }} aria-hidden="true">
+      {title.trim().charAt(0).toUpperCase() || '♪'}
+    </span>
+  )
 }
 
 function RecordingFields({ song, busy, setBusy }: { song: Song; busy: boolean; setBusy: (value: boolean) => void }) {

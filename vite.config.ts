@@ -9,7 +9,7 @@ const csp = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://i.scdn.co https://image-cdn-ak.spotifycdn.com https://image-cdn-fa.spotifycdn.com https://mosaic.scdn.co",
+  "img-src 'self' data: blob: https://i.scdn.co https://image-cdn-ak.spotifycdn.com https://image-cdn-fa.spotifycdn.com https://mosaic.scdn.co https://i.ytimg.com",
   "font-src 'self' data:",
   `connect-src 'self' https://${SUPABASE} wss://${SUPABASE} https://accounts.spotify.com/api/token https://api.spotify.com/v1/playlists/ https://api.spotify.com/v1/search https://api.spotify.com/v1/me/playlists https://open.spotify.com/oembed https://api.reccobeats.com/v1/track https://api.reccobeats.com/v1/track/`,
   "frame-src https://open.spotify.com https://www.youtube.com",

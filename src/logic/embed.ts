@@ -22,3 +22,10 @@ export function embedFor(link: string | undefined): Embed | null {
   }
   return null
 }
+
+/** A small picture for a YouTube link, or undefined for anything else. */
+export function youtubeThumb(link: string | undefined): string | undefined {
+  const e = embedFor(link)
+  const id = e?.kind === 'youtube' ? e.href.slice(-11) : ''
+  return /^[\w-]{11}$/.test(id) ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : undefined
+}
