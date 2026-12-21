@@ -6,6 +6,7 @@ import { Respond, useMe } from './Mine'
 import SongPicker from './SongPicker'
 import { remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
+import { spotifyCover } from '../logic/song'
 import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes, SongLink, partOf } from '../ui'
 
 // Section names most churches use to break up a service; anything else can be typed in.
@@ -40,6 +41,13 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
         {t('Plan not found.')} <a href="#/services">{t('Back to services')}</a>
       </Empty>
     )
+
+  // Each section gets its own colour, shared by the items under it, so the order reads at a glance.
+  let section = -1
+  const tones = plan.items.map((item) => {
+    if (item.type === 'header') section++
+    return section < 0 ? '' : `tone-${section % 5}`
+  })
 
   const mut = (fn: (p: Plan) => void) =>
     update((d) => {
@@ -118,20 +126,28 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             <Empty>{t('Nothing added yet.')}</Empty>
           ) : (
             <ul className="items" style={{ marginTop: '.75rem' }}>
-              {plan.items.map((item, i) => (
-                <li key={item.id} className={item.type === 'header' ? 'header' : ''}>
+              {plan.items.map((item, i) => {
+                const song = item.type === 'song' ? db.songs.find((s) => s.id === item.songId) : undefined
+                const cover = spotifyCover(song?.cover)
+                return (
+                <li key={item.id} className={`${item.type === 'header' ? 'header' : item.type === 'song' ? 'song-row' : 'plain-row'} ${tones[i]}`}>
+                  {item.type === 'song' &&
+                    (cover ? (
+                      <img className="song-art" src={cover} alt="" referrerPolicy="no-referrer" />
+                    ) : (
+                      <span className="song-art" aria-hidden="true">♪</span>
+                    ))}
+                  {item.type === 'item' && <span className="item-dot" aria-hidden="true" />}
                   <div className="grow">
-                    {item.type === 'song' && <span className="badge" style={{ marginRight: '.4rem' }}>{t('Song')}</span>}
-                    {item.title}
-                    {item.type === 'song' && db.songs.find((s) => s.id === item.songId)?.key && (
-                      <span className="muted small"> · {t('Key {key}', { key: db.songs.find((s) => s.id === item.songId)!.key })}</span>
+                    <div className="item-title">{item.title}</div>
+                    {(song?.key || song?.artist || song?.lead || item.notes) && (
+                      <div className="muted small item-meta">
+                        {song?.key && <span className="key-chip">{t('Key {key}', { key: song.key })}</span>}
+                        {[song?.artist, song?.lead && t('Lead {name}', { name: song.lead }), item.notes].filter(Boolean).join(' · ')}
+                      </div>
                     )}
-                    {item.type === 'song' && db.songs.find((s) => s.id === item.songId)?.lead && (
-                      <span className="muted small"> · {t('Lead {name}', { name: db.songs.find((s) => s.id === item.songId)!.lead ?? '' })}</span>
-                    )}
-                    {item.notes && <div className="muted small">{item.notes}</div>}
                   </div>
-                  {item.type === 'song' && <span className="no-print"><SongLink url={db.songs.find((x) => x.id === item.songId)?.link} /></span>}
+                  {song && <span className="no-print"><SongLink url={song.link} /></span>}
                   {item.type !== 'header' && (
                     <input
                       className="mins no-print"
@@ -155,7 +171,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                     </button>
                   </span>
                 </li>
-              ))}
+              )})}
             </ul>
           )}
 

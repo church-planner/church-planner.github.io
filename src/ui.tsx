@@ -203,7 +203,7 @@ export function SongLink({ url }: { url?: string }) {
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   return (
     <a
-      className="listen"
+      className={`listen ${label.split(' ')[0].toLowerCase()}`}
       href={u.href}
       target="_blank"
       rel="noopener noreferrer"
