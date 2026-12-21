@@ -12,6 +12,7 @@ const csp = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   `connect-src 'self' https://${SUPABASE} wss://${SUPABASE}`,
+  "frame-src https://open.spotify.com",
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

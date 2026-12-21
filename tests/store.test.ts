@@ -205,3 +205,21 @@ describe('private cotisation drafts', () => {
     expect(store.getSheetDraft()).toBeNull()
   })
 })
+
+describe('shared playlists', () => {
+  it('syncs admin changes, prevents member updates and removes only the app record', async () => {
+    const playlist = { id: 'choir', title: 'Sunday', spotifyId: '37i9dQZF1DXcBWIGoYBM5M' }
+    store.save('playlists', playlist)
+    expect(await store.flushNow()).toBe('saved')
+    expect(server.rows.get('playlists/choir')?.data).toEqual(playlist)
+    store.stopSync(true)
+    await store.startSync(false, 'member:staff')
+    store.remove('playlists', playlist.id)
+    expect(store.unsavedCount()).toBe(0)
+    store.stopSync(true)
+    await store.startSync(true, 'admin-1:admin')
+    store.remove('playlists', playlist.id)
+    expect(await store.flushNow()).toBe('saved')
+    expect(server.rows.get('playlists/choir')?.deleted).toBe(true)
+  })
+})

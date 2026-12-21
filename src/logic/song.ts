@@ -26,3 +26,17 @@ export function songTarget(url?: string): { label: string; href: string; app: st
   }
   return { label, href: u.href, app }
 }
+
+/** Store only the playlist ID, never tracking parameters or collaboration tokens. */
+export function spotifyPlaylistId(value: string): string | null {
+  const input = value.trim()
+  const uri = /^spotify:playlist:([a-zA-Z0-9]{22})$/.exec(input)
+  if (uri) return uri[1]
+  try {
+    const url = new URL(input)
+    if (url.origin !== 'https://open.spotify.com' || url.username || url.password) return null
+    return /^\/(?:intl-[a-z]{2}\/)?(?:embed\/)?playlist\/([a-zA-Z0-9]{22})\/?$/.exec(url.pathname)?.[1] ?? null
+  } catch {
+    return null
+  }
+}

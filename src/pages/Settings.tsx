@@ -10,7 +10,7 @@ import Install from './Install'
 import Reminders from './Reminders'
 import Team from './Team'
 
-const ARRAYS = ['people', 'songs', 'teams', 'plans', 'groups', 'events', 'checkins', 'funds', 'donations', 'announcements'] as const
+const ARRAYS = ['people', 'songs', 'playlists', 'teams', 'plans', 'groups', 'events', 'checkins', 'funds', 'donations', 'announcements'] as const
 
 export default function Settings() {
   const db = useDB()
@@ -21,6 +21,8 @@ export default function Settings() {
   const restore = async (file: File) => {
     try {
       const data = JSON.parse(await file.text()) as Partial<DB>
+      // Backups from before playlists were introduced have no playlist field.
+      if (data.playlists === undefined) data.playlists = []
       if (!ARRAYS.every((k) => Array.isArray(data[k]))) throw new Error('missing collections')
       if (!confirm(t('Replace the shared church data, for everyone, with the contents of that backup?'))) return
       setDB({ ...emptyDB(), ...data })

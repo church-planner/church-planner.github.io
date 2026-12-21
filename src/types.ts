@@ -137,7 +137,14 @@ export interface Announcement {
   pinned: boolean
 }
 
+export interface Playlist {
+  id: string
+  title: string
+  spotifyId: string
+}
+
 export interface DB {
+  playlists: Playlist[]
   churchName: string
   currency: string
   /** IANA zone, e.g. Africa/Kigali; reminders are timed against it. */

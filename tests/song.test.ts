@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { songTarget } from '../src/logic/song'
+import { songTarget, spotifyPlaylistId } from '../src/logic/song'
 
 describe('song links', () => {
   it('recognises the three services and builds the address that opens their app', () => {
@@ -18,5 +18,19 @@ describe('song links', () => {
   it('is not fooled by look-alike hosts', () => {
     expect(songTarget('https://open.spotify.com.evil.example/track/1')?.label).toBe('Listen')
     expect(songTarget('https://evil.example/?u=youtube.com')?.label).toBe('Listen')
+  })
+})
+
+describe('Spotify playlists', () => {
+  const id = '37i9dQZF1DXcBWIGoYBM5M'
+  it('keeps only the ID from share, international, embed and URI formats', () => {
+    for (const prefix of ['', 'intl-fr/', 'embed/'])
+      expect(spotifyPlaylistId(`https://open.spotify.com/${prefix}playlist/${id}?si=test&pt=private`)).toBe(id)
+    expect(spotifyPlaylistId('spotify:playlist:' + id)).toBe(id)
+  })
+  it('rejects tracks, non-Spotify hosts and incomplete links', () => {
+    expect(spotifyPlaylistId('https://open.spotify.com/track/' + id)).toBeNull()
+    expect(spotifyPlaylistId('https://example.com/playlist/' + id)).toBeNull()
+    expect(spotifyPlaylistId('https://open.spotify.com/playlist/123')).toBeNull()
   })
 })

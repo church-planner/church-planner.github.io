@@ -1,3 +1,4 @@
+import Playlists from './Playlists'
 import { useState } from 'react'
 import { t } from '../i18n'
 import { remove, save, uid, useDB } from '../store'
@@ -6,7 +7,19 @@ import { Empty, Field, Header, Modal, SongLink, fmtDate, formData, fullName } fr
 
 const blank = (): Song => ({ id: uid(), title: '', author: '', key: '', bpm: '', ccli: '', notes: '', link: '', lead: '', timeSignature: '' })
 
-export default function Songs() {
+export default function Songs({ playlists }: { playlists: boolean }) {
+  return (
+    <>
+      <nav className="library-switch" aria-label={t('Songs')}>
+        <a href="#/songs" aria-current={!playlists ? 'page' : undefined}>{t('Songs')}</a>
+        <a href="#/songs/playlists" aria-current={playlists ? 'page' : undefined}>{t('Playlists')}</a>
+      </nav>
+      {playlists ? <Playlists /> : <SongLibrary />}
+    </>
+  )
+}
+
+function SongLibrary() {
   const db = useDB()
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState<Song | null>(null)
