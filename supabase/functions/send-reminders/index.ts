@@ -10,13 +10,22 @@ import nodemailer from 'npm:nodemailer@6'
 //   SMTP_USER, SMTP_PASS   a Gmail address and its app password
 //   SMTP_HOST              optional, defaults to smtp.gmail.com
 //
-// Calling it by hand is harmless: it only sends what is due and not yet sent.
+// Only the hourly job (which sends a private key kept in the database) or a signed-in administrator
+// can trigger it; anyone else is turned away. It only ever sends what is due and not yet sent.
 // { "test": true } with an admin's sign-in sends that admin one sample email instead.
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+/** Compares two strings without revealing, through timing, how much of them matched. */
+function same(a: string, b: string) {
+  if (!a || a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
 }
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
@@ -78,11 +87,25 @@ function compose(m: Mail) {
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
   const body = (await req.json().catch(() => ({}))) as { test?: boolean }
+
+  // Who is calling? The hourly job proves itself with the private key; a person with their sign-in.
+  const { data: key } = await admin.from('app_secrets').select('value').eq('name', 'cron').maybeSingle()
+  const isCron = same(req.headers.get('x-cron-secret') ?? '', String(key?.value ?? ''))
+  let caller: { id: string; email?: string } | null = null
+  if (!isCron) {
+    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+    const { data } = await admin.auth.getUser(token)
+    if (!data?.user) return json({ error: 'Please sign in again.' }, 401)
+    const { data: me } = await admin.from('members').select('role').eq('user_id', data.user.id).maybeSingle()
+    if (me?.role !== 'admin') return json({ error: 'Only an administrator can do this.' }, 403)
+    caller = { id: data.user.id, email: data.user.email }
+  }
 
   const smtpUser = Deno.env.get('SMTP_USER')
   const smtpPass = Deno.env.get('SMTP_PASS')
@@ -104,11 +127,7 @@ Deno.serve(async (req: Request) => {
   const from = `"${church.replace(/"/g, '')}" <${smtpUser}>`
 
   if (body.test) {
-    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
-    const { data: caller } = await admin.auth.getUser(token)
-    if (!caller?.user) return json({ error: 'Please sign in again.' }, 401)
-    const { data: me } = await admin.from('members').select('role').eq('user_id', caller.user.id).maybeSingle()
-    if (me?.role !== 'admin') return json({ error: 'Only an administrator can do this.' }, 403)
+    if (!caller?.email) return json({ error: 'Please sign in again.' }, 401)
     if (!mailer) {
       // Say exactly which secret is missing, and list near-miss names (never values) so a typo is easy to spot.
       const missing = [!smtpUser && 'SMTP_USER', !smtpPass && 'SMTP_PASS'].filter(Boolean).join(' and ')
@@ -128,11 +147,11 @@ Deno.serve(async (req: Request) => {
         url: appUrl,
         note: `Reminders follow automatically 24 hours before each service (time zone: ${tz}).`,
       })
-      await mailer.sendMail({ from, to: caller.user.email, subject: `Sample: you've been asked to serve at ${church}`, ...sample })
+      await mailer.sendMail({ from, to: caller.email, subject: `Sample: you've been asked to serve at ${church}`, ...sample })
     } catch (e) {
       return json({ error: `The mail server refused the message: ${(e as Error).message}` }, 400)
     }
-    return json({ status: 'sent', to: caller.user.email })
+    return json({ status: 'sent', to: caller.email })
   }
 
   if (settings.reminders === false) return json({ status: 'off' })

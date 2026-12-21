@@ -50,7 +50,11 @@ export default function Finance() {
     })
 
   const exportCsv = () => {
-    const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
+    // A leading = + - @ would be run as a formula by spreadsheet apps, so such text is prefixed with '.
+    const cell = (v: string | number) => {
+      const s = String(v)
+      return `"${(typeof v === 'string' && /^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`
+    }
     const rows = [
       ['Date', 'Member', 'Category', 'Amount', 'Method', 'Note'],
       ...list.map((d) => [d.date, memberName(d.personId), categoryName(d.fundId), d.amount.toFixed(2), d.method, d.note]),

@@ -1,8 +1,36 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+
+const SUPABASE = 'vjigzlatvnjfwkbxskni.supabase.co'
+
+// The published site only loads its own code and only talks to its own database.
+// (Static hosting cannot send security headers, so the policy is written into the page.)
+const csp = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  `connect-src 'self' https://${SUPABASE} wss://${SUPABASE}`,
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ')
+
+const securityHeaders = (): Plugin => ({
+  name: 'security-headers',
+  apply: 'build',
+  transformIndexHtml: (html) =>
+    html.replace(
+      '<meta charset="UTF-8" />',
+      `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />\n    <meta name="referrer" content="strict-origin-when-cross-origin" />`,
+    ),
+})
 
 // base './' lets the built site work from any folder on any static host.
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [react(), securityHeaders()],
 })
