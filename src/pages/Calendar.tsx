@@ -4,7 +4,7 @@ import { locale, t } from '../i18n'
 import { remove, save, uid, useDB } from '../store'
 import { useMe } from './Mine'
 import type { ChurchEvent } from '../types'
-import { Field, Header, Modal, formData, toast, today, ymd, fmtTime } from '../ui'
+import { Field, Header, Modal, formData, toast, fmtDate, today, ymd, fmtTime } from '../ui'
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -36,7 +36,19 @@ export default function Calendar() {
     me && db.plans.find((p) => p.id === planId)?.assignments.find((a) => a.personId === me.id && a.status === 'confirmed')?.position
   const isNew = editing ? !db.events.some((e) => e.id === editing.id) : false
 
-  const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
+  const [showMonth, setShowMonth] = useState(false)
+  const [day, setDay] = useState('')
+  const shift = (n: number) => {
+    setDay('')
+    setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
+  }
+  const agenda = [
+    ...db.plans.map(p => ({ ...p, event: null, role: myRole(p.id) })),
+    ...db.events.map(e => ({ ...e, time: e.start, event: e, role: '' })),
+  ].filter(item => item.date.startsWith(ymd(month).slice(0, 7)))
+    .sort((a,b) => (a.date + a.time).localeCompare(b.date + b.time))
+  const entries = agenda.filter(item => !day || item.date === day)
+
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   const cells: (string | null)[] = [
     ...Array<null>(month.getDay()).fill(null),
@@ -58,11 +70,41 @@ export default function Calendar() {
         <button onClick={() => shift(1)} aria-label={t('Next month')}>
           →
         </button>
-        <button className="primary admin-only" onClick={() => setEditing(newEvent(today()))}>
+        <button className="primary admin-only" onClick={() => setEditing(newEvent(day || (today().startsWith(ymd(month).slice(0,7)) ? today() : ymd(month))))}>
           {t('New event')}
         </button>
       </Header>
 
+      <div className="phone-calendar">
+        <div className="seg">
+          <button className={!showMonth ? 'on' : ''} aria-pressed={!showMonth} onClick={() => { setShowMonth(false); setDay('') }}>{t('Agenda')}</button>
+          <button className={showMonth ? 'on' : ''} aria-pressed={showMonth} onClick={() => setShowMonth(true)}>{t('Month')}</button>
+        </div>
+        {showMonth && <div className="date-picker">
+          {DOW.map(d => <strong key={d}>{t(d)}</strong>)}
+          {cells.map((date,i) => date ? (
+            <button key={date} aria-label={fmtDate(date)} aria-pressed={day === date}
+              aria-current={date === today() ? 'date' : undefined} onClick={() => setDay(day === date ? '' : date)}>
+              {Number(date.slice(8))}
+              {agenda.some(item => item.date === date) && <i />}
+            </button>
+          ) : <span key={i}/>)}
+        </div>}
+        {day && <button className="clear-day" onClick={() => setDay('')}>{t('All dates')} ×</button>}
+        <div className="agenda-list" aria-live="polite">
+          {!entries.length && <p>{t('No events scheduled.')}</p>}
+          {entries.map(item => {
+            const content = <>
+              <time dateTime={item.date}><small>{fmtDate(item.date, {weekday:'short'})}</small>{Number(item.date.slice(8))}</time>
+              <span><strong>{item.title}</strong><small>{[fmtTime(item.time), item.event?.room, item.role].filter(Boolean).join(' · ')}</small></span>
+              <b aria-hidden="true">›</b>
+            </>
+            return item.event
+              ? <button key={'event'+item.id} onClick={() => setEditing(item.event)}>{content}</button>
+              : <a key={'plan'+item.id} href={`#/services/${item.id}`}>{content}</a>
+          })}
+        </div>
+      </div>
       <div className="cal">
         {DOW.map((d) => (
           <div key={d} className="dow">

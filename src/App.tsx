@@ -71,6 +71,16 @@ export default function App() {
   const sync = useSyncStatus()
   const [section = '', id, sub] = useRoute()
   const [menuOpen, setMenuOpen] = useState(false)
+  const tabs = auth.status === 'member' && auth.role === 'admin' ? ['', 'services', 'checkins', 'songs'] : ['', 'songs', 'services', 'calendar']
+  useEffect(() => {
+    const breakpoint = window.matchMedia('(max-width: 860px)')
+    const reset = () => setMenuOpen(false)
+    breakpoint.addEventListener('change', reset)
+    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }
+    window.addEventListener('keydown', close)
+    return () => { window.removeEventListener('keydown', close); breakpoint.removeEventListener('change', reset) }
+  }, [])
+  useEffect(() => { window.scrollTo(0, 0) }, [section, id, sub])
   // Picking a page closes the phone menu.
   useEffect(() => setMenuOpen(false), [section, id, sub])
   useEffect(() => {
@@ -111,17 +121,12 @@ export default function App() {
 
   return (
     <div className={admin ? 'app' : 'app view-only'}>
-      <nav className={menuOpen ? 'sidebar open' : 'sidebar'}>
-        <button className="menu-btn" aria-label={menuOpen ? t('Close menu') : t('Open menu')} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
-          <span />
-          <span />
-          <span />
-        </button>
+      <nav id="site-menu" className={menuOpen ? 'sidebar open' : 'sidebar'}>
         <div className="brand">
           <span className="brand-mark">{(db.churchName.trim()[0] ?? 'C').toUpperCase()}</span>
           {db.churchName}
         </div>
-        <div className="nav-links">
+        <div className="nav-links" onClick={() => setMenuOpen(false)}>
           {NAV.map(([path, label]) => (
             <a key={path} href={`#/${path}`} className={section === path ? 'active' : ''}>
               <Icon name={(path === 'finance' ? 'giving' : path || 'home') as IconName} />
@@ -139,7 +144,18 @@ export default function App() {
           </button>
         </div>
       </nav>
-      <main>
+      <nav className="phone-tabs" aria-label={t('Main navigation')}>
+        {tabs.map(path => (
+          <a key={path} href={`#/${path}`} aria-current={!menuOpen && section === path ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
+            <Icon name={(path || 'home') as IconName} />
+            {t(NAV.find(([key]) => key === path)![1])}
+          </a>
+        ))}
+        <button aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen(!menuOpen)}>
+          <span aria-hidden="true">{menuOpen ? '×' : '•••'}</span>{menuOpen ? t('Close') : t('More')}
+        </button>
+      </nav>
+      <main inert={menuOpen}>
         <div className="page" key={`${section}/${id ?? ''}/${sub ?? ''}`}>
           <Suspense fallback={<p className="muted">{t('Loading…')}</p>}>{page}</Suspense>
         </div>

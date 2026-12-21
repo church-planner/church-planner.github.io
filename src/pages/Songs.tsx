@@ -36,10 +36,23 @@ export default function Songs() {
       <div className="row" style={{ marginBottom: '1rem' }}>
         <input className="grow" placeholder={t('Search title or author')} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
-      <div className="card table-wrap">
+      <div className="card table-wrap song-library">
         {list.length === 0 ? (
           <Empty>{db.songs.length ? t('No matches.') : t('No songs yet.')}</Empty>
         ) : (
+          <>
+          <ul className="mobile-songs">
+            {list.map(s => (
+              <li key={s.id}>
+                <button onClick={() => setEditing(s)}>
+                  <strong>{s.title}</strong>
+                  <small>{[s.author, s.bpm && s.bpm + ' ' + t('BPM'), s.lead].filter(Boolean).join(' · ')}</small>
+                </button>
+                {s.key && <b>{s.key}</b>}
+                <SongLink url={s.link} />
+              </li>
+            ))}
+          </ul>
           <table>
             <thead>
               <tr>
@@ -69,7 +82,7 @@ export default function Songs() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></>
         )}
       </div>
 

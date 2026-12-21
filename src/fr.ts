@@ -1,5 +1,16 @@
 /** French for every English text the app shows. Keys are the exact English strings passed to t(). */
 export const fr: Record<string, string> = {
+  'Main navigation': 'Navigation principale',
+  More: 'Plus',
+  'Name or section': 'Nom ou pupitre',
+  'Unmarked only': 'Non pointés',
+  Unmarked: 'Non pointé',
+  'Show password': 'Afficher le mot de passe',
+  'Hide password': 'Masquer le mot de passe',
+  'One choir. One voice.': 'Une chorale. Une voix.',
+  Agenda: 'Agenda',
+  'All dates': 'Toutes les dates',
+  'No events scheduled.': 'Aucun événement prévu.',
   // Navigation, sync status, shell
   Home: 'Accueil',
   People: 'Membres',

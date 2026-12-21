@@ -28,16 +28,14 @@ export function Announcements() {
   const shown = all ? list : list.slice(0, 3)
 
   return (
-    <div className="card announcements" style={{ marginBottom: '1.1rem' }}>
+    <div className={list.length ? 'card announcements' : 'compose-only'} style={{ marginBottom: '1.1rem' }}>
       <div className="spread">
         <div className="label">{t('Announcements')}</div>
         <button className="sm admin-only" onClick={() => open({ id: uid(), title: '', body: '', date: today(), pinned: false }, true)}>
           {t('New announcement')}
         </button>
       </div>
-      {list.length === 0 ? (
-        <p className="muted">{t('Nothing posted yet.')}</p>
-      ) : (
+      {list.length > 0 && (
         <ul className="items">
           {shown.map((a) => (
             <li key={a.id} className={admin ? 'click' : ''} onClick={admin ? () => open(a, false) : undefined}>

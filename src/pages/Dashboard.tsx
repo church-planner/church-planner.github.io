@@ -50,7 +50,7 @@ export default function Dashboard() {
 
       <div className="two-col">
         <div className="stack">
-          <div className="card">
+          <div className="card featured-service">
             <div className="label">{next ? t('Your next service') : t('Next service')}</div>
             {plan ? (
               <>

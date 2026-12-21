@@ -178,8 +178,8 @@ function AdminCotisations() {
             <option key={y}>{y}</option>
           ))}
         </select>
-        <button onClick={exportCsv} disabled={!roster.length}>
-          {t('Export')}
+        <button className="export-dues" aria-label={t('Export')} title={t('Export')} onClick={exportCsv} disabled={!roster.length}>
+          <span>{t('Export')}</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
         </button>
       </Header>
 

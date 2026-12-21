@@ -15,6 +15,8 @@ const STATUSES: [AttendanceStatus, string][] = [
 /** Attendance sheet: pick a rehearsal or a service, then mark each member. */
 export default function Attendance() {
   const db = useDB()
+  const [query, setQuery] = useState('')
+  const [remaining, setRemaining] = useState(false)
   const admin = useIsAdmin()
   const [kind, setKind] = useState<CheckIn['kind']>('rehearsal')
   const [picked, setPicked] = useState('')
@@ -47,12 +49,14 @@ export default function Attendance() {
     })
   }
 
+  const visible = roster.filter(p => (!remaining || !marks.has(p.id)) &&
+    (fullName(p) + ' ' + (partOf(p) || '')).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
   return (
     <>
       <Header title={t('Attendance')}>
         <div className="seg" role="tablist">
           {(['rehearsal', 'service'] as const).map((k) => (
-            <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => (setKind(k), setPicked(''))}>
+            <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => (setKind(k), setPicked(''), setRemaining(false), setQuery(''))}>
               {k === 'rehearsal' ? t('Rehearsals') : t('Services')}
             </button>
           ))}
@@ -72,7 +76,7 @@ export default function Attendance() {
       ) : (
         <>
           <div className="row" style={{ marginBottom: '1rem' }}>
-            <select className="grow" value={session.id} onChange={(e) => setPicked(e.target.value)} aria-label={t('Which one')}>
+            <select className="grow" value={session.id} onChange={(e) => { setPicked(e.target.value); setRemaining(false); setQuery('') }} aria-label={t('Which one')}>
               {choices.map((s) => (
                 <option key={s.id} value={s.id}>
                   {fmtDate(s.date, { weekday: 'short', month: 'short', day: 'numeric' })} · {s.title}
@@ -80,7 +84,7 @@ export default function Attendance() {
                 </option>
               ))}
             </select>
-            {roster.length > 0 && <button className="primary admin-only" onClick={() => mark(roster.filter((p) => !marks.has(p.id)).map((p) => p.id), 'present')}>
+            {roster.length > 0 && !query.trim() && <button className="primary admin-only" onClick={() => mark(roster.filter((p) => !marks.has(p.id)).map((p) => p.id), 'present')}>
               {t('Mark the rest present')}
             </button>}
           </div>
@@ -91,10 +95,14 @@ export default function Attendance() {
                 {count(s)} {t(label).toLowerCase()}
               </span>
             ))}
-            <span>{roster.length - marks.size > 0 ? t('{n} not marked', { n: roster.filter((p) => !marks.has(p.id)).length }) : t('All marked')}</span>
+            <span>{roster.some(p => !marks.has(p.id)) ? t('{n} not marked', { n: roster.filter((p) => !marks.has(p.id)).length }) : t('All marked')}</span>
           </div>}
 
-          <div className="card">
+          <div className="card attendance">
+            {roster.length > 0 && <div className="row roster-tools">
+              <input type="search" className="grow" aria-label={t('Name or section')} placeholder={t('Name or section')} value={query} onChange={e => setQuery(e.target.value)} />
+              <button aria-pressed={remaining} onClick={() => setRemaining(!remaining)}>{t('Unmarked only')}</button>
+            </div>}
             {roster.length === 0 ? (
               <Empty>
                 {t('Add your choir members in')} <a href="#/people">{t('People')}</a>
@@ -102,14 +110,20 @@ export default function Attendance() {
               </Empty>
             ) : (
               <ul className="items sheet">
-                {roster.map((p) => (
+                {!visible.length && <li>{t('No matches.')}</li>}
+                {visible.map((p) => (
                   <li key={p.id}>
                     <Avatar name={fullName(p)} />
                     <div className="grow">
                       {fullName(p)}
                       {partOf(p) && <div className="muted small">{partOf(p)}</div>}
                     </div>
-                    <div className="seg small" role="radiogroup" aria-label={t('Attendance for {name}', { name: fullName(p) })}>
+                    <select className="attendance-select" disabled={!admin} aria-label={t('Attendance for {name}', { name: fullName(p) })}
+                      value={marks.get(p.id) ?? ''} onChange={e => mark([p.id], (e.target.value || null) as AttendanceStatus | null)}>
+                      <option value="">{t('Unmarked')}</option>
+                      {STATUSES.map(([s, label]) => <option key={s} value={s}>{t(label)}</option>)}
+                    </select>
+                    <div className="seg small"  role="radiogroup" aria-label={t('Attendance for {name}', { name: fullName(p) })}>
                       {STATUSES.map(([s, label]) => (
                         <button
                           key={s}

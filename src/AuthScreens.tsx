@@ -18,7 +18,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
           <span className="brand-mark">C</span>
           Church Planner
         </div>
-        <p className="auth-quote">{t('Plan Sundays and care for your people, in one place.')}</p>
+        <p className="auth-quote">{t('One choir. One voice.')}</p>
         <ul className="auth-points">
           <li>{t('Services, songs and volunteer schedules')}</li>
           <li>{t('Groups, events and check-ins')}</li>
@@ -39,12 +39,14 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function Login() {
+  const [reveal, setReveal] = useState(false)
   const [mode, setMode] = useState<'in' | 'up' | 'forgot'>('in')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(linkError && t('That email link did not work: {error}.', { error: linkError }))
   const [info, setInfo] = useState('')
 
   const switchTo = (m: typeof mode) => {
+    setReveal(false)
     setMode(m)
     setError('')
     setInfo('')
@@ -86,13 +88,14 @@ export function Login() {
           <Field label={mode === 'up' ? t('Password (at least 8 characters)') : t('Password')}>
             <input
               name="password"
-              type="password"
+              type={reveal ? 'text' : 'password'}
               minLength={mode === 'up' ? 8 : undefined}
               autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
               required
             />
           </Field>
         )}
+        {mode !== 'forgot' && <button className="show-password" type="button" onClick={() => setReveal(!reveal)}>{reveal ? t('Hide password') : t('Show password')}</button>}
         {error && <p className="notice bad">{error}</p>}
         {info && <p className="notice good">{info}</p>}
         <button className="primary" disabled={busy}>
