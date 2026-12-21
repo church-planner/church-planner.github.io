@@ -11,7 +11,7 @@ const PENDING_KEY = 'church-planner-pending-v1'
 
 const OWNER_KEY = 'church-planner-owner-v1'
 
-const COLLS = ['people', 'songs', 'playlists', 'teams', 'plans', 'groups', 'events', 'checkins', 'funds', 'donations', 'announcements'] as const
+const COLLS = ['people', 'songs', 'playlists', 'teams', 'plans', 'groups', 'events', 'checkins', 'funds', 'donations', 'announcements', 'messages'] as const
 /** Individual cotisations are never written to this device's storage: they live in memory only. */
 const PRIVATE = 'donations'
 type Coll = (typeof COLLS)[number]
@@ -46,6 +46,7 @@ export const emptyDB = (): DB => ({
   events: [],
   checkins: [],
   announcements: [],
+  messages: [],
   funds: [{ id: 'general', name: 'General Fund' }],
   donations: [],
 })

@@ -130,6 +130,20 @@ export interface Donation {
   note: string
 }
 
+/** A message in the choir-wide chat. Written by the server (post_message), never by the client. */
+export interface Message {
+  id: string
+  text: string
+  /** Author's name as it was when posted. */
+  by: string
+  /** Author's account id. */
+  uid: string
+  /** ISO time, UTC. */
+  at: string
+  /** Id of the first message of the thread this replies to. */
+  replyTo?: string
+}
+
 export interface Announcement {
   id: string
   title: string
@@ -163,6 +177,7 @@ export interface DB {
   events: ChurchEvent[]
   checkins: CheckIn[]
   announcements: Announcement[]
+  messages: Message[]
   funds: Fund[]
   donations: Donation[]
 }

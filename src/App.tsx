@@ -1,3 +1,4 @@
+import { latestFromOthers } from './logic/chat'
 import { SOCIALS, socialUrl, type Social } from './logic/socials'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
@@ -19,9 +20,11 @@ const Calendar = lazy(() => import('./pages/Calendar'))
 const CheckIns = lazy(() => import('./pages/CheckIns'))
 const Finance = lazy(() => import('./pages/Finance'))
 const Settings = lazy(() => import('./pages/Settings'))
+const Chat = lazy(() => import('./pages/Chat'))
 
 const NAV = [
   ['', 'Home'],
+  ['chat', 'Chat'],
   ['people', 'People'],
   ['services', 'Services'],
   ['songs', 'Songs'],
@@ -81,7 +84,7 @@ export default function App() {
   const draft = useSheetDraft()
   const [section = '', id, sub] = useRoute()
   const [menuOpen, setMenuOpen] = useState(false)
-  const tabs = auth.status === 'member' && auth.role === 'admin' ? ['', 'services', 'checkins', 'songs'] : ['', 'songs', 'services', 'calendar']
+  const tabs = auth.status === 'member' && auth.role === 'admin' ? ['', 'services', 'chat', 'songs'] : ['', 'chat', 'services', 'songs']
   useEffect(() => {
     const breakpoint = window.matchMedia('(max-width: 860px)')
     const reset = () => setMenuOpen(false)
@@ -121,6 +124,7 @@ export default function App() {
   let page
   if (section === 'people') page = <People />
   else if (section === 'services') page = id ? <PlanDetail id={id} edit={admin && sub === 'edit'} /> : <Services />
+  else if (section === 'chat') page = <Chat />
   else if (section === 'songs') page = <Songs playlists={id === 'playlists'} />
   else if (section === 'groups') page = id ? <GroupDetail id={id} /> : <Groups />
   else if (section === 'calendar') page = <Calendar requestedDay={id} />
@@ -129,6 +133,7 @@ export default function App() {
   else if (section === 'settings') page = <Settings />
   else page = <Dashboard />
 
+  const unread = section !== 'chat' && latestFromOthers(db.messages ?? [], auth.userId) > (localStorage.getItem('cp-chat-seen') ?? '')
   const socialLinks = (Object.keys(SOCIALS) as Social[]).map(kind => [kind, socialUrl(kind, db.socials?.[kind])] as const).filter(([, url]) => url)
 
   return (
@@ -149,6 +154,7 @@ export default function App() {
             <a key={path} href={`#/${path}`} className={section === path ? 'active' : ''}>
               <Icon name={(path === 'finance' ? 'giving' : path || 'home') as IconName} />
               {path === 'settings' && !admin ? t('Account') : t(label)}
+              {path === 'chat' && unread && <i className="unread" aria-label={t('New messages')} />}
             </a>
           ))}
         </div>
@@ -167,6 +173,7 @@ export default function App() {
           <a key={path} href={`#/${path}`} aria-current={!menuOpen && section === path ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
             <Icon name={(path || 'home') as IconName} />
             {t(NAV.find(([key]) => key === path)![1])}
+            {path === 'chat' && unread && <i className="unread" aria-label={t('New messages')} />}
           </a>
         ))}
         <button aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen(!menuOpen)}>
@@ -185,9 +192,9 @@ export default function App() {
             <ChoirMark />
             <span>{db.churchName}</span>
           </a>
-          {[0, 3, 6].map(start => (
+          {[0, 4, 8].map(start => (
             <nav key={start} aria-label={t('Main navigation')}>
-              {NAV.slice(start, start + 3).map(([path, label]) => (
+              {NAV.slice(start, start + 4).map(([path, label]) => (
                 <a key={path} href={`#/${path}`} aria-current={section === path ? 'page' : undefined}>
                   {path === 'settings' && !admin ? t('Account') : t(label)}
                 </a>
