@@ -1,5 +1,17 @@
 /** French for every English text the app shows. Keys are the exact English strings passed to t(). */
 export const fr: Record<string, string> = {
+  'Withdraw consent and reset all checks? Activity history and any review hold will remain.': 'Retirer le consentement et réinitialiser toutes les vérifications ? L’historique et toute suspension en cours seront conservés.',
+  'Flagged for review': 'Signalé pour examen',
+  'Review resolved': 'Examen terminé',
+  'Consent withdrawn. Checks reset.': 'Consentement retiré. Vérifications réinitialisées.',
+  'Completed — {step}': 'Terminé — {step}',
+  'Reopened — {step}': 'Rouvert — {step}',
+  'Record written consent to begin.': 'Pour commencer, confirmez le consentement écrit.',
+  'Review pending. Final approval is paused.': 'Examen en attente. L’approbation finale est suspendue.',
+  'Mark review resolved': 'Clore l’examen',
+  'Flag for review': 'Signaler pour examen',
+  'Activity history': 'Historique des actions',
+  'No changes recorded since tracking began.': 'Aucune modification depuis le début du suivi.',
   'Member screening': 'Vérification des membres',
   'Admins only': 'Admins uniquement',
   'Choose a person': 'Choisir une personne',

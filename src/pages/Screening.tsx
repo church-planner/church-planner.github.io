@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { isAdminNow, useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
-import { t } from '../i18n'
-import { approval, consent, identity, toggleStep } from '../logic/screening'
+import { locale, t } from '../i18n'
+import { approval, consent, identity, reviewChange, toggleStep } from '../logic/screening'
 import { useDB } from '../store'
 import { byName, fullName, Modal } from '../ui'
 
-type Progress = { steps: number; revision: string }
+type Activity = { actor: string; email: string | null; at: string; before: number; after: number; review: boolean | null }
+type Progress = { steps: number; revision: string; held: boolean; activity: Activity[] }
+const columns = 'steps,revision,held,activity'
 
 export default function Screening() {
   const admin = useIsAdmin()
@@ -41,26 +43,29 @@ function Checklist({ id, saving, setSaving }: { id:string; saving:boolean; setSa
     let current = true
     setError('')
     setRow(null)
-    void supabase.from('member_screenings').select('steps,revision').eq('person_id', id).maybeSingle()
+    void supabase.from('member_screenings').select(columns).eq('person_id', id).maybeSingle()
       .then(({ data, error }) => {
         if (!current || !isAdminNow()) return
         if (error) setError(t('Could not load progress.'))
-        else setRow(data ?? { steps: 0, revision: '' })
+        else setRow(data ? { ...data, steps: data.steps & consent ? data.steps : 0 }
+          : { steps: 0, revision: '', held: false, activity: [] })
       })
     return () => { current = false }
   }, [id, retry])
 
-  async function change(flag: number) {
+  async function change(flag: number | 'review') {
     if (!row || saving || !isAdminNow()) return
-    const steps = toggleStep(row.steps, flag)
-    if (steps === row.steps) return
+    if (flag === consent && row.steps && !window.confirm(t('Withdraw consent and reset all checks? Activity history and any review hold will remain.'))) return
+    const patch = flag === 'review' ? reviewChange(row.steps, row.held)
+      : { steps: toggleStep(row.steps, flag, row.held), held: row.held }
+    if (patch.steps === row.steps && patch.held === row.held) return
     setSaving(true)
     try {
       const table = supabase.from('member_screenings')
       const query = row.revision
-        ? table.update({ steps, revision: crypto.randomUUID() }).eq('person_id', id).eq('revision', row.revision)
-        : table.insert({ person_id: id, steps })
-      const { data, error } = await query.select('steps,revision').single()
+        ? table.update(patch).eq('person_id', id).eq('revision', row.revision)
+        : table.insert({ person_id: id, steps: patch.steps })
+      const { data, error } = await query.select(columns).single()
       if (error || !data) throw Error()
       setRow(data)
     } catch {
@@ -82,18 +87,40 @@ function Checklist({ id, saving, setSaving }: { id:string; saving:boolean; setSa
     [64, t('Leadership interview completed')],
     [approval, t('Final approval')],
   ]
+  function describe(event: Activity) {
+    if (event.review !== null) return event.review ? t('Flagged for review') : t('Review resolved')
+    if (!event.after) return t('Consent withdrawn. Checks reset.')
+    if (!(event.before & consent)) return t('Written consent received')
+    return checks.filter(([flag]) => (event.before ^ event.after) & flag)
+      .map(([flag, label]) => event.after & flag ? t('Completed — {step}', { step: label }) : t('Reopened — {step}', { step: label }))
+      .join(' · ')
+  }
   const done = checks.filter(([flag]) => row.steps & flag).length
   return <div>
     <strong role="status">{saving ? t('Saving…') : t('{n} of 8 complete', { n:done })}</strong>
     <progress max={8} value={done} aria-label={t('Member screening')} />
+    {!row.steps && <small>{t('Record written consent to begin.')}</small>}
+    {row.held && <div className="screen-hold" role="status">
+      {t('Review pending. Final approval is paused.')}
+      {!!row.steps && <button disabled={saving} onClick={() => void change('review')}>{t('Mark review resolved')}</button>}
+    </div>}
     {checks.map(([flag, label, url]) => {
       const checked = !!(row.steps & flag)
-      const enabled = checked || toggleStep(row.steps, flag) !== row.steps
+      const enabled = toggleStep(row.steps, flag, row.held) !== row.steps
       return <div className="screen-step" key={flag}>
         <label><input type="checkbox" checked={checked} disabled={saving || !enabled} onChange={() => void change(flag)} />{label}</label>
         {url && !!(row.steps & consent) && <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label + ' ↗'}>{t('Open site')} ↗</a>}
       </div>
     })}
+    {!!row.steps && !row.held && <button disabled={saving} onClick={() => void change('review')}>{t('Flag for review')}</button>}
+    <details className="screen-history">
+      <summary>{t('Activity history')}</summary>
+      {!row.activity.length && <small>{t('No changes recorded since tracking began.')}</small>}
+      {row.activity.map((item, i) => <div key={item.at + i}>
+        {describe(item)}
+        <small>{item.email || item.actor} · {new Date(item.at).toLocaleString(locale())}</small>
+      </div>)}
+    </details>
     <small>{t('Changes save automatically. Approval does not change membership or account access.')}</small>
   </div>
 }
