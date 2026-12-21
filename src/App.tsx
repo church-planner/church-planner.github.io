@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
 import { t } from './i18n'
 import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
-import { Icon, type IconName } from './icons'
+import { ChoirMark, Icon, type IconName } from './icons'
 import { unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
 import { Toasts, toast } from './ui'
 import Dashboard from './pages/Dashboard'
@@ -123,7 +123,7 @@ export default function App() {
     <div className={admin ? 'app' : 'app view-only'}>
       <nav id="site-menu" className={menuOpen ? 'sidebar open' : 'sidebar'}>
         <div className="brand">
-          <span className="brand-mark">{(db.churchName.trim()[0] ?? 'C').toUpperCase()}</span>
+          <ChoirMark />
           {db.churchName}
         </div>
         <div className="nav-links" onClick={() => setMenuOpen(false)}>

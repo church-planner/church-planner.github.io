@@ -1,3 +1,4 @@
+import { ChoirMark } from './icons'
 import { useState, type ReactNode } from 'react'
 import { recheck, signOut } from './auth'
 import { APP_URL, linkError, supabase } from './cloud'
@@ -15,7 +16,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
           ))}
         </div>
         <div className="brand">
-          <span className="brand-mark">C</span>
+          <ChoirMark />
           Church Planner
         </div>
         <p className="auth-quote">{t('One choir. One voice.')}</p>

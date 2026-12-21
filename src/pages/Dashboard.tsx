@@ -1,3 +1,5 @@
+import { useRef, useState } from 'react'
+import { Sunrise, Icon } from '../icons'
 import { useIsAdmin } from '../auth'
 import { useCotisationTotals } from '../cotisations'
 import { useDB } from '../store'
@@ -33,6 +35,16 @@ export default function Dashboard() {
     .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0]
   const songs = (plan?.items ?? []).filter((i) => i.type === 'song')
 
+  const player = useRef<HTMLDialogElement>(null)
+  const [index, setIndex] = useState(0)
+  const current = Math.min(index, Math.max(0, songs.length - 1))
+  const item = songs[current]
+  const track = item && db.songs.find(s => s.id === item.songId)
+  const practice = (i: number) => {
+    setIndex(i)
+    player.current?.showModal()
+  }
+
   const hour = new Date().getHours()
   const greeting = hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : t('Good evening')
 
@@ -48,9 +60,10 @@ export default function Dashboard() {
 
       <Announcements />
 
-      <div className="two-col">
+      <div className="two-col overview">
         <div className="stack">
           <div className="card featured-service">
+            {plan && <Sunrise id="service-art" />}
             <div className="label">{next ? t('Your next service') : t('Next service')}</div>
             {plan ? (
               <>
@@ -92,27 +105,59 @@ export default function Dashboard() {
             )}
           </div>
 
+          {rehearsal && (
+            <a href="#/calendar" className="rehearsal-strip">
+              <Icon name="calendar" size={24} />
+              <span><small>{t('Next rehearsal')}</small><strong>{shortDate(rehearsal.date)} · {fmtTime(rehearsal.start)}</strong></span>
+              <span aria-hidden="true">→</span>
+            </a>
+          )}
+
           {songs.length > 0 && (
-            <div className="card">
-              <div className="label">{t('Songs to prepare')}</div>
+            <div className="card setlist">
+              <div className="spread">
+                <h2>{t('Songs to prepare')}</h2>
+                <button className="practice-start" onClick={() => practice(0)}><Icon name="songs" />{t('Practice')}</button>
+              </div>
               <ol className="items songs">
                 {songs.map((item, i) => {
                   const song = db.songs.find((s) => s.id === item.songId)
                   return (
                     <li key={item.id}>
                       <span className="num">{String(i + 1).padStart(2, '0')}</span>
-                      <div className="grow">
-                        {item.title}
-                        {(song?.lead || song?.notes) && (
-                          <div className="muted small">{[song.lead && t('Lead: {name}', { name: song.lead }), song.notes].filter(Boolean).join(' · ')}</div>
-                        )}
-                      </div>
+                      <button className="track-title" onClick={() => practice(i)}>
+                        <strong>{item.title}</strong>
+                        <small>{[song?.lead || song?.author, song?.bpm && song.bpm + ' ' + t('BPM')].filter(Boolean).join(' · ')}</small>
+                        {song?.notes && <small>{song.notes}</small>}
+                      </button>
                       {song?.key && <span className="key">{song.key}</span>}
                       <SongLink url={song?.link} />
                     </li>
                   )
                 })}
               </ol>
+              <dialog className="practice" ref={player} aria-label={t('Practice')}>
+                <div className="spread">
+                  <strong>{t('Practice')} · {current + 1} / {songs.length}</strong>
+                  <button onClick={() => player.current?.close()}>{t('Close')}</button>
+                </div>
+                <section key={item?.id} aria-live="polite">
+                  <h2>{item?.title || t('Songs')}</h2>
+                  <p>{track?.author}</p>
+                  <div className="metrics">
+                    {track?.key && <b>{track.key}</b>}
+                    {track?.bpm && <b>{track.bpm} {t('BPM')}</b>}
+                    {track?.timeSignature && <b>{track.timeSignature}</b>}
+                  </div>
+                  {track?.lead && <p>{t('Lead: {name}', {name:track.lead})}</p>}
+                  {track?.notes && <p style={{whiteSpace:'pre-wrap'}}>{track.notes}</p>}
+                  <SongLink url={track?.link} />
+                </section>
+                <div className="spread">
+                  <button disabled={current === 0} onClick={() => setIndex(current-1)}>{t('Previous song')}</button>
+                  <button disabled={current >= songs.length-1} onClick={() => setIndex(current+1)}>{t('Next song')}</button>
+                </div>
+              </dialog>
             </div>
           )}
 
@@ -140,18 +185,6 @@ export default function Dashboard() {
 
         <div className="stack">
           {admin && <Attention plans={upcoming} />}
-
-          <div className="card">
-            <div className="label">{t('Next rehearsal')}</div>
-            {rehearsal ? (
-              <div className="spread">
-                <strong>{shortDate(rehearsal.date)}</strong>
-                <span className="muted">{fmtTime(rehearsal.start)}</span>
-              </div>
-            ) : (
-              <p className="muted">{t('None on the calendar.')}</p>
-            )}
-          </div>
 
           {admin ? (
             <>
@@ -221,7 +254,7 @@ function Attention({ plans }: { plans: Plan[] }) {
   const pending = nextPlan?.assignments.filter((a) => a.status === 'pending').length ?? 0
 
   return (
-    <div className="card">
+    <div className="card coordinator">
       <div className="glance" style={{ padding: '0 0 .9rem' }}>
         <a href="#/people">
           <strong>{db.people.filter((p) => p.status === 'member').length}</strong>

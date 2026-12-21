@@ -11,6 +11,9 @@ export const fr: Record<string, string> = {
   Agenda: 'Agenda',
   'All dates': 'Toutes les dates',
   'No events scheduled.': 'Aucun événement prévu.',
+  Practice: 'Répéter',
+  'Previous song': 'Précédent',
+  'Next song': 'Suivant',
   // Navigation, sync status, shell
   Home: 'Accueil',
   People: 'Membres',
