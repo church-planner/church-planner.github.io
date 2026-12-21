@@ -6,7 +6,7 @@ import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource-variable/bricolage-grotesque'
 import './styles.css'
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('./sw.js')
+if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => {}) // optional: only needed for the install prompt
 if (import.meta.env.PROD) watchForUpdates()
 
 // Never run inside another website's frame (stops a look-alike page from tricking people into clicks).
