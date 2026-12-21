@@ -11,7 +11,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://i.scdn.co https://image-cdn-ak.spotifycdn.com https://image-cdn-fa.spotifycdn.com https://mosaic.scdn.co",
   "font-src 'self' data:",
-  `connect-src 'self' https://${SUPABASE} wss://${SUPABASE} https://open.spotify.com/oembed https://api.reccobeats.com/v1/track https://api.reccobeats.com/v1/track/`,
+  `connect-src 'self' https://${SUPABASE} wss://${SUPABASE} https://accounts.spotify.com/api/token https://api.spotify.com/v1/playlists/ https://open.spotify.com/oembed https://api.reccobeats.com/v1/track https://api.reccobeats.com/v1/track/`,
   "frame-src https://open.spotify.com",
   "worker-src 'self'",
   "manifest-src 'self'",

@@ -676,3 +676,18 @@ main > a.draft-link { display:block; margin-bottom:1rem; padding:.85rem 1rem; ma
 .recording-info > div { display:grid; gap:.6rem; flex:1; min-width:0; }
 .song-cover { width:44px; height:44px; object-fit:contain; float:left; margin-right:.7rem; }
 .recording-info .song-cover { width:min(20vw,96px); height:auto; margin:0; }
+
+/* Song chooser in a service */
+.song-picker > input { font-size:1rem; min-height:46px; }
+.song-results { list-style:none; margin:0; padding:0; max-height:min(46vh,380px); overflow-y:auto; border:1px solid var(--line); border-radius:12px; }
+.song-results li + li { border-top:1px solid var(--line); }
+.song-results button { display:flex; align-items:center; gap:.7rem; width:100%; padding:.5rem .7rem; border:0; border-radius:0; background:none; text-align:left; white-space:normal; min-height:52px; }
+.song-results button:hover { background:var(--accent-soft); }
+.song-results strong, .song-results small { display:block; overflow-wrap:anywhere; }
+.song-results small { color:var(--muted); font-weight:500; }
+.song-results em { color:var(--warn); font-style:normal; }
+.song-results button > span:last-child { color:var(--accent); font-size:1.3rem; font-weight:700; }
+.song-picker img, .song-thumb { width:40px; height:40px; flex:none; border-radius:8px; object-fit:cover; }
+.song-thumb { display:grid; place-items:center; background:var(--accent-soft); color:var(--accent); }
+.song-new { padding:.8rem; border-radius:12px; background:var(--accent-soft); gap:.6rem; }
+.song-create { justify-content:flex-start; white-space:normal; text-align:left; color:var(--accent-strong); background:var(--accent-soft); border:0; min-height:46px; }

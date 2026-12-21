@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { arrivedByInvite, supabase } from './cloud'
+import { disconnectSpotify } from './spotify'
 import { startSync, stopSync } from './store'
 
 /** 'admin' manages everything; 'staff' is the standard, view-only level. */
@@ -22,6 +23,8 @@ let inviteHandled = false
 const listeners = new Set<() => void>()
 
 function set(next: Auth) {
+  if (state.status === 'member' && (next.status !== 'member' || next.userId !== state.userId || next.role !== state.role))
+    disconnectSpotify()
   state = next
   listeners.forEach((l) => l())
 }
@@ -103,6 +106,7 @@ export async function recheck() {
 }
 
 export async function signOut() {
+  disconnectSpotify()
   stopSync(true)
   localStorage.removeItem(ROLE_KEY)
   // Only this device: signing out on a phone must not sign the same person out everywhere else.

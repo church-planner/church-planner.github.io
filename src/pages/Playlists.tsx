@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { usePlaylistImport } from '../usePlaylistImport'
 import { useIsAdmin } from '../auth'
 import { t } from '../i18n'
 import { Icon } from '../icons'
@@ -20,6 +21,7 @@ function Cover({ url }: { url?: string }) {
 export default function Playlists() {
   const { playlists } = useDB()
   const admin = useIsAdmin()
+  const importer = usePlaylistImport()
   const [active, setActive] = useState('')
   const [editing, setEditing] = useState<Playlist | null>(null)
   const [error, setError] = useState('')
@@ -70,8 +72,22 @@ export default function Playlists() {
   return (
     <>
       <Header title={t('Playlists')}>
-        {admin && <button className="primary" onClick={() => edit({ id: '', title: '', spotifyId: '' })}>{t('Add playlist')}</button>}
+        {admin && <button className="primary" disabled={importer.busy} onClick={() => edit({ id: '', title: '', spotifyId: '' })}>{t('Add playlist')}</button>}
       </Header>
+      {admin && importer.connected && <button className="ghost" disabled={importer.busy} onClick={importer.disconnect}>{t('Disconnect Spotify')}</button>}
+      {admin && importer.message && <p className="notice" role="status">{importer.message}</p>}
+      {admin && importer.setup && (
+        <Modal title={t('Connect Spotify')} onClose={importer.dismiss}>
+          <form className="stack" onSubmit={e => { e.preventDefault(); void importer.connect() }}>
+            <p>{t('Sign in with your own Spotify account to add these tracks to the shared choir library.')}</p>
+            {importer.message && <p role="alert">{importer.message}</p>}
+            <div className="row">
+              <button className="primary" disabled={importer.busy}>{t('Connect Spotify')}</button>
+              <button type="button" onClick={importer.dismiss}>{t('Cancel')}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
       <div className="stack playlist-list">
         {!playlists.length && <div className="card"><Empty>{t('No playlists yet.')}</Empty></div>}
         {playlists.map(item => {
@@ -82,7 +98,7 @@ export default function Playlists() {
               <div className="playlist-heading">
                 <Cover url={item.cover} />
                 <h2>{item.title}</h2>
-                {admin && <button className="ghost" onClick={() => edit(item)} aria-label={t('Edit playlist') + ' · ' + item.title}>{t('Edit playlist')}</button>}
+                {admin && <button className="ghost" disabled={importer.busy} onClick={() => edit(item)} aria-label={t('Edit playlist') + ' · ' + item.title}>{t('Edit playlist')}</button>}
               </div>
               {valid ? (
                 <>
@@ -93,6 +109,7 @@ export default function Playlists() {
                     <a className="btn" href={link(item.spotifyId)} target="_blank" rel="noopener noreferrer">
                       {t('Open in Spotify')} <span aria-hidden="true">↗</span>
                     </a>
+                    {admin && <button disabled={importer.busy} onClick={() => void importer.run(item.spotifyId)}>{t('Import songs')}</button>}
                   </div>
                   {open && (
                     <>
@@ -122,6 +139,7 @@ export default function Playlists() {
               return setError(t('This playlist is already in Songs.'))
             save('playlists', { id: editing.id || uid(), title, spotifyId, ...(cover ? { cover } : {}) })
             edit(null)
+            if (data.has('import')) void importer.run(spotifyId)
           }}>
             <Field label={t('Spotify playlist link')}>
               <input name="url" inputMode="url" required autoFocus placeholder="https://open.spotify.com/playlist/…"
@@ -148,6 +166,10 @@ export default function Playlists() {
                 details && !details.title ? t('Spotify could not load this playlist. Enter a title to save it manually.') :
                 details && !cover ? t('No cover available.') : null}
             </div>
+            <label className="row">
+              <input type="checkbox" name="import" defaultChecked={!editing.id} />
+              {t('Import tracks into Songs for all choir members')}
+            </label>
             {error && <p role="alert" className="notice bad">{error}</p>}
             <div className="row">
               <button className="primary" disabled={loading}>{t('Save')}</button>

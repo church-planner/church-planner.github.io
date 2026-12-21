@@ -1,3 +1,4 @@
+import { captureSpotifyReturn } from './spotify'
 import { createClient } from '@supabase/supabase-js'
 
 // These two values are safe to publish: the database only answers signed-in,
@@ -7,6 +8,7 @@ const SUPABASE_KEY = 'sb_publishable_gw-mlGuAfDOsRfQCOg7fOw_6_TZHeM7'
 
 // Email links (invite, confirm, reset) return with their details in the URL hash.
 // Read them before the client below consumes and clears the hash.
+captureSpotifyReturn()
 const arrival = new URLSearchParams(location.hash.replace(/^#/, ''))
 
 /** True when this page load came from clicking an invitation email. */

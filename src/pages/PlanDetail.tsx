@@ -3,6 +3,7 @@ import { t } from '../i18n'
 import { useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
 import { Respond, useMe } from './Mine'
+import SongPicker from './SongPicker'
 import { remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
 import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes, SongLink, partOf } from '../ui'
@@ -29,7 +30,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
   const me = useMe()
   const plan = db.plans.find((p) => p.id === id)
   const [editing, setEditing] = useState(false)
-  const [songId, setSongId] = useState('')
+  const [picking, setPicking] = useState(false)
   const [teamId, setTeamId] = useState('')
   const [kind, setKind] = useState<'item' | 'header'>('item')
 
@@ -173,27 +174,12 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
               ))}
             </div>
             <div className="row">
-              <select className="grow" value={songId} onChange={(e) => setSongId(e.target.value)} aria-label={t('Song to add')}>
-                <option value="">{t('Choose a song…')}</option>
-                {[...db.songs].sort((a, b) => a.title.localeCompare(b.title)).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.title}
-                    {s.key && ` (${s.key})`}
-                  </option>
-                ))}
-              </select>
-              <button
-                disabled={!songId}
-                onClick={() => {
-                  const song = db.songs.find((s) => s.id === songId)
-                  if (!song) return
-                  mut((p) => p.items.push({ id: uid(), type: 'song', title: song.title, songId, minutes: 5, notes: '' }))
-                  setSongId('')
-                }}
-              >
-                {t('Add song')}
+              <button className="primary" onClick={() => setPicking(true)}>
+                + {t('Add song')}
               </button>
+              <span className="muted small">{t('From your library, a typed title or a link')}</span>
             </div>
+            {picking && <SongPicker planId={id} onClose={() => setPicking(false)} />}
             <form
               className="row"
               onSubmit={(e) => {
