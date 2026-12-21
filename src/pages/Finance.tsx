@@ -3,7 +3,7 @@ import { useIsAdmin } from '../auth'
 import { useCotisationTotals } from '../cotisations'
 import { locale, t } from '../i18n'
 import { applySheet, monthByMember, parseAmount } from '../logic/cotisations'
-import { flushNow, update, useDB } from '../store'
+import { flushNow, unsavedPrivateCount, update, useDB, useSyncStatus } from '../store'
 import { Avatar, Empty, Header, byName, downloadFile, fullName, money, toast, today } from '../ui'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -101,6 +101,7 @@ function AdminCotisations() {
   const [q, setQ] = useState('')
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
+  const waiting = useSyncStatus() === 'offline' && unsavedPrivateCount() > 0
   const fmt = (n: number) => money(n, db.currency)
 
   const prefix = `${year}-${month}`
@@ -243,6 +244,11 @@ function AdminCotisations() {
         )}
       </div>
 
+      {waiting && !saving && (
+        <p className="notice" role="status">
+          {t('Offline — cotisations not sent yet. Keep this page open.')}
+        </p>
+      )}
       {saving && changes.length === 0 && (
         <div className="save-bar">
           <span>{t('Saving…')}</span>

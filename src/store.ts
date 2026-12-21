@@ -335,6 +335,8 @@ export function stopSync(clear: boolean) {
 }
 
 export const unsavedCount = () => pending.size
+/** Unsent cotisation entries. These exist only in this open page, never in the device's storage. */
+export const unsavedPrivateCount = () => [...pending.values()].filter((r) => r.collection === PRIVATE).length
 
 /**
  * Sends queued changes now and reports whether the server confirmed all of them.

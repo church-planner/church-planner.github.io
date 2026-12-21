@@ -3,7 +3,7 @@ import { signOut, useAuth } from './auth'
 import { t } from './i18n'
 import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
 import { Icon, type IconName } from './icons'
-import { unsavedCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
+import { unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
 import { Toasts, toast } from './ui'
 import Dashboard from './pages/Dashboard'
 
@@ -130,7 +130,7 @@ export default function App() {
           ))}
         </div>
         <div className="sidebar-foot">
-          <div className={`sync ${sync}`}>{t(SYNC_LABEL[sync])}</div>
+          <div className={`sync ${sync}`}>{sync === 'offline' && unsavedPrivateCount() > 0 ? t('Offline — cotisations not sent yet. Keep this page open.') : t(SYNC_LABEL[sync])}</div>
           <div className="who-email">
             {auth.email} · {admin ? t('Admin') : t('View only')}
           </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useIsAdmin } from '../auth'
 import { t } from '../i18n'
 import { remove, save, uid, useDB } from '../store'
@@ -11,7 +11,16 @@ export function Announcements() {
   const admin = useIsAdmin()
   const [editing, setEditing] = useState<Announcement | null>(null)
   const [all, setAll] = useState(false)
-  const isNew = editing ? !db.announcements.some((a) => a.id === editing.id) : false
+  const [isNew, setIsNew] = useState(false)
+  const exists = editing ? db.announcements.some((a) => a.id === editing.id) : false
+  // Someone else deleted the announcement being edited: close the window rather than offer to post it again.
+  useEffect(() => {
+    if (editing && !isNew && !exists) setEditing(null)
+  }, [editing, isNew, exists])
+  const open = (a: Announcement, fresh: boolean) => {
+    setIsNew(fresh)
+    setEditing(a)
+  }
 
   // Pinned first, then newest.
   const list = [...db.announcements].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
@@ -22,7 +31,7 @@ export function Announcements() {
     <div className="card announcements" style={{ marginBottom: '1.1rem' }}>
       <div className="spread">
         <div className="label">{t('Announcements')}</div>
-        <button className="sm admin-only" onClick={() => setEditing({ id: uid(), title: '', body: '', date: today(), pinned: false })}>
+        <button className="sm admin-only" onClick={() => open({ id: uid(), title: '', body: '', date: today(), pinned: false }, true)}>
           {t('New announcement')}
         </button>
       </div>
@@ -31,7 +40,7 @@ export function Announcements() {
       ) : (
         <ul className="items">
           {shown.map((a) => (
-            <li key={a.id} className={admin ? 'click' : ''} onClick={admin ? () => setEditing(a) : undefined}>
+            <li key={a.id} className={admin ? 'click' : ''} onClick={admin ? () => open(a, false) : undefined}>
               <div className="grow">
                 <strong>{a.title}</strong>
                 {a.pinned && <span className="badge pending" style={{ marginLeft: '.5rem' }}>{t('Pinned')}</span>}

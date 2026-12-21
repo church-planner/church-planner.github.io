@@ -19,6 +19,7 @@ export const fr: Record<string, string> = {
   'Loading…': 'Chargement…',
   'Saving…': 'Enregistrement…',
   'All changes saved': 'Toutes les modifications sont enregistrées',
+  'Offline — cotisations not sent yet. Keep this page open.': 'Hors ligne — cotisations pas encore envoyées. Gardez cette page ouverte.',
   'Offline — changes saved on this device': 'Hors ligne — modifications enregistrées sur cet appareil',
   "Can't connect": 'Connexion impossible',
   'Loading your church data…': 'Chargement des données de votre église…',
