@@ -880,3 +880,19 @@ main > .page > :is(h2, h3, p, .label), .page-head, .card.hero { text-shadow:0 1p
 .page-head :is(button, .btn, select, input) { text-shadow:none; }
 .sidebar { background:rgba(23,19,15,.6); }
 @media print { .slides.backdrop { display:none; } }
+
+/* ---------- The accent colour follows the photo that is showing (same 35s cycle as the slides) ---------- */
+@property --accent { syntax:'<color>'; inherits:true; initial-value:#9c5a08; }
+@property --accent-strong { syntax:'<color>'; inherits:true; initial-value:#7a4505; }
+@property --accent-soft { syntax:'<color>'; inherits:true; initial-value:#fbeed6; }
+@property --sun { syntax:'<color>'; inherits:true; initial-value:#f0b429; }
+.app { animation:theme 35s linear infinite; }
+@keyframes theme {
+  0%, 17%, 100% { --accent:#9c5a08; --accent-strong:#7a4505; --accent-soft:#fbeed6; --sun:#f0b429; } /* golden lights */
+  23%, 37% { --accent:#b4501a; --accent-strong:#8a3a0f; --accent-soft:#f7e8da; --sun:#f0913a; }       /* orange stage */
+  43%, 57% { --accent:#9a3d1f; --accent-strong:#742b13; --accent-soft:#f6e4dc; --sun:#e8793f; }       /* ember night */
+  63%, 77% { --accent:#6b5a45; --accent-strong:#4d4031; --accent-soft:#efe9e0; --sun:#d9c3a0; }       /* spotlight */
+  83%, 97% { --accent:#2f5fb3; --accent-strong:#1f4488; --accent-soft:#e3ebf8; --sun:#7fb0ff; }       /* blue stage */
+}
+@media (prefers-reduced-motion: reduce) { .app { animation:none; } }
+@media print { .app { animation:none; } }
