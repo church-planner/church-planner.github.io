@@ -1696,3 +1696,30 @@ a.song-main { text-decoration:none; color:inherit; }
 @media screen and (max-width:640px) { .person-hero > .avatar { width:68px; height:68px; font-size:1.4rem; } }
 .use-row > span.grow { display:grid; gap:.05rem; }
 .use-row > span.grow small { color:var(--muted); font-size:.82rem; }
+
+/* ---------- Announcements ---------- */
+.card.announcements { border-left:0; box-shadow:inset 5px 0 0 var(--accent), var(--shadow-1); padding:1rem 1.2rem .6rem; }
+.announce-head { align-items:center; margin-bottom:.3rem; }
+.compose-only .announce-head .eyebrow { color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.5); }
+.announce-list { list-style:none; margin:0; padding:0; }
+.announce-list li { display:flex; gap:.9rem; align-items:flex-start; padding:.8rem 0; border-top:1px solid var(--line); }
+.announce-list li:first-child { border-top:0; }
+.announce-list .next-date.sm { min-width:44px; width:44px; padding:.35rem 0; border-radius:9px; background:var(--sunken); }
+.announce-list .next-date.sm small { font-size:.6rem; }
+.announce-list .next-date.sm b { font-family:var(--display); font-weight:800; font-size:1.15rem; color:var(--ink); }
+.announce-list li.pinned .next-date.sm { background:var(--accent-soft); }
+.announce-title { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .5rem; }
+.announce-title strong { font-size:1.05rem; line-height:1.25; }
+.announce-list .announcement-body { margin:.25rem 0 0; max-width:46rem; overflow-wrap:anywhere; }
+.announcement-body.folded { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.announce-foot { display:flex; gap:1rem; }
+.announce-foot:empty { display:none; }
+.announce-foot button.link { all:unset; cursor:pointer; margin-top:.35rem; font-size:.8rem; font-weight:700; color:var(--accent-strong); min-height:0; }
+.announce-foot button.link:hover { text-decoration:underline; }
+.announce-foot button.link:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.announce-options { display:grid; gap:.5rem; }
+.announce-options label { display:flex; gap:.7rem; align-items:flex-start; padding:.7rem .8rem; border-radius:12px; background:var(--sunken); cursor:pointer; }
+.announce-options input { margin-top:.2rem; flex:none; }
+.announce-options span { display:grid; gap:.1rem; }
+.announce-options small { color:var(--muted); font-size:.82rem; }
+.announce-head .eyebrow { white-space:nowrap; } .announce-head button { white-space:nowrap; }

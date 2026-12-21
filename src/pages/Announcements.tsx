@@ -23,6 +23,7 @@ export function Announcements() {
   const admin = useIsAdmin()
   const [editing, setEditing] = useState<Announcement | null>(null)
   const [all, setAll] = useState(false)
+  const [openIds, setOpenIds] = useState<string[]>([])
   const [isNew, setIsNew] = useState(false)
   const exists = editing ? db.announcements.some((a) => a.id === editing.id) : false
   // Someone else deleted the announcement being edited: close the window rather than offer to post it again.
@@ -39,26 +40,44 @@ export function Announcements() {
   if (!list.length && !admin) return null
   const shown = all ? list : list.slice(0, 3)
 
+  const daysAgo = (d: string) => Math.round((Date.parse(today()) - Date.parse(d)) / 86400000)
+
   return (
     <div className={list.length ? 'card announcements' : 'compose-only'} style={{ marginBottom: '1.1rem' }}>
-      <div className="spread">
-        <div className="label">{t('Announcements')}</div>
+      <div className="spread announce-head">
+        <span className="eyebrow">{t('Announcements')}{list.length > 1 ? ` · ${list.length}` : ''}</span>
         <button className="sm admin-only" onClick={() => open({ id: uid(), title: '', body: '', date: today(), pinned: false }, true)}>
-          {t('New announcement')}
+          + {t('New announcement')}
         </button>
       </div>
       {list.length > 0 && (
-        <ul className="items">
-          {shown.map((a) => (
-            <li key={a.id} className={admin ? 'click' : ''} onClick={admin ? () => open(a, false) : undefined}>
-              <div className="grow">
-                <strong>{a.title}</strong>
-                {a.pinned && <span className="badge pending" style={{ marginLeft: '.5rem' }}>{t('Pinned')}</span>}
-                {a.body && <div className="announcement-body">{a.body}</div>}
-                <div className="muted small">{fmtDate(a.date, { weekday: 'short', month: 'short', day: 'numeric' })}</div>
-              </div>
-            </li>
-          ))}
+        <ul className="announce-list">
+          {shown.map((a) => {
+            const long = a.body.length > 220 || a.body.split('\n').length > 4
+            const isOpen = openIds.includes(a.id)
+            const age = daysAgo(a.date)
+            return (
+              <li key={a.id} className={a.pinned ? 'pinned' : undefined}>
+                <span className="next-date sm" aria-hidden="true"><small>{fmtDate(a.date, { month: 'short' })}</small><b>{fmtDate(a.date, { day: 'numeric' })}</b></span>
+                <div className="grow">
+                  <div className="announce-title">
+                    <strong>{a.title}</strong>
+                    {a.pinned && <span className="fact you">{t('Pinned')}</span>}
+                    {age <= 2 && <span className="fact ok">{age <= 0 ? t('Today') : age === 1 ? t('Yesterday') : t('New')}</span>}
+                  </div>
+                  {a.body && <div className={long && !isOpen ? 'announcement-body folded' : 'announcement-body'}>{a.body}</div>}
+                  <div className="announce-foot">
+                    {long && (
+                      <button className="link" onClick={() => setOpenIds(isOpen ? openIds.filter((x) => x !== a.id) : [...openIds, a.id])}>
+                        {isOpen ? t('Show less') : t('Show more')}
+                      </button>
+                    )}
+                    <button className="link admin-only" onClick={() => open(a, false)}>{t('Edit')}</button>
+                  </div>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
       {list.length > 3 && (
@@ -85,17 +104,17 @@ export function Announcements() {
             </div>
             <div className="full">
               <Field label={t('Message')}>
-                <textarea name="body" rows={4} defaultValue={editing.body} maxLength={2000} />
+                <textarea name="body" rows={5} defaultValue={editing.body} maxLength={2000} placeholder={t('What, when, where. Keep it short.')} />
               </Field>
             </div>
-            <div className="full">
-              <label className="row">
-                <input type="checkbox" name="pinned" defaultChecked={editing.pinned} /> {t('Keep at the top')}
+            <div className="full announce-options">
+              <label>
+                <input type="checkbox" name="email" defaultChecked={isNew} />
+                <span><strong>{isNew ? t('Email this to everyone') : t('Email this to everyone again')}</strong><small>{t('It always shows on Home. Chat is not notified.')}</small></span>
               </label>
-            </div>
-            <div className="full">
-              <label className="row">
-                <input type="checkbox" name="email" defaultChecked={isNew} /> {isNew ? t('Email this to everyone') : t('Email this to everyone again')}
+              <label>
+                <input type="checkbox" name="pinned" defaultChecked={editing.pinned} />
+                <span><strong>{t('Keep at the top')}</strong><small>{t('Stays above newer announcements until you unpin it.')}</small></span>
               </label>
             </div>
             <div className="form-actions">
