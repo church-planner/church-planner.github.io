@@ -186,3 +186,56 @@ export function planTimes(p: { time: string; endTime?: string; callTime?: string
   const range = p.time ? fmtTime(p.time) + (p.endTime ? ` – ${fmtTime(p.endTime)}` : '') : 'Time to be confirmed'
   return p.callTime ? `${range} · Call time ${fmtTime(p.callTime)}` : range
 }
+
+/**
+ * A "listen" link for a song. Only real web addresses are ever turned into links (so a stored
+ * value can never run script), and on iPhone the matching app is opened directly when there is one.
+ */
+export function SongLink({ url }: { url?: string }) {
+  let u: URL
+  try {
+    u = new URL((url ?? '').trim())
+  } catch {
+    return null
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null
+  const host = u.hostname.replace(/^(www|m|music)\./, '')
+
+  let label = 'Listen'
+  let app = '' // the app's own address for this link, where one exists
+  if (host === 'open.spotify.com' || host === 'spotify.link') {
+    label = 'Spotify'
+    const m = u.pathname.match(/\/(track|album|playlist|artist|episode|show)\/([A-Za-z0-9]+)/)
+    if (m) app = `spotify:${m[1]}:${m[2]}`
+  } else if (host === 'youtube.com' || host === 'youtu.be') {
+    label = 'YouTube'
+    app = `youtube://${u.host}${u.pathname}${u.search}`
+  } else if (host === 'apple.com' || host === 'itunes.apple.com') {
+    label = 'Apple Music'
+    if (u.hostname === 'music.apple.com') app = `music://${u.host}${u.pathname}${u.search}`
+  }
+
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  return (
+    <a
+      className="listen"
+      href={u.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={`Open in ${label}`}
+      onClick={(e) => {
+        e.stopPropagation()
+        // Android and computers hand these web links to the installed app by themselves.
+        if (!isIOS || !app) return
+        e.preventDefault()
+        location.href = app
+        // If the app is not installed nothing happens, so fall back to the web page.
+        setTimeout(() => {
+          if (document.visibilityState === 'visible') location.href = u.href
+        }, 1500)
+      }}
+    >
+      ▶ {label}
+    </a>
+  )
+}

@@ -4,7 +4,7 @@ import { supabase } from '../cloud'
 import { Respond, useMe } from './Mine'
 import { remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
-import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes } from '../ui'
+import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes, SongLink } from '../ui'
 
 // Section names most churches use to break up a service; anything else can be typed in.
 const SECTIONS = ['Pre-Service', 'Worship', 'Welcome', 'Announcements', 'Offering', 'Message', 'Response', 'Communion', 'Closing', 'Post-Service']
@@ -124,6 +124,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                     )}
                     {item.notes && <div className="muted small">{item.notes}</div>}
                   </div>
+                  {item.type === 'song' && <span className="no-print"><SongLink url={db.songs.find((x) => x.id === item.songId)?.link} /></span>}
                   {item.type !== 'header' && (
                     <input
                       className="mins no-print"

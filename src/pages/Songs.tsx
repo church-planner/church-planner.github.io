@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { remove, save, uid, useDB } from '../store'
 import type { Song } from '../types'
-import { Empty, Field, Header, Modal, fmtDate, formData } from '../ui'
+import { Empty, Field, Header, Modal, SongLink, fmtDate, formData } from '../ui'
 
-const blank = (): Song => ({ id: uid(), title: '', author: '', key: '', bpm: '', ccli: '', notes: '' })
+const blank = (): Song => ({ id: uid(), title: '', author: '', key: '', bpm: '', ccli: '', notes: '', link: '' })
 
 export default function Songs() {
   const db = useDB()
@@ -46,6 +46,7 @@ export default function Songs() {
                 <th>Author</th>
                 <th>Key</th>
                 <th>BPM</th>
+                <th>Listen</th>
                 <th>Times used</th>
                 <th>Last scheduled</th>
               </tr>
@@ -59,6 +60,9 @@ export default function Songs() {
                   <td>{s.author}</td>
                   <td>{s.key}</td>
                   <td>{s.bpm}</td>
+                  <td>
+                    <SongLink url={s.link} />
+                  </td>
                   <td>{usage.get(s.id)?.count ?? 0}</td>
                   <td>{fmtDate(usage.get(s.id)?.last ?? '') || '—'}</td>
                 </tr>
@@ -93,6 +97,11 @@ export default function Songs() {
             <Field label="BPM">
               <input name="bpm" defaultValue={editing.bpm} />
             </Field>
+            <div className="full">
+              <Field label="Link to listen (Spotify, Apple Music or YouTube)">
+                <input name="link" type="url" inputMode="url" placeholder="https://…" defaultValue={editing.link ?? ''} />
+              </Field>
+            </div>
             <div className="full">
               <Field label="CCLI number">
                 <input name="ccli" defaultValue={editing.ccli} />

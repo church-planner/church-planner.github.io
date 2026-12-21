@@ -59,6 +59,9 @@ export default function App() {
   const db = useDB()
   const sync = useSyncStatus()
   const [section = '', id, sub] = useRoute()
+  const [menuOpen, setMenuOpen] = useState(false)
+  // Picking a page closes the phone menu.
+  useEffect(() => setMenuOpen(false), [section, id, sub])
 
   // Reminders are timed in the church's time zone; the first admin's own zone is the starting value.
   const needsZone = auth.status === 'member' && auth.role === 'admin' && sync === 'saved' && !db.timezone
@@ -89,7 +92,12 @@ export default function App() {
 
   return (
     <div className={admin ? 'app' : 'app view-only'}>
-      <nav className="sidebar">
+      <nav className={menuOpen ? 'sidebar open' : 'sidebar'}>
+        <button className="menu-btn" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+          <span />
+          <span />
+          <span />
+        </button>
         <div className="brand">
           <span className="brand-mark">{(db.churchName.trim()[0] ?? 'C').toUpperCase()}</span>
           {db.churchName}

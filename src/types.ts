@@ -20,6 +20,8 @@ export interface Song {
   bpm: string
   ccli: string
   notes: string
+  /** Where to listen: a Spotify, Apple Music, YouTube or other web link. */
+  link?: string
 }
 
 export interface Team {
