@@ -411,3 +411,31 @@ fieldset.plain:disabled input, fieldset.plain:disabled select, fieldset.plain:di
 .big-total { font-family: var(--display); font-size: clamp(2.6rem, 9vw, 3.6rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .glance-one { display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-decoration: none; color: inherit; }
 .glance-one strong { font-family: var(--display); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+
+/* ---------- Entry sheets (cotisations, attendance) ---------- */
+.sheet-summary { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.sheet-summary .big-total { font-size: clamp(2.1rem, 7vw, 2.8rem); }
+.sheet li { padding-block: .45rem; }
+.sheet li.changed { background: var(--sun-soft); margin-inline: -.6rem; padding-inline: .6rem; border-radius: 10px; }
+.sheet label { cursor: text; }
+.sheet-mark { width: 1.2rem; text-align: center; color: var(--muted); }
+input.amount { width: 6.5rem; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+input.amount.bad { border-color: #d92d20; background: #fef3f2; }
+.save-bar { position: sticky; bottom: 1rem; z-index: 5; margin-top: 1rem; display: flex; align-items: center; gap: .6rem; padding: .7rem .8rem .7rem 1.1rem; border-radius: 16px; background: var(--navy); color: #fff; box-shadow: 0 12px 30px rgba(20, 34, 79, .35); }
+.save-bar span { flex: 1; font-weight: 600; }
+.save-bar .ghost { color: #fff; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--sunken); }
+.seg button { border: 0; background: transparent; border-radius: 9px; padding: .4rem .9rem; font-weight: 600; color: var(--muted); }
+.seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(16, 24, 40, .14); }
+.seg button:disabled { opacity: 1; cursor: default; }
+.seg.small button { padding: .3rem .6rem; font-size: .85rem; }
+.seg .short { display: none; }
+.seg button.on.att-present, .facts .att-present { background: #dcfae6; color: #067647; }
+.seg button.on.att-late, .facts .att-late { background: var(--sun-soft); color: #9a5800; }
+.seg button.on.att-absent, .facts .att-absent { background: #fee4e2; color: #b42318; }
+.seg button.on.att-excused, .facts .att-excused { background: var(--accent-soft); color: var(--accent-strong); }
+@media (max-width: 560px) {
+  .seg.small .long { display: none; }
+  .seg.small .short { display: inline; }
+  .seg.small button { min-width: 2.2rem; padding-inline: 0; }
+}

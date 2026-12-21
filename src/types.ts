@@ -90,14 +90,18 @@ export interface ChurchEvent {
   description: string
 }
 
+export type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused'
+
+/** One person's attendance at one rehearsal or service. */
 export interface CheckIn {
   id: string
+  /** The plan (service) or calendar event (rehearsal) this belongs to. */
+  sessionId: string
+  kind: 'service' | 'rehearsal'
   eventName: string
   date: string
   personId: string
-  code: string
-  time: string
-  checkedOutAt: string
+  status: AttendanceStatus
 }
 
 export interface Fund {

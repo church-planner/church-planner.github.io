@@ -127,8 +127,8 @@ export default function Dashboard() {
                 <span>This month</span>
               </a>
               <a href="#/checkins">
-                <strong>{db.checkins.filter((c) => c.date === now).length}</strong>
-                <span>Checked in</span>
+                <strong>{db.checkins.filter((c) => c.date === now && (c.status === 'present' || c.status === 'late')).length}</strong>
+                <span>Present today</span>
               </a>
             </div>
           )}

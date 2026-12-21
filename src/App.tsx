@@ -23,7 +23,7 @@ const NAV = [
   ['songs', 'Songs'],
   ['groups', 'Groups'],
   ['calendar', 'Calendar'],
-  ['checkins', 'Check-Ins'],
+  ['checkins', 'Attendance'],
   ['finance', 'Cotisations'],
   ['settings', 'Settings'],
 ] as const

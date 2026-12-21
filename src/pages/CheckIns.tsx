@@ -1,137 +1,132 @@
 import { useState } from 'react'
-import { remove, save, uid, update, useDB } from '../store'
-import { Avatar, Empty, Header, byName, fullName, today } from '../ui'
+import { useIsAdmin } from '../auth'
+import { update, useDB } from '../store'
+import type { AttendanceStatus, CheckIn } from '../types'
+import { Avatar, Empty, Header, byName, fmtDate, fmtTime, fullName, today } from '../ui'
 
-// Letters and digits that are hard to confuse when read aloud or printed.
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const newCode = () => Array.from({ length: 4 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('')
+const STATUSES: [AttendanceStatus, string][] = [
+  ['present', 'Present'],
+  ['late', 'Late'],
+  ['absent', 'Absent'],
+  ['excused', 'Excused'],
+]
 
-export default function CheckIns() {
+/** Attendance sheet: pick a rehearsal or a service, then mark each member. */
+export default function Attendance() {
   const db = useDB()
-  const [date, setDate] = useState(today())
-  const [eventName, setEventName] = useState('Sunday Service')
-  const [q, setQ] = useState('')
+  const admin = useIsAdmin()
+  const [kind, setKind] = useState<CheckIn['kind']>('rehearsal')
+  const [picked, setPicked] = useState('')
 
-  const session = db.checkins.filter((c) => c.date === date && c.eventName === eventName)
-  const checkedIn = new Set(session.map((c) => c.personId))
-  const needle = q.trim().toLowerCase()
-  const matches = db.people
-    .filter((p) => p.status !== 'inactive' && !checkedIn.has(p.id))
-    .filter((p) => !needle || `${fullName(p)} ${p.household}`.toLowerCase().includes(needle))
-    .sort(byName)
-    .slice(0, needle ? 30 : 12)
+  // Rehearsals come from the calendar, services from the service plans.
+  const sessions = (
+    kind === 'service'
+      ? db.plans.map((p) => ({ id: p.id, title: p.title, date: p.date, time: p.time }))
+      : db.events.filter((e) => /rehears|répét|repet/i.test(e.title)).map((e) => ({ id: e.id, title: e.title, date: e.date, time: e.start }))
+  ).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+  // Default: today's session, else the most recent one, else the next one.
+  const past = sessions.filter((s) => s.date <= today())
+  const session = sessions.find((s) => s.id === picked) ?? past[past.length - 1] ?? sessions[0]
+  // Keep the list short: everything already held, plus the next two.
+  const choices = [...past, ...sessions.filter((s) => s.date > today()).slice(0, 2)].reverse()
 
-  const checkIn = (personId: string) => {
-    const person = db.people.find((p) => p.id === personId)
-    // A family shares one security code so a parent holds a single tag.
-    const family = session.find((c) => {
-      const other = db.people.find((p) => p.id === c.personId)
-      return person?.household && other?.household === person.household
-    })
-    save('checkins', {
-      id: uid(),
-      eventName,
-      date,
-      personId,
-      code: family?.code ?? newCode(),
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      checkedOutAt: '',
+  const marks = new Map(db.checkins.filter((c) => c.sessionId === session?.id).map((c) => [c.personId, c.status]))
+  const roster = db.people.filter((p) => p.status === 'member' || marks.has(p.id)).sort(byName)
+  const count = (s: AttendanceStatus) => roster.filter((p) => marks.get(p.id) === s).length
+
+  const mark = (personIds: string[], status: AttendanceStatus | null) => {
+    if (!session) return
+    update((d) => {
+      for (const personId of personIds) {
+        const id = `att-${session.id}-${personId}`
+        d.checkins = d.checkins.filter((c) => c.id !== id)
+        if (status) d.checkins.push({ id, sessionId: session.id, kind, eventName: session.title, date: session.date, personId, status })
+      }
     })
   }
 
-  const names = [...new Set(['Sunday Service', ...db.checkins.map((c) => c.eventName), ...db.events.map((e) => e.title)])]
-  const stillIn = session.filter((c) => !c.checkedOutAt).length
-
   return (
     <>
-      <Header title="Check-Ins" />
-
-      <div className="row" style={{ marginBottom: '1rem' }}>
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" />
-        <input
-          className="grow"
-          value={eventName}
-          onChange={(e) => setEventName(e.target.value)}
-          list="event-names"
-          placeholder="Event name"
-          aria-label="Event name"
-        />
-        <datalist id="event-names">
-          {names.map((n) => (
-            <option key={n} value={n} />
+      <Header title="Attendance">
+        <div className="seg" role="tablist">
+          {(['rehearsal', 'service'] as const).map((k) => (
+            <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => (setKind(k), setPicked(''))}>
+              {k === 'rehearsal' ? 'Rehearsals' : 'Services'}
+            </button>
           ))}
-        </datalist>
-      </div>
+        </div>
+      </Header>
 
-      <div className="two-col">
+      {!session ? (
         <div className="card">
-          <div className="spread">
-            <h2 style={{ margin: 0 }}>Checked in ({session.length})</h2>
-            <span className="muted small">{stillIn} still here</span>
+          <Empty>
+            {kind === 'rehearsal' ? (
+              <>No rehearsals on the <a href="#/calendar">calendar</a> yet.</>
+            ) : (
+              <>No <a href="#/services">services</a> planned yet.</>
+            )}
+          </Empty>
+        </div>
+      ) : (
+        <>
+          <div className="row" style={{ marginBottom: '1rem' }}>
+            <select className="grow" value={session.id} onChange={(e) => setPicked(e.target.value)} aria-label="Which one">
+              {choices.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {fmtDate(s.date, { weekday: 'short', month: 'short', day: 'numeric' })} · {s.title}
+                  {s.time ? ` · ${fmtTime(s.time)}` : ''}
+                </option>
+              ))}
+            </select>
+            <button className="primary admin-only" disabled={!roster.length} onClick={() => mark(roster.filter((p) => !marks.has(p.id)).map((p) => p.id), 'present')}>
+              Mark the rest present
+            </button>
           </div>
-          {session.length === 0 ? (
-            <Empty>No one checked in yet.</Empty>
-          ) : (
-            <ul className="items" style={{ marginTop: '.5rem' }}>
-              {[...session].reverse().map((c) => (
-                <li key={c.id}>
-                  <span className="code">{c.code}</span>
-                  <div className="grow">
-                    <strong>{fullName(db.people.find((p) => p.id === c.personId))}</strong>
-                    <div className="muted small">
-                      In {c.time}
-                      {c.checkedOutAt && ` · Out ${c.checkedOutAt}`}
-                    </div>
-                  </div>
-                  {c.checkedOutAt ? (
-                    <span className="badge inactive">Checked out</span>
-                  ) : (
-                    <button
-                      className="sm admin-only"
-                      onClick={() =>
-                        update((d) => {
-                          const rec = d.checkins.find((x) => x.id === c.id)
-                          if (rec) rec.checkedOutAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                        })
-                      }
-                    >
-                      Check out
-                    </button>
-                  )}
-                  <button className="ghost sm danger admin-only" aria-label="Undo check-in" title="Undo check-in" onClick={() => remove('checkins', c.id)}>
-                    ✕
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
 
-        <div className="card">
-          <h2>Find a person</h2>
-          <input placeholder="Search by name or household" value={q} onChange={(e) => setQ(e.target.value)} />
-          {!eventName.trim() ? (
-            <p className="notice" style={{ marginTop: '.75rem' }}>Enter an event name to start.</p>
-          ) : matches.length === 0 ? (
-            <Empty>{db.people.length ? 'No matches.' : 'Add people first.'}</Empty>
-          ) : (
-            <ul className="items" style={{ marginTop: '.5rem' }}>
-              {matches.map((p) => (
-                <li key={p.id}>
-                  <Avatar name={fullName(p)} />
-                  <div className="grow">
-                    {fullName(p)}
-                    {p.household && <span className="muted small"> · {p.household}</span>}
-                  </div>
-                  <button className="primary sm admin-only" onClick={() => checkIn(p.id)}>
-                    Check in
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
+          <div className="facts" style={{ marginTop: 0 }}>
+            {STATUSES.map(([s, label]) => (
+              <span key={s} className={`att-${s}`}>
+                {count(s)} {label.toLowerCase()}
+              </span>
+            ))}
+            <span>{roster.length - marks.size > 0 ? `${roster.filter((p) => !marks.has(p.id)).length} not marked` : 'All marked'}</span>
+          </div>
+
+          <div className="card">
+            {roster.length === 0 ? (
+              <Empty>
+                Add your choir members in <a href="#/people">People</a> first.
+              </Empty>
+            ) : (
+              <ul className="items sheet">
+                {roster.map((p) => (
+                  <li key={p.id}>
+                    <Avatar name={fullName(p)} />
+                    <div className="grow">{fullName(p)}</div>
+                    <div className="seg small" role="radiogroup" aria-label={`Attendance for ${fullName(p)}`}>
+                      {STATUSES.map(([s, label]) => (
+                        <button
+                          key={s}
+                          role="radio"
+                          aria-checked={marks.get(p.id) === s}
+                          className={marks.get(p.id) === s ? `on att-${s}` : ''}
+                          disabled={!admin}
+                          title={label}
+                          // Tapping the chosen one again clears it.
+                          onClick={() => mark([p.id], marks.get(p.id) === s ? null : s)}
+                        >
+                          <span className="long">{label}</span>
+                          <span className="short">{label[0]}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </>
+      )}
     </>
   )
 }
