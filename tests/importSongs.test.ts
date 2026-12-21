@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
-import { mergeSongs, playlistSongs, enrichSongs } from '../src/logic/importSongs'
+import { mergeSongs, needsDetails, playlistSongs, enrichSongs } from '../src/logic/importSongs'
 import { trackLink } from '../src/logic/recording'
 
 const id = '7qiZfU4dY1lWllzX7mPBI3'
@@ -62,5 +62,10 @@ describe('playlist import', () => {
     expect(spotify.resumeSpotify('admin2')).toBeUndefined()
     expect(spotify.spotifyToken('admin2')).toBe('')
     expect(storage.size).toBe(0)
+  })
+  it('looks up key and BPM only for songs without them', () => {
+    const song=(n:string,key='',bpm='')=>({id:'spotify-'+n,link:trackLink(n.padEnd(22,'a')),title:n,author:'',artist:'',key,bpm,ccli:'',notes:''})
+    const todo=needsDetails([song('one','G','90'),song('two','G','')],[song('one'),song('two'),song('three')])
+    expect(todo.map(s=>s.title)).toEqual(['two','three'])
   })
 })

@@ -69,6 +69,12 @@ export function mergeSongs(library: Song[], incoming: Song[]) {
   return { added, updated }
 }
 
+// Only look up key and BPM for recordings the library does not already have details for.
+export function needsDetails(library: Song[], incoming: Song[]) {
+  const known = new Set(library.filter(s => s.key && s.bpm).map(s => trackId(s.link ?? '')))
+  return incoming.filter(s => !known.has(trackId(s.link ?? '')))
+}
+
 async function read(url: string, signal: AbortSignal) {
   const res = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]), credentials: 'omit', referrerPolicy: 'no-referrer' })
   if (res.status === 429) throw Error('429')

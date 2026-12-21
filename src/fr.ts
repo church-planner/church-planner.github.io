@@ -61,6 +61,8 @@ export const fr: Record<string, string> = {
   'Choose a service': "Choisir un culte",
   'Show all {n} songs': "Afficher les {n} chants",
   '{n} scheduled': "{n} programmé(s)",
+  'Refresh from Spotify': 'Actualiser depuis Spotify',
+  'Some playlists could not be read.': 'Certaines playlists n’ont pas pu être lues.',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',

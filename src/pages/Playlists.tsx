@@ -74,7 +74,12 @@ export default function Playlists() {
       <Header title={t('Playlists')}>
         {admin && <button className="primary" disabled={importer.busy} onClick={() => edit({ id: '', title: '', spotifyId: '' })}>{t('Add playlist')}</button>}
       </Header>
-      {admin && importer.connected && <button className="ghost" disabled={importer.busy} onClick={importer.disconnect}>{t('Disconnect Spotify')}</button>}
+      {admin && playlists.length > 0 && (
+        <div className="row">
+          <button disabled={importer.busy} onClick={() => void importer.refreshAll()}>{t('Refresh from Spotify')}</button>
+          {importer.connected && <button className="ghost" disabled={importer.busy} onClick={importer.disconnect}>{t('Disconnect Spotify')}</button>}
+        </div>
+      )}
       {admin && importer.message && <p className="notice" role="status">{importer.message}</p>}
       {admin && importer.setup && (
         <Modal title={t('Connect Spotify')} onClose={importer.dismiss}>
