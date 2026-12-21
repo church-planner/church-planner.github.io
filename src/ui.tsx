@@ -2,7 +2,7 @@ import { embedFor } from './logic/embed'
 import { play, usePlaying } from './Player'
 import { lang, locale, setLang, t } from './i18n'
 import { songTarget } from './logic/song'
-import { useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { useIsAdmin } from './auth'
 import { Icon } from './icons'
 import type { Person } from './types'
@@ -95,6 +95,40 @@ export function downloadFile(name: string, content: string, type: string) {
   a.download = name
   a.click()
   URL.revokeObjectURL(url)
+}
+
+/**
+ * The 6-digit code box for two-step verification: large digits, numbers only, and it sends the
+ * code by itself once the sixth digit is in. `attempt` changes after a wrong code to empty the box.
+ */
+export function CodeInput({ onComplete, disabled, attempt = 0 }: { onComplete: (code: string) => void; disabled?: boolean; attempt?: number }) {
+  const [value, setValue] = useState('')
+  const box = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    setValue('')
+    box.current?.focus()
+  }, [attempt])
+  return (
+    <input
+      ref={box}
+      className="code-input"
+      name="code"
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      aria-label={t('6-digit code')}
+      placeholder="000000"
+      maxLength={7}
+      required
+      autoFocus
+      disabled={disabled}
+      value={value}
+      onChange={(e) => {
+        const digits = e.target.value.replace(/\D/g, '').slice(0, 6)
+        setValue(digits)
+        if (digits.length === 6) onComplete(digits)
+      }}
+    />
+  )
 }
 
 /** Shrinks a chosen picture to a small centred square JPEG, so a profile photo stays a few kilobytes. */

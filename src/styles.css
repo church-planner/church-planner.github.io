@@ -1792,3 +1792,24 @@ a.song-main { text-decoration:none; color:inherit; }
 .wait-out { display:block; margin:0 auto; }
 @keyframes wait-pulse { 50% { box-shadow:0 0 0 8px color-mix(in srgb, var(--accent) 6%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .wait-steps .now i { animation:none; } }
+
+/* Two-step verification: the code box, the sign-in screen and the setup steps */
+.page input.code-input, .auth input.code-input, input.code-input { width:100%; max-width:260px; padding:.7rem .6rem; text-align:center; font-family:ui-monospace, 'Cascadia Code', Consolas, monospace; font-size:1.9rem; font-weight:700; letter-spacing:.32em; text-indent:.32em; border-radius:14px; }
+.code-input::placeholder { color:#d5cec4; }
+.code-form { display:grid; justify-items:center; gap:.8rem; margin-top:.4rem; }
+.code-form > button { width:100%; justify-content:center; }
+.code-form .notice { width:100%; margin:0; }
+.code-hint { margin:0; font-size:.84rem; color:var(--muted); }
+.code-lost { margin:1.2rem 0 .8rem; padding:.7rem .85rem; border-radius:12px; background:var(--sunken); font-size:.84rem; line-height:1.45; color:var(--muted); }
+.code-lost strong { color:var(--ink); }
+.twostep .muted.small { margin:.15rem 0 0; }
+.twostep-lead { margin:.9rem 0; max-width:60ch; line-height:1.5; }
+.twostep-foot { margin:.6rem 0 0; font-size:.82rem; color:var(--muted); }
+.twostep-steps { margin-top:1rem; }
+.twostep-steps .now i { animation:none; box-shadow:none; background:var(--accent); color:#fff; font-size:.8rem; }
+.twostep-steps .now i::after { content:none; }
+.twostep-steps li::before { background:var(--line) !important; }
+.twostep-steps div { gap:.45rem; }
+.twostep-steps .qr { margin:.2rem 0; }
+.twostep-key { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+.twostep-key .code { overflow-wrap:anywhere; font-size:.82rem; }

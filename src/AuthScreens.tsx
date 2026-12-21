@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { recheck, signOut } from './auth'
 import { APP_URL, linkError, supabase } from './cloud'
 import { locale, t } from './i18n'
-import { Field, LangSwitch, formData } from './ui'
+import { CodeInput, Field, LangSwitch, formData } from './ui'
 
 function Shell({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   const church = localStorage.getItem('cp-church-name') || 'Church Planner'
@@ -140,38 +140,35 @@ export function Login() {
 export function MfaChallenge() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const verify = async (code: string) => {
+    setBusy(true)
+    setError('')
+    const { data } = await supabase.auth.mfa.listFactors()
+    const factor = data?.totp[0]
+    if (!factor) return void recheck()
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code })
+    setBusy(false)
+    if (error) {
+      setError(t('That code is not right. Enter the newest code from your app.'))
+      setAttempt((n) => n + 1)
+    } else void recheck()
+  }
   return (
-    <Shell title={t('Enter your code')}>
-      <p style={{ marginBottom: '.8rem' }}>{t('Open your authenticator app and enter the 6-digit code for Church Planner.')}</p>
-      <form
-        className="stack"
-        style={{ gap: '.8rem' }}
-        onSubmit={async (e) => {
-          const code = formData(e).code.replace(/\s/g, '')
-          setBusy(true)
-          const { data } = await supabase.auth.mfa.listFactors()
-          const factor = data?.totp[0]
-          if (!factor) return void recheck()
-          const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code })
-          setBusy(false)
-          if (error) setError(t('That code is not right. Enter the newest code from your app.'))
-          else void recheck()
-        }}
-      >
-        <Field label={t('6-digit code')}>
-          <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" required autoFocus />
-        </Field>
-        {error && <p className="notice bad">{error}</p>}
+    <Shell title={t('Enter your code')} sub={t('Open your authenticator app and type the 6 digits it shows for Church Planner.')}>
+      <form className="code-form" onSubmit={(e) => void verify(formData(e).code.replace(/\D/g, ''))}>
+        <CodeInput onComplete={(code) => void verify(code)} disabled={busy} attempt={attempt} />
+        {error ? <p className="notice bad" role="alert">{error}</p> : <p className="code-hint">{busy ? t('Checking…') : t('The code changes every 30 seconds.')}</p>}
         <button className="primary" disabled={busy}>
           {t('Verify')}
         </button>
       </form>
-      <div className="auth-links">
-        <button className="ghost" onClick={() => void signOut()}>
-          {t('Sign in as someone else')}
-        </button>
-      </div>
-      <p className="muted small">{t('Lost your phone? Ask an administrator to reset your two-step verification.')}</p>
+      <p className="code-lost">
+        <strong>{t('Lost your phone?')}</strong> {t('Ask an administrator to reset your two-step verification.')}
+      </p>
+      <button className="ghost sm wait-out" onClick={() => void signOut()}>
+        {t('Sign in as someone else')}
+      </button>
     </Shell>
   )
 }
