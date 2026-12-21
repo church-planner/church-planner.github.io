@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
 import { returningPicker } from '../spotify'
 import { useAuth, useIsAdmin } from '../auth'
@@ -36,6 +36,21 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
   const plan = db.plans.find((p) => p.id === id)
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [dragId, setDragId] = useState('')
+  const drag = useRef<{ id: string; x: number; y: number; active: boolean; timer: number } | null>(null)
+  const endDrag = () => {
+    clearTimeout(drag.current?.timer)
+    drag.current = null
+    setDragId('')
+  }
+  // While a section is being dragged on a phone, the page must not scroll under the finger.
+  useEffect(() => {
+    const hold = (e: TouchEvent) => {
+      if (drag.current?.active) e.preventDefault()
+    }
+    document.addEventListener('touchmove', hold, { passive: false })
+    return () => document.removeEventListener('touchmove', hold)
+  }, [])
   const [delError, setDelError] = useState('')
   const [delBusy, setDelBusy] = useState(false)
   const auth = useAuth()
@@ -54,9 +69,73 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
 
   // Each section gets its own colour, shared by the items under it, so the order reads at a glance.
   let section = -1
+  let secId = ''
+  const secOf: string[] = []
   const tones = plan.items.map((item) => {
-    if (item.type === 'header') section++
+    if (item.type === 'header') {
+      section++
+      secId = item.id
+    }
+    secOf.push(secId)
     return section < 0 ? '' : `tone-${section % 5}`
+  })
+
+  // Swaps a whole section (its heading and everything under it) with the one above or below.
+  const moveSection = (headerId: string, dir: -1 | 1) =>
+    mut((p) => {
+      const starts = p.items.map((it, i) => (it.type === 'header' ? i : -1)).filter((i) => i >= 0)
+      const k = starts.findIndex((i) => p.items[i].id === headerId)
+      const j = k + dir
+      if (k < 0 || j < 0 || j >= starts.length) return
+      const end = (n: number) => (n + 1 < starts.length ? starts[n + 1] : p.items.length)
+      const a = Math.min(k, j)
+      const b = Math.max(k, j)
+      const first = p.items.slice(starts[a], end(a))
+      const second = p.items.slice(starts[b], end(b))
+      p.items.splice(starts[a], first.length + second.length, ...second, ...first)
+    })
+
+  // Press and hold a section heading, then slide: the section follows the finger or the mouse.
+  const sectionDrag = (headerId: string) => ({
+    onPointerDown: (e: React.PointerEvent<HTMLLIElement>) => {
+      if ((e.target as HTMLElement).closest('button, input, select, textarea, a')) return
+      const el = e.currentTarget
+      const id = e.pointerId
+      clearTimeout(drag.current?.timer)
+      drag.current = {
+        id: headerId, x: e.clientX, y: e.clientY, active: false,
+        timer: window.setTimeout(() => {
+          if (!drag.current) return
+          drag.current.active = true
+          try { el.setPointerCapture(id) } catch { /* the pointer is already gone */ }
+          navigator.vibrate?.(15)
+          setDragId(headerId)
+        }, 350),
+      }
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLLIElement>) => {
+      const d = drag.current
+      if (!d) return
+      if (!d.active) {
+        // Moving before the hold is over means scrolling, not dragging.
+        if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 10) endDrag()
+        return
+      }
+      const ids = [...new Set(secOf.filter(Boolean))]
+      const at = ids.indexOf(d.id)
+      const middle = (sid?: string) => {
+        const rows = sid ? [...document.querySelectorAll<HTMLElement>(`li[data-sec="${sid}"]`)] : []
+        if (!rows.length) return null
+        return (rows[0].getBoundingClientRect().top + rows[rows.length - 1].getBoundingClientRect().bottom) / 2
+      }
+      const above = middle(ids[at - 1])
+      const below = middle(ids[at + 1])
+      if (above !== null && e.clientY < above) moveSection(d.id, -1)
+      else if (below !== null && e.clientY > below) moveSection(d.id, 1)
+    },
+    onPointerUp: endDrag,
+    onPointerCancel: endDrag,
+    onContextMenu: (e: React.MouseEvent) => drag.current && e.preventDefault(),
   })
 
   // The clock time each item starts at, counted from the service start.
@@ -203,6 +282,9 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             <span className="muted small">{t('{n} min total', { n: total })}</span>
           </div>
 
+          {edit && admin && plan.items.some((x) => x.type === 'header') && (
+            <p className="muted small no-print drag-hint">{t('Press and hold a section title, then slide it up or down to move the whole section.')}</p>
+          )}
           {plan.items.length === 0 ? (
             <Empty>{t('Nothing added yet.')}</Empty>
           ) : (
@@ -211,7 +293,12 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                 const song = item.type === 'song' ? db.songs.find((s) => s.id === item.songId) : undefined
                 const cover = spotifyCover(song?.cover)
                 return (
-                <li key={item.id} className={`${item.type === 'header' ? 'header' : item.type === 'song' ? 'song-row' : 'plain-row'} ${tones[i]}`}>
+                <li
+                  key={item.id}
+                  data-sec={secOf[i]}
+                  className={`${item.type === 'header' ? 'header' : item.type === 'song' ? 'song-row' : 'plain-row'} ${tones[i]}${dragId && secOf[i] === dragId ? ' sec-drag' : ''}${edit && admin && item.type === 'header' ? ' can-drag' : ''}`}
+                  {...(edit && admin && item.type === 'header' ? sectionDrag(item.id) : {})}
+                >
                   {item.type === 'song' &&
                     (cover ? (
                       <img className="song-art" src={cover} alt="" referrerPolicy="no-referrer" />
@@ -221,7 +308,10 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                   {clocks[i] && <span className="item-clock">{clocks[i]}</span>}
                   {item.type === 'item' && <span className="item-dot" aria-hidden="true" />}
                   <div className="grow">
-                    <div className="item-title">{item.title}</div>
+                    <div className="item-title">
+                      {edit && admin && item.type === 'header' && <span className="grip no-print" aria-hidden="true">⠿</span>}
+                      {item.title}
+                    </div>
                     {edit && admin && item.type === 'header' && (
                       <button className="section-song no-print" onClick={() => setPicking(item.id)}>+ {t('Add song')}</button>
                     )}
@@ -247,8 +337,18 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                         ) : (
                           song?.key && <span className="key-chip">{t('Key {key}', { key: song.key })}</span>
                         )}
-                        {[song?.artist, !item.leadId && song?.lead && t('Lead {name}', { name: song.lead }), item.notes].filter(Boolean).join(' · ')}
+                        {[song?.artist, !item.leadId && song?.lead && t('Lead {name}', { name: song.lead }), !(edit && admin) && item.notes].filter(Boolean).join(' · ')}
                       </div>
+                    )}
+                    {edit && admin && (
+                      <input
+                        className="item-note no-print"
+                        value={item.notes}
+                        maxLength={300}
+                        placeholder={item.type === 'header' ? t('Notes for this section') : t('Add a note')}
+                        aria-label={t('Notes for {title}', { title: item.title })}
+                        onChange={(e) => mut((p) => (p.items[i].notes = e.target.value))}
+                      />
                     )}
                     {item.type !== 'header' &&
                       (edit && admin ? (
