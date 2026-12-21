@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { t } from '../i18n'
 import { Icon } from '../icons'
-import { findSongs, fold, newSong, pastedLink, songByLink } from '../logic/pickSong'
+import { useAuth } from '../auth'
+import { returningPicker } from '../spotify'
+import SpotifyPicker from './SpotifyPicker'
+import { sectionEnd, findSongs, fold, newSong, pastedLink, songByLink } from '../logic/pickSong'
 import { lookupTrack, trackId, type Recording } from '../logic/recording'
 import { songTarget, spotifyCover } from '../logic/song'
 import { uid, update, useDB } from '../store'
@@ -17,8 +20,12 @@ function Thumb({ song }: { song: { cover?: string } }) {
  * Adds songs to one service. One box does three jobs: it searches the library (which holds the
  * songs imported from Spotify playlists), takes a typed title for a new song, or takes a pasted link.
  */
-export default function SongPicker({ planId, onClose }: { planId: string; onClose: () => void }) {
+export default function SongPicker({ planId, sectionId, onClose }: { planId: string; sectionId: string; onClose: () => void }) {
   const db = useDB()
+  const auth = useAuth()
+  const owner = auth.status === 'member' && auth.role === 'admin' ? auth.userId : ''
+  const [spotify, setSpotify] = useState(() => returningPicker(owner, planId) !== undefined)
+  const section = db.plans.find(p => p.id === planId)?.items.find(item => item.id === sectionId && item.type === 'header')
   const [text, setText] = useState('')
   const [title, setTitle] = useState<string | null>(null)
   const [found, setFound] = useState<{ link: string; data: Recording; done: boolean }>({ link: '', data: {}, done: true })
@@ -39,6 +46,7 @@ export default function SongPicker({ planId, onClose }: { planId: string; onClos
     if (!id || existing) return
     const ctl = new AbortController()
     const timer = window.setTimeout(() => ctl.abort(), 7000)
+    let active = true
     let data: Recording = {}
     const merge = (more: Recording) => {
       // Keep the first non-empty value for each detail.
@@ -47,21 +55,34 @@ export default function SongPicker({ planId, onClose }: { planId: string; onClos
     }
     void lookupTrack(id, ctl.signal, merge).finally(() => {
       window.clearTimeout(timer)
-      setFound((f) => (f.link === link || !f.link || ctl.signal.aborted ? { link, data, done: true } : f))
+      if (active) setFound({ link, data, done: true })
     })
     return () => {
       window.clearTimeout(timer)
+      active = false
       ctl.abort()
     }
   }, [link, existing])
 
   const add = (song: Song, isNew: boolean) => {
+    let inserted = false
     update((d) => {
       const plan = d.plans.find((p) => p.id === planId)
       if (!plan) return
-      if (isNew && !d.songs.some((s) => s.id === song.id)) d.songs.push(song)
-      plan.items.push({ id: uid(), type: 'song', title: song.title, songId: song.id, minutes: 5, notes: '' })
+      const index = sectionEnd(plan.items, sectionId)
+      if (index < 0) return
+      inserted = true
+      if (isNew) {
+        const match = song.link && songByLink(d.songs, song.link)
+        if (match) song = match
+        else {
+          if (d.songs.some(s => s.id === song.id)) song = { ...song, id: uid() }
+          d.songs.push(song)
+        }
+      }
+      plan.items.splice(index, 0, { id: uid(), type: 'song', title: song.title, songId: song.id, minutes: 5, notes: '' })
     })
+    if (!inserted) return toast(t('Section no longer available.'))
     toast(t('Added “{title}”.', { title: song.title }))
     setText('')
     setTitle(null)
@@ -70,6 +91,15 @@ export default function SongPicker({ planId, onClose }: { planId: string; onClos
   return (
     <Modal title={t('Add a song')} onClose={onClose}>
       <div className="stack song-picker">
+        {section && <strong>{section.title}</strong>}
+        <div className="seg picker-tabs">
+          <button className={!spotify ? 'on' : ''} aria-pressed={!spotify} onClick={() => setSpotify(false)}>{t('Library, title or link')}</button>
+          <button className={spotify ? 'on' : ''} aria-pressed={spotify} onClick={() => setSpotify(true)}>Spotify</button>
+        </div>
+        {spotify ? <SpotifyPicker owner={owner} planId={planId} sectionId={sectionId} onSelect={song => {
+          const match = songByLink(db.songs, song.link!)
+          add(match ?? song, !match)
+        }} /> : <>
         <input
           autoFocus
           value={text}
@@ -132,6 +162,7 @@ export default function SongPicker({ planId, onClose }: { planId: string; onClos
         )}
         {!link && !typed && db.songs.length === 0 && <p className="muted small">{t('No songs yet. Type a title or paste a link to add one.')}</p>}
 
+        </>}
         <div className="spread">
           <a className="small" href="#/songs/playlists" onClick={onClose}>{t('Import songs from a Spotify playlist')}</a>
           <button type="button" onClick={onClose}>{t('Done')}</button>

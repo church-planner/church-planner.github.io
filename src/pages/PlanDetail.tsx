@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { t } from '../i18n'
-import { useIsAdmin } from '../auth'
+import { returningPicker } from '../spotify'
+import { useAuth, useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
 import { Respond, useMe } from './Mine'
 import SongPicker from './SongPicker'
@@ -32,7 +33,9 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
   const me = useMe()
   const plan = db.plans.find((p) => p.id === id)
   const [editing, setEditing] = useState(false)
-  const [picking, setPicking] = useState(false)
+  const auth = useAuth()
+  const [picking, setPicking] = useState<string | null>(() =>
+    edit && auth.status === 'member' ? returningPicker(auth.userId, id) ?? null : null)
   const [teamId, setTeamId] = useState('')
   const [position, setPosition] = useState('')
   const [kind, setKind] = useState<'item' | 'header'>('item')
@@ -157,6 +160,9 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                   {item.type === 'item' && <span className="item-dot" aria-hidden="true" />}
                   <div className="grow">
                     <div className="item-title">{item.title}</div>
+                    {edit && admin && item.type === 'header' && (
+                      <button className="section-song no-print" onClick={() => setPicking(item.id)}>+ {t('Add song')}</button>
+                    )}
                     {(song?.key || song?.artist || song?.lead || item.notes || (song && edit && admin)) && (
                       <div className="muted small item-meta">
                         {song && edit && admin ? (
@@ -219,19 +225,23 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                   key={name}
                   className="pick"
                   // The title is free text from here on, so it is saved in the language the admin picked it in.
-                  onClick={() => mut((p) => p.items.push({ id: uid(), type: 'header', title: t(name), minutes: 0, notes: '' }))}
+                  onClick={() => {
+                    const headerId = uid()
+                    mut((p) => p.items.push({ id: headerId, type: 'header', title: t(name), minutes: 0, notes: '' }))
+                    if (name === 'Worship') setPicking(headerId)
+                  }}
                 >
                   {t(name)}
                 </button>
               ))}
             </div>
             <div className="row">
-              <button className="primary" onClick={() => setPicking(true)}>
+              <button className="primary" onClick={() => setPicking('')}>
                 + {t('Add song')}
               </button>
               <span className="muted small">{t('From your library, a typed title or a link')}</span>
             </div>
-            {picking && <SongPicker planId={id} onClose={() => setPicking(false)} />}
+            {admin && edit && picking !== null && <SongPicker planId={id} sectionId={picking} onClose={() => setPicking(null)} />}
             <form
               className="row"
               onSubmit={(e) => {

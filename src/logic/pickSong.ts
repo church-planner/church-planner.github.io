@@ -1,4 +1,4 @@
-import type { Song } from '../types'
+import type { PlanItem, Song } from '../types'
 import { trackId, trackLink, type Recording } from './recording'
 import { songTarget } from './song'
 
@@ -42,4 +42,13 @@ export function newSong(id: string, title: string, link = '', found: Recording =
     ...(found.cover ? { cover: found.cover } : {}),
     ...(link ? { link } : {}),
   }
+}
+
+/** Empty section ID means the general Add song button at the end of the plan. */
+export function sectionEnd(items: PlanItem[], sectionId: string) {
+  if (!sectionId) return items.length
+  const header = items.findIndex(i => i.type === 'header' && i.id === sectionId)
+  if (header < 0) return -1
+  const next = items.findIndex((item, i) => i > header && item.type === 'header')
+  return next < 0 ? items.length : next
 }

@@ -2,7 +2,8 @@
 const pendingKey = 'choir-spotify-pending'
 const client = 'e8c87cf44fb141b8ac4510e1bd37b1a1'
 const callbackUrl = location.origin + '/'
-type Request = { owner: string; playlist: string; client: string; state: string; verifier: string; expires: number }
+export type Destination = { planId: string; sectionId: string }
+type Request = { destination?: Destination; owner: string; playlist: string; client: string; state: string; verifier: string; expires: number }
 let returned: (Request & { code: string }) | undefined
 let session: { owner: string; token: string; expires: number } | undefined
 
@@ -17,15 +18,20 @@ export function captureSpotifyReturn() {
   const request: Request = JSON.parse(raw)
   if (request.client !== client || request.state !== state || Date.now() >= request.expires) return
   sessionStorage.removeItem(pendingKey)
+  if (request.destination) history.replaceState(null, '', location.pathname + '#/services/' + encodeURIComponent(request.destination.planId) + '/edit')
   returned = { ...request, code: query.get('code') ?? '' }
 }
 
 const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
-export async function connectSpotify(owner: string, playlist: string) {
+export function returningPicker(owner: string, planId: string) {
+  if (returned?.owner === owner && returned.destination?.planId === planId) return returned.destination.sectionId
+}
+
+export async function connectSpotify(owner: string, playlist: string, destination?: Destination) {
   const verifier = encode(crypto.getRandomValues(new Uint8Array(48)))
   const state = 'choir-' + encode(crypto.getRandomValues(new Uint8Array(24)))
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))
-  const request: Request = { owner, playlist, client, state, verifier, expires: Date.now() + 600000 }
+  const request: Request = { destination, owner, playlist, client, state, verifier, expires: Date.now() + 600000 }
   sessionStorage.setItem(pendingKey, JSON.stringify(request))
   location.assign('https://accounts.spotify.com/authorize?' + new URLSearchParams({
     response_type: 'code', client_id: client, redirect_uri: callbackUrl,

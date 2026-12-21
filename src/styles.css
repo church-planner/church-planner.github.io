@@ -1110,3 +1110,10 @@ button.listen { border:0; cursor:pointer; min-height:0; font-family:inherit; }
   .player { right:.5rem; left:.5rem; width:auto; bottom:calc(var(--dock) + .5rem); }
   .mobile-songs .listen.out { min-width:36px; }
 }
+
+.items li.header .section-song { display:block; margin-top:.35rem; min-height:44px; padding:.35rem .65rem; font-size:.85rem; background:var(--surface); color:var(--ink); }
+.picker-tabs { display:flex; }
+.picker-tabs button { flex:1 1 auto; min-width:0; padding-inline:.6rem; white-space:normal; min-height:44px; }
+.spotify-picker .row > * { width:100%; min-height:44px; }
+.spotify-picker .song-results:empty { display:none; }
+.page:has(.song-picker) { animation:none; }

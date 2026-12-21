@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findSongs, newSong, pastedLink, songByLink } from '../src/logic/pickSong'
+import { sectionEnd, findSongs, newSong, pastedLink, songByLink } from '../src/logic/pickSong'
 import type { Song } from '../src/types'
 
 const song = (id: string, title: string, extra: Partial<Song> = {}): Song => ({ id, title, author: '', key: '', bpm: '', ccli: '', notes: '', ...extra })
@@ -37,4 +37,14 @@ describe('choosing a song for a service', () => {
     })
     expect(newSong('n', 'Typed only')).toEqual({ id: 'n', title: 'Typed only', author: '', key: '', bpm: '', ccli: '', notes: '' })
   })
+})
+
+it('keeps songs in their chosen section and rejects deleted sections', () => {
+  const items = (['header', 'song', 'header'] as const).map((type, i) => ({
+    type, id: String(i), title: ['Worship', 'Song', 'Closing'][i], minutes: 0, notes: '',
+  }))
+  expect(sectionEnd(items, '0')).toBe(2)
+  expect(sectionEnd(items, '2')).toBe(3)
+  expect(sectionEnd(items, '')).toBe(3)
+  expect(sectionEnd(items, 'gone')).toBe(-1)
 })
