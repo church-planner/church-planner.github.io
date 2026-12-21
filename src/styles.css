@@ -1478,3 +1478,37 @@ a.card.chat-teaser { display:grid; gap:.15rem; min-width:0; }
 .coming-row:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 .coming-row small { font-size:.74rem; color:var(--muted); font-weight:600; }
 .coming-row strong { font-size:.9rem; line-height:1.25; }
+
+/* ---------- Service view and edit ---------- */
+.plan-summary { align-items:flex-start; }
+.plan-summary.past { box-shadow:inset 5px 0 0 var(--muted); }
+.plan-times { display:flex; flex-wrap:wrap; gap:.5rem 1.6rem; margin:.15rem 0 .5rem; }
+.plan-times span { display:flex; flex-direction:column; gap:.05rem; }
+.plan-times small { font-size:.68rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
+.plan-times strong { font-family:var(--display); font-stretch:75%; font-weight:800; font-size:1.25rem; line-height:1.1; font-variant-numeric:tabular-nums; }
+.plan-summary .staff-meter { max-width:22rem; }
+.my-part { display:flex; flex-direction:column; gap:.25rem; align-items:flex-start; padding-left:1.3rem; border-left:1px solid var(--line); min-width:11rem; }
+.my-part small { font-size:.68rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
+.my-part strong { font-size:1.15rem; }
+.plan-edit .song-listen { display:none; }
+.plan-edit .items li.song-row .item-title { overflow-wrap:anywhere; }
+.add-bar { margin-top:1rem; padding-top:1rem; border-top:1px dashed var(--line); display:grid; gap:.7rem; }
+.add-choices { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.add-choices .label { margin:0 .3rem 0 0; }
+.add-choices button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+.add-panel { display:grid; gap:.7rem; padding:.8rem; border-radius:12px; background:var(--sunken); }
+.add-panel .pick { background:var(--surface); }
+.add-own input { background:var(--surface); }
+.schedule-form { padding:.9rem; border-radius:12px; background:var(--sunken); }
+.schedule-form .label { margin:0; }
+@media screen and (max-width:860px) {
+  .my-part { padding:0; border:0; width:100%; padding-top:.8rem; border-top:1px solid var(--line); }
+  .plan-times { gap:.5rem 1.2rem; }
+  .plan-times strong { font-size:1.1rem; }
+  .add-choices button { flex:1; justify-content:center; }
+  .add-choices .label { width:100%; }
+  .add-own { flex-wrap:wrap; }
+  .add-own .grow { flex:1 1 100%; }
+}
+@media print { .plan-summary .staff-meter, .plan-summary .facts-line { display:none; } }
+@media screen and (max-width:860px) { .add-choices button { white-space:nowrap; padding-inline:.5rem; } }

@@ -9,7 +9,8 @@ import { remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
 import { spotifyCover } from '../logic/song'
 import { openSpots, roster } from '../logic/roster'
-import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes, SongLink, partOf } from '../ui'
+import { daysUntil, planSummary } from '../logic/services'
+import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes, SongLink, partOf, fmtTime, today } from '../ui'
 
 // Section names most churches use to break up a service; anything else can be typed in.
 const SECTIONS = ['Pre-Service', 'Worship', 'Welcome', 'Announcements', 'Offering', 'Message', 'Response', 'Communion', 'Closing', 'Post-Service']
@@ -38,7 +39,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
     edit && auth.status === 'member' ? returningPicker(auth.userId, id) ?? null : null)
   const [teamId, setTeamId] = useState('')
   const [position, setPosition] = useState('')
-  const [kind, setKind] = useState<'item' | 'header'>('item')
+  const [adding, setAdding] = useState<'' | 'item' | 'section'>('')
 
   if (!plan)
     return (
@@ -84,6 +85,11 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
     location.hash = `#/services/${copyId}/edit`
   }
 
+  const sum = planSummary(plan)
+  const days = daysUntil(plan.date, today())
+  const when = days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : days > 1 ? t('In {n} days', { n: days }) : t('Past service')
+  const mine = me ? plan.assignments.find((a) => a.personId === me.id) : undefined
+  const songCount = plan.items.filter((i) => i.type === 'song').length
   const total = plan.items.reduce((sum, i) => sum + (i.minutes || 0), 0)
   const team = db.teams.find((t) => t.id === teamId)
   const people = [...db.people].filter((p) => p.status !== 'inactive').sort(byName)
@@ -117,11 +123,44 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
           </a>
         )}
       </Header>
-      {edit && (
-        <p className="notice info no-print" style={{ marginBottom: '1rem' }}>
-          {t('Editing. Changes save automatically.')}
-        </p>
-      )}
+      <div className={`card next-up plan-summary${days < 0 ? ' past' : ''}`}>
+        <span className="next-date">
+          <small>{fmtDate(plan.date, { month: 'short' })}</small>
+          <strong>{Number(plan.date.slice(8))}</strong>
+          <em>{fmtDate(plan.date, { weekday: 'long' })}</em>
+        </span>
+        <div className="grow">
+          <span className="eyebrow">{when}{edit && <> · {t('Editing. Changes save automatically.')}</>}</span>
+          <div className="plan-times">
+            <span><small>{t('Starts')}</small><strong>{plan.time ? fmtTime(plan.time) : '—'}</strong></span>
+            {plan.callTime && <span><small>{t('Call time')}</small><strong>{fmtTime(plan.callTime)}</strong></span>}
+            {plan.endTime && <span><small>{t('Ends')}</small><strong>{fmtTime(plan.endTime)}</strong></span>}
+            <span><small>{t('Songs')}</small><strong>{songCount}</strong></span>
+            <span><small>{t('Length')}</small><strong>{t('{n} min', { n: total })}</strong></span>
+          </div>
+          {sum.total > 0 && (
+            <span className="staff-meter tall" aria-hidden="true">
+              {sum.confirmed > 0 && <i className="ok" style={{ flexGrow: sum.confirmed }} />}
+              {sum.pending > 0 && <i className="wait" style={{ flexGrow: sum.pending }} />}
+              {sum.declined > 0 && <i className="bad" style={{ flexGrow: sum.declined }} />}
+            </span>
+          )}
+          <span className="facts-line">
+            {sum.confirmed > 0 && <span className="fact ok">{t('{n} confirmed', { n: sum.confirmed })}</span>}
+            {sum.pending > 0 && <span className="fact wait">{t('{n} waiting', { n: sum.pending })}</span>}
+            {sum.declined > 0 && <span className="fact bad">{t('{n} declined', { n: sum.declined })}</span>}
+            {open > 0 && <span className="fact wait">{open === 1 ? t('1 open spot') : t('{n} open spots', { n: open })}</span>}
+            {sum.total === 0 && <span className="fact wait">{t('No one scheduled')}</span>}
+          </span>
+        </div>
+        {!edit && mine && (
+          <div className="my-part no-print">
+            <small>{t('Your role')}</small>
+            <strong>{mine.position}</strong>
+            <Respond plan={plan} a={mine} />
+          </div>
+        )}
+      </div>
 
       <button
         className="team-jump no-print"
@@ -189,7 +228,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                       </div>
                     )}
                   </div>
-                  {song && <span className="no-print"><SongLink url={song.link} /></span>}
+                  {song && <span className="no-print song-listen"><SongLink url={song.link} /></span>}
                   {item.type !== 'header' && (
                     <input
                       className="mins no-print"
@@ -217,73 +256,56 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             </ul>
           )}
 
-          <div className="stack no-print admin-only" style={{ marginTop: '1rem', gap: '.6rem' }}>
-            <div className="picks">
-              <span className="muted small">{t('Add a section:')}</span>
-              {SECTIONS.map((name) => (
-                <button
-                  key={name}
-                  className="pick"
-                  // The title is free text from here on, so it is saved in the language the admin picked it in.
-                  onClick={() => {
-                    const headerId = uid()
-                    mut((p) => p.items.push({ id: headerId, type: 'header', title: t(name), minutes: 0, notes: '' }))
-                    if (name === 'Worship') setPicking(headerId)
+          <div className="add-bar no-print admin-only">
+            <div className="add-choices">
+              <span className="label">{t('Add')}</span>
+              <button className="primary" onClick={() => setPicking('')}>+ {t('Song')}</button>
+              <button className={adding === 'item' ? 'on' : ''} aria-expanded={adding === 'item'} onClick={() => setAdding(adding === 'item' ? '' : 'item')}>+ {t('Item')}</button>
+              <button className={adding === 'section' ? 'on' : ''} aria-expanded={adding === 'section'} onClick={() => setAdding(adding === 'section' ? '' : 'section')}>+ {t('Section')}</button>
+            </div>
+            {adding !== '' && (
+              <div className="add-panel">
+                <div className="picks">
+                  {(adding === 'section' ? SECTIONS : ITEMS).map((name) => (
+                    <button
+                      key={name}
+                      className="pick"
+                      // The title is free text from here on, so it is saved in the language the admin picked it in.
+                      onClick={() => {
+                        const newId = uid()
+                        mut((p) => p.items.push({ id: newId, type: adding === 'section' ? 'header' : 'item', title: t(name), minutes: adding === 'section' ? 0 : 5, notes: '' }))
+                        if (name === 'Worship' && adding === 'section') setPicking(newId)
+                      }}
+                    >
+                      {t(name)}
+                    </button>
+                  ))}
+                </div>
+                <form
+                  className="row add-own"
+                  onSubmit={(e) => {
+                    const f = formData(e)
+                    const form = e.currentTarget
+                    mut((p) =>
+                      p.items.push({
+                        id: uid(),
+                        type: adding === 'section' ? 'header' : 'item',
+                        title: f.title,
+                        minutes: adding === 'section' ? 0 : Number(f.minutes) || 0,
+                        notes: f.notes ?? '',
+                      }),
+                    )
+                    form.reset()
                   }}
                 >
-                  {t(name)}
-                </button>
-              ))}
-            </div>
-            <div className="row">
-              <button className="primary" onClick={() => setPicking('')}>
-                + {t('Add song')}
-              </button>
-              <span className="muted small">{t('From your library, a typed title or a link')}</span>
-            </div>
+                  <input className="grow" name="title" placeholder={t('Or type your own')} aria-label={t('Or type your own')} required />
+                  {adding === 'item' && <input name="notes" placeholder={t('Notes')} style={{ width: '8rem' }} />}
+                  {adding === 'item' && <input name="minutes" type="number" min={0} defaultValue={5} style={{ width: '4.5rem' }} aria-label={t('Minutes')} />}
+                  <button>{t('Add')}</button>
+                </form>
+              </div>
+            )}
             {admin && edit && picking !== null && <SongPicker planId={id} sectionId={picking} onClose={() => setPicking(null)} />}
-            <form
-              className="row"
-              onSubmit={(e) => {
-                const f = formData(e)
-                const form = e.currentTarget
-                mut((p) =>
-                  p.items.push({
-                    id: uid(),
-                    type: f.kind === 'header' ? 'header' : 'item',
-                    title: f.title,
-                    minutes: f.kind === 'header' ? 0 : Number(f.minutes) || 0,
-                    notes: f.notes,
-                  }),
-                )
-                form.reset()
-              }}
-            >
-              <select name="kind" aria-label={t('Kind')} value={kind} onChange={(e) => setKind(e.target.value as 'item' | 'header')}>
-                <option value="item">{t('Item')}</option>
-                <option value="header">{t('Section header')}</option>
-              </select>
-              <input
-                className="grow"
-                name="title"
-                list={kind === 'header' ? 'section-names' : 'item-names'}
-                placeholder={kind === 'header' ? t('Pick a section or type your own') : t('e.g. Sermon, Prayer, Offering')}
-                required
-              />
-              <datalist id="section-names">
-                {SECTIONS.map((n) => (
-                  <option key={n} value={t(n)} />
-                ))}
-              </datalist>
-              <datalist id="item-names">
-                {ITEMS.map((n) => (
-                  <option key={n} value={t(n)} />
-                ))}
-              </datalist>
-              <input name="notes" placeholder={t('Notes')} style={{ width: '8rem' }} />
-              <input name="minutes" type="number" min={0} defaultValue={5} style={{ width: '4.5rem' }} aria-label={t('Minutes')} />
-              <button>{t('Add')}</button>
-            </form>
           </div>
         </div>
 
@@ -368,7 +390,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
           ) : (
             <form
               id="schedule-form"
-              className="stack no-print admin-only"
+              className="stack no-print admin-only schedule-form"
               style={{ gap: '.5rem', marginTop: '1rem' }}
               onSubmit={(e) => {
                 const f = formData(e)
@@ -391,6 +413,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                 )
               }}
             >
+              <div className="label">{t('Schedule someone')}</div>
               <select name="personId" required aria-label={t('Person')} defaultValue="">
                 <option value="" disabled>
                   {t('Choose a person…')}
