@@ -2,18 +2,28 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth, useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
 import { locale, t } from '../i18n'
-import { latestFromOthers, linkify, threads } from '../logic/chat'
+import { dayOf, latestFromOthers, linkify, shortLink, threads } from '../logic/chat'
+import { embedFor } from '../logic/embed'
+import { play } from '../Player'
 import { syncNow, uid, useDB } from '../store'
 import type { Message } from '../types'
-import { Avatar, Header, toast } from '../ui'
+import { Avatar, Header, toast, today } from '../ui'
 
 export const SEEN_KEY = 'cp-chat-seen'
 
-const when = (at: string) => {
-  const d = new Date(at)
-  const sameDay = d.toDateString() === new Date().toDateString()
-  return d.toLocaleString(locale(), sameDay ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const when = (at: string) => new Date(at).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' })
+
+/** "Today", "Yesterday" or the full date, for the line between days. */
+function dayLabel(day: string) {
+  const d = new Date(day + 'T00:00')
+  const diff = Math.round((new Date(today() + 'T00:00').getTime() - d.getTime()) / 86400000)
+  if (diff === 0) return t('Today')
+  if (diff === 1) return t('Yesterday')
+  return d.toLocaleDateString(locale(), { weekday: 'long', month: 'long', day: 'numeric' })
 }
+
+/** Long messages are folded so one announcement does not fill the screen. */
+const isLong = (text: string) => text.length > 420 || text.split('\n').length > 9
 
 /** One conversation for the whole choir: everyone signed in can read, post and reply. */
 export default function Chat() {
@@ -25,6 +35,7 @@ export default function Chat() {
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [busy, setBusy] = useState(false)
   const [shown, setShown] = useState(60)
+  const [open, setOpen] = useState<string[]>([])
   const box = useRef<HTMLTextAreaElement>(null)
   const end = useRef<HTMLDivElement>(null)
 
@@ -65,24 +76,45 @@ export default function Chat() {
     else void syncNow()
   }
 
-  const bubble = (m: Message, root: Message) => (
+  const bubble = (m: Message, root: Message) => {
+    const parts = linkify(m.text)
+    const playable = parts.map((p) => embedFor(p.url)).filter((e) => e !== null)
+    const folded = isLong(m.text) && !open.includes(m.id)
+    return (
     <div className={m.uid === me ? 'msg mine' : 'msg'} key={m.id}>
-      <Avatar name={m.by} />
+      {m.uid !== me && <Avatar name={m.by} />}
       <div className="msg-body">
         <div className="msg-head">
-          <strong>{m.by}</strong>
+          <strong>{m.uid === me ? t('You') : m.by}</strong>
           <time dateTime={m.at}>{when(m.at)}</time>
         </div>
-        <p>{linkify(m.text).map((p, i) => p.url
-          ? <a key={i} href={p.url} target="_blank" rel="noopener noreferrer nofollow">{p.text}</a>
-          : <span key={i}>{p.text}</span>)}</p>
+        <div className="bubble">
+          <p className={folded ? 'folded' : undefined}>{parts.map((p, i) => p.url
+            ? <a key={i} href={p.url} title={p.url} target="_blank" rel="noopener noreferrer nofollow">{shortLink(p.url)}</a>
+            : <span key={i}>{p.text}</span>)}</p>
+          {isLong(m.text) && (
+            <button type="button" className="more" onClick={() => setOpen(folded ? [...open, m.id] : open.filter((x) => x !== m.id))}>
+              {folded ? t('Show more') : t('Show less')}
+            </button>
+          )}
+          {playable.length > 0 && (
+            <div className="msg-play">
+              {playable.map((e, i) => (
+                <button key={i} type="button" className={`listen ${e.kind}`} onClick={() => play(e)}>
+                  ▶ {t('Play')}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="msg-actions">
           <button className="ghost sm" onClick={() => { setReplyTo(root); box.current?.focus() }}>{t('Reply')}</button>
           {(m.uid === me || admin) && <button className="ghost sm danger" onClick={() => void removeMessage(m)}>{t('Delete')}</button>}
         </div>
       </div>
     </div>
-  )
+    )
+  }
 
   return (
     <>
@@ -93,8 +125,9 @@ export default function Chat() {
         )}
         {!all.length && <p className="muted chat-empty">{t('No messages yet. Start the conversation.')}</p>}
         <div className="chat-list" aria-live="polite">
-          {list.map(({ root, replies }) => (
+          {list.map(({ root, replies }, i) => (
             <section className="thread" key={root.id}>
+              {(i === 0 || dayOf(list[i - 1].root.at) !== dayOf(root.at)) && <div className="day-line"><span>{dayLabel(dayOf(root.at))}</span></div>}
               {bubble(root, root)}
               {replies.length > 0 && <div className="replies">{replies.map((r) => bubble(r, root))}</div>}
             </section>
@@ -109,7 +142,7 @@ export default function Chat() {
             </div>
           )}
           <div className="composer-row">
-            <textarea ref={box} rows={2} maxLength={2000} value={text} placeholder={t('Write a message…')} aria-label={t('Write a message…')}
+            <textarea ref={box} rows={1} maxLength={2000} value={text} placeholder={t('Write a message…')} aria-label={t('Write a message…')}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) { e.preventDefault(); void send() }

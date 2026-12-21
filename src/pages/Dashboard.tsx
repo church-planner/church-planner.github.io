@@ -6,6 +6,7 @@ import { useDB } from '../store'
 import type { Plan } from '../types'
 import { t } from '../i18n'
 import { attentionLines } from '../logic/attention'
+import { planSummary } from '../logic/services'
 import { Announcements } from './Announcements'
 import { NotificationPrompt } from './Notifications'
 import { Availability, Birthdays, Respond, useMe } from './Mine'
@@ -32,7 +33,8 @@ export default function Dashboard() {
   const status = next?.a.status ?? 'unassigned'
   const arrival = (status === 'confirmed' || status === 'pending') && plan?.callTime
   const mainTime = arrival || plan?.time
-  const later = mine.filter((m) => m !== next).slice(0, 4)
+  const others = mine.filter((m) => m !== next)
+  const later = others.slice(0, 3)
 
   const rehearsal = db.events
     .filter((e) => e.date >= now && /rehears|répét|repet/i.test(e.title))
@@ -75,6 +77,14 @@ export default function Dashboard() {
           {greeting}
           {me?.firstName ? `, ${me.firstName}` : ''}
         </h1>
+        {admin && (
+          <div className="hero-actions">
+            <a className="btn" href="#/services">{t('Plan a service')}</a>
+            <a className="btn" href="#/checkins">{t('Take attendance')}</a>
+            <a className="btn" href="#/songs">{t('Add a song')}</a>
+            <a className="btn" href="#/finance">{t('Record cotisations')}</a>
+          </div>
+        )}
       </div>
 
       <NotificationPrompt />
@@ -228,6 +238,11 @@ export default function Dashboard() {
                   </li>
                 ))}
               </ul>
+              {others.length > later.length && (
+                <a className="more-link" href="#/services">
+                  {t('All my services ({n})', { n: mine.length })} →
+                </a>
+              )}
             </div>
           )}
         </div>
@@ -235,25 +250,10 @@ export default function Dashboard() {
         <div className="stack">
           {admin && <Attention plans={upcoming} />}
 
+          <ChatTeaser />
+
           {admin ? (
             <>
-              <div className="card">
-                <div className="label">{t('Quick actions')}</div>
-                <div className="quick">
-                  <a className="btn" href="#/services">
-                    {t('Plan a service')}
-                  </a>
-                  <a className="btn" href="#/checkins">
-                    {t('Take attendance')}
-                  </a>
-                  <a className="btn" href="#/songs">
-                    {t('Add a song')}
-                  </a>
-                  <a className="btn" href="#/finance">
-                    {t('Record cotisations')}
-                  </a>
-                </div>
-              </div>
               <a className="card glance-one" href="#/finance">
                 <span className="label" style={{ margin: 0 }}>
                   {t('Cotisations this month')}
@@ -307,25 +307,31 @@ function Attention({ plans }: { plans: Plan[] }) {
     needs: list.map((l) => l.text),
   }))
   const nextPlan = plans[0]
-  const confirmed = nextPlan?.assignments.filter((a) => a.status === 'confirmed').length ?? 0
-  const pending = nextPlan?.assignments.filter((a) => a.status === 'pending').length ?? 0
+  const s = nextPlan ? planSummary(nextPlan) : null
 
   return (
     <div className="card coordinator">
-      <div className="glance" style={{ padding: '0 0 .9rem' }}>
-        <a href="#/people">
-          <strong>{db.people.filter((p) => p.status === 'member').length}</strong>
-          <span>{t('Members')}</span>
+      {nextPlan && s && (
+        <a className="staff-line" href={`#/services/${nextPlan.id}`}>
+          <span className="label">{t('Team for {service}', { service: `${nextPlan.title} · ${shortDate(nextPlan.date)}` })}</span>
+          {s.total > 0 ? (
+            <>
+              <span className="staff-meter tall" aria-hidden="true">
+                {s.confirmed > 0 && <i className="ok" style={{ flexGrow: s.confirmed }} />}
+                {s.pending > 0 && <i className="wait" style={{ flexGrow: s.pending }} />}
+                {s.declined > 0 && <i className="bad" style={{ flexGrow: s.declined }} />}
+              </span>
+              <span className="facts-line">
+                <span className="fact ok">{t('{n} confirmed', { n: s.confirmed })}</span>
+                {s.pending > 0 && <span className="fact wait">{t('{n} waiting', { n: s.pending })}</span>}
+                {s.declined > 0 && <span className="fact bad">{t('{n} declined', { n: s.declined })}</span>}
+              </span>
+            </>
+          ) : (
+            <span className="fact wait">{t('No one scheduled')}</span>
+          )}
         </a>
-        <a href={nextPlan ? `#/services/${nextPlan.id}` : '#/services'}>
-          <strong>{confirmed}</strong>
-          <span>{t('Confirmed')}</span>
-        </a>
-        <a href={nextPlan ? `#/services/${nextPlan.id}` : '#/services'}>
-          <strong>{pending}</strong>
-          <span>{t('Pending')}</span>
-        </a>
-      </div>
+      )}
       <div className="label">{t('Needs your attention')}</div>
       {lines.length === 0 ? (
         <p className="muted">{t('All clear for the next two weeks.')}</p>
@@ -363,6 +369,20 @@ function MonthTotal({ month, currency }: { month: string; currency: string }) {
         {t('Cotisations this month')}
       </span>
       <strong>{money(months.get(month) ?? 0, currency)}</strong>
+    </a>
+  )
+}
+
+/** The newest chat message, so Home shows there is something to read. */
+function ChatTeaser() {
+  const db = useDB()
+  const last = [...(db.messages ?? [])].sort((a, b) => a.at.localeCompare(b.at)).pop()
+  if (!last) return null
+  return (
+    <a className="card chat-teaser" href="#/chat">
+      <span className="label">{t('Latest in chat')}</span>
+      <strong>{last.by}</strong>
+      <span className="muted small">{last.text.replace(/https?:\/\/\S+/g, '').replace(/\s*\n\s*/g, ' · ').slice(0, 140)}</span>
     </a>
   )
 }

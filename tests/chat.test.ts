@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { latestFromOthers, linkify, threads } from '../src/logic/chat'
+import { latestFromOthers, linkify, shortLink, threads } from '../src/logic/chat'
 
 const m = (id: string, at: string, replyTo?: string, uid = 'u1') => ({ id, at, text: id, by: 'A', uid, ...(replyTo ? { replyTo } : {}) })
 
@@ -17,5 +17,14 @@ describe('chat', () => {
   })
   it('finds the newest message from someone else', () => {
     expect(latestFromOthers([m('a', '2026-12-21T09:00:00Z', undefined, 'me'), m('b', '2026-12-21T08:00:00Z', undefined, 'you')], 'me')).toBe('2026-12-21T08:00:00Z')
+  })
+})
+
+describe('chat links', () => {
+  it('shows a short form of a long link', () => {
+    expect(shortLink('https://www.youtube.com/playlist?list=PL3WdzhSQb65JQ1FL1aJXp0AXHKA1sPiO8&si=abc')).toBe('youtube.com/playlist')
+    expect(shortLink('https://example.org/')).toBe('example.org')
+    expect(shortLink('https://example.org/a/very/long/path/that/keeps/going/and/going').length).toBe(34)
+    expect(shortLink('not a link')).toBe('not a link')
   })
 })

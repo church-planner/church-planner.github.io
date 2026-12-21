@@ -1,11 +1,11 @@
 import { SOCIALS, socialUrl, type Social } from './logic/socials'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
-import { t } from './i18n'
+import { t, locale } from './i18n'
 import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
 import { ChoirMark, Icon, type IconName } from './icons'
 import { useSheetDraft, unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
-import { Toasts, toast } from './ui'
+import { LangSwitch, Toasts, fmtTime, toast, today } from './ui'
 import { ProfileMenu } from './ProfileMenu'
 import { Player } from './Player'
 import { refreshPush } from './push'
@@ -140,6 +140,7 @@ export default function App() {
   else page = <Dashboard />
 
   const seen = localStorage.getItem('cp-chat-seen') ?? ''
+  const footNext = db.plans.filter((p) => p.date >= today()).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time))[0]
   const unreadCount = section === 'chat' ? 0 : (db.messages ?? []).filter((m) => m.uid !== auth.userId && m.at > seen).length
   const unread = unreadCount > 0
   const socialLinks = (Object.keys(SOCIALS) as Social[]).map(kind => [kind, socialUrl(kind, db.socials?.[kind])] as const).filter(([, url]) => url)
@@ -200,32 +201,42 @@ export default function App() {
           <Suspense fallback={<p className="muted">{t('Loading…')}</p>}>{page}</Suspense>
         </div>
         <footer className="site-foot no-print">
-          <a className="foot-brand" href="#/">
-            <ChoirMark />
-            <span>{db.churchName}</span>
-          </a>
-          {[0, 4, 8].map(start => (
-            <nav key={start} aria-label={t('Main navigation')}>
-              {NAV.slice(start, start + 4).map(([path, label]) => (
-                <a key={path} href={`#/${path}`} aria-current={section === path ? 'page' : undefined}>
-                  {t(label)}
-                </a>
-              ))}
-            </nav>
-          ))}
-          {socialLinks.length > 0 && (
-            <div className="foot-social">
-              <strong>{t('Connect with us')}</strong>
-              <div>
+          <div className="foot-top">
+            <a className="foot-brand" href="#/">
+              <ChoirMark />
+              <span>{db.churchName}</span>
+            </a>
+            {footNext && (
+              <a className="foot-next" href={`#/services/${footNext.id}`}>
+                <small>{t('Next service')}</small>
+                <strong>{footNext.title}</strong>
+                <span>
+                  {new Date(footNext.date + 'T00:00').toLocaleDateString(locale(), { weekday: 'long', month: 'long', day: 'numeric' })}
+                  {footNext.time ? ` · ${fmtTime(footNext.time)}` : ''}
+                </span>
+              </a>
+            )}
+            {socialLinks.length > 0 && (
+              <div className="foot-social">
                 {socialLinks.map(([kind, url]) => (
                   <a key={kind} href={url} target="_blank" rel="noopener noreferrer" aria-label={SOCIALS[kind][0]} title={SOCIALS[kind][0]}>
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={SOCIAL_ICON[kind]} /></svg>
                   </a>
                 ))}
               </div>
-            </div>
-          )}
-          <small>© {new Date().getFullYear()} {db.churchName}</small>
+            )}
+          </div>
+          <nav className="foot-nav" aria-label={t('Main navigation')}>
+            {NAV.map(([path, label]) => (
+              <a key={path} href={`#/${path}`} aria-current={section === path ? 'page' : undefined}>
+                {t(label)}
+              </a>
+            ))}
+          </nav>
+          <div className="foot-base">
+            <small>© {new Date().getFullYear()} {db.churchName}</small>
+            <LangSwitch />
+          </div>
         </footer>
       </main>
       <Toasts />

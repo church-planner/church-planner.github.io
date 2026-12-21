@@ -35,3 +35,21 @@ export function linkify(text: string): Part[] {
 /** Newest message time from someone else, to show an unread dot. */
 export const latestFromOthers = (messages: Message[], uid: string) =>
   messages.reduce((max, m) => (m.uid !== uid && m.at > max ? m.at : max), '')
+
+/** A link as shown in a message: the site and the start of the path, never the long tracking tail. */
+export function shortLink(url: string): string {
+  try {
+    const u = new URL(url)
+    const path = u.pathname === '/' ? '' : u.pathname
+    const text = u.hostname.replace(/^www\./, '') + path
+    return text.length > 34 ? text.slice(0, 33) + '…' : text
+  } catch {
+    return url
+  }
+}
+
+/** Local calendar day of a message, as YYYY-MM-DD. */
+export const dayOf = (at: string) => {
+  const d = new Date(at)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
