@@ -8,7 +8,11 @@ import type { DB } from './types'
 const KEY = 'church-planner-db-v1'
 const PENDING_KEY = 'church-planner-pending-v1'
 
-const COLLS = ['people', 'songs', 'teams', 'plans', 'groups', 'events', 'checkins', 'funds', 'donations'] as const
+const OWNER_KEY = 'church-planner-owner-v1'
+
+const COLLS = ['people', 'songs', 'teams', 'plans', 'groups', 'events', 'checkins', 'funds', 'donations', 'announcements'] as const
+/** Individual cotisations are never written to this device's storage: they live in memory only. */
+const PRIVATE = 'donations'
 type Coll = (typeof COLLS)[number]
 type Item = { id: string }
 
@@ -18,6 +22,10 @@ interface Row {
   id: string
   data: unknown
   deleted: boolean
+  /** Version the server holds (incoming rows) . */
+  version?: number
+  /** Version this edit was based on (queued rows). The server refuses the edit if it has moved on. */
+  base?: number
 }
 
 export type SyncStatus = 'local' | 'loading' | 'saving' | 'saved' | 'offline'
@@ -34,6 +42,7 @@ export const emptyDB = (): DB => ({
   groups: [],
   events: [],
   checkins: [],
+  announcements: [],
   funds: [{ id: 'general', name: 'General Fund' }],
   donations: [],
 })
@@ -60,6 +69,8 @@ function loadPending(): [string, Row][] {
 let db: DB = load()
 /** Local changes not yet confirmed by the server, keyed by "collection/id". */
 const pending = new Map<string, Row>(loadPending())
+/** Latest server version seen for each record, keyed like `pending`. */
+const versions = new Map<string, number>()
 let status: SyncStatus = 'local'
 let active = false
 /** Standard (view-only) members never queue or upload changes. */
@@ -86,11 +97,17 @@ function setStatus(s: SyncStatus) {
 /** Replaces local state without queueing anything for upload (used for incoming data). */
 function setLocal(next: DB) {
   db = next
-  localStorage.setItem(KEY, JSON.stringify(db))
+  localStorage.setItem(KEY, JSON.stringify({ ...db, [PRIVATE]: [] }))
   notify()
 }
 
-const savePending = () => localStorage.setItem(PENDING_KEY, JSON.stringify([...pending.values()]))
+const savePending = () => localStorage.setItem(PENDING_KEY, JSON.stringify([...pending.values()].filter((r) => r.collection !== PRIVATE)))
+
+/** Queues one change, remembering which server version it was made against. */
+function queue(row: Row) {
+  const key = `${row.collection}/${row.id}`
+  pending.set(key, { ...row, base: pending.get(key)?.base ?? versions.get(key) })
+}
 
 function queueDiff(prev: DB, next: DB) {
   for (const c of COLLS) {
@@ -99,9 +116,9 @@ function queueDiff(prev: DB, next: DB) {
       const old = before.get(item.id)
       before.delete(item.id)
       if (!old || JSON.stringify(old) !== JSON.stringify(item))
-        pending.set(`${c}/${item.id}`, { collection: c, id: item.id, data: item, deleted: false })
+        queue({ collection: c, id: item.id, data: item, deleted: false })
     }
-    for (const old of before.values()) pending.set(`${c}/${old.id}`, { collection: c, id: old.id, data: old, deleted: true })
+    for (const old of before.values()) queue({ collection: c, id: old.id, data: old, deleted: true })
   }
   if (
     prev.churchName !== next.churchName ||
@@ -109,7 +126,7 @@ function queueDiff(prev: DB, next: DB) {
     prev.timezone !== next.timezone ||
     prev.reminders !== next.reminders
   )
-    pending.set('meta/settings', {
+    queue({
       collection: 'meta',
       id: 'settings',
       data: {
@@ -154,7 +171,9 @@ async function flush() {
   flushing = true
   setStatus('saving')
   const batch = [...pending.entries()]
-  const { error } = await supabase.from('records').upsert(batch.map(([, row]) => row))
+  const { data, error } = await supabase.rpc('save_records', {
+    rows: batch.map(([, r]) => ({ collection: r.collection, id: r.id, data: r.data, deleted: r.deleted, base: r.base ?? null })),
+  })
   flushing = false
   if (!active) return
   if (error) {
@@ -162,8 +181,27 @@ async function flush() {
     scheduleFlush(5000)
     return
   }
-  // Only clear entries that were not edited again while the request was in flight.
-  for (const [key, row] of batch) if (pending.get(key) === row) pending.delete(key)
+  const results = new Map((data as (Row & { status: string })[]).map((r) => [`${r.collection}/${r.id}`, r]))
+  const lost: Row[] = []
+  for (const [key, row] of batch) {
+    const res = results.get(key)
+    if (!res) continue
+    versions.set(key, res.version!)
+    const current = pending.get(key)
+    if (res.status === 'conflict') {
+      // Someone else changed this record first. Their version stays; ours is dropped, never merged blindly.
+      pending.delete(key)
+      lost.push(res)
+    } else if (current === row) pending.delete(key)
+    // Edited again while the request was in flight: the newer edit now builds on what was just saved.
+    else if (current) current.base = res.version
+  }
+  if (lost.length) {
+    const next = structuredClone(db)
+    for (const row of lost) applyRow(next, row)
+    setLocal(next)
+    dispatchEvent(new CustomEvent('cp-conflict', { detail: lost.map((r) => describe(r)) }))
+  }
   savePending()
   if (pending.size) scheduleFlush(0)
   else setStatus('saved')
@@ -175,13 +213,16 @@ async function fetchAll(): Promise<Row[]> {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from('records')
-      .select('collection,id,data,deleted')
+      .select('collection,id,data,deleted,version')
       .order('created_at')
       .order('id')
       .range(from, from + PAGE - 1)
     if (error) throw error
     rows.push(...(data as Row[]))
-    if (data.length < PAGE) return rows
+    if (data.length < PAGE) {
+      for (const r of rows) versions.set(`${r.collection}/${r.id}`, r.version ?? 1)
+      return rows
+    }
   }
 }
 
@@ -205,7 +246,7 @@ async function hydrate() {
   if (next.funds.length === 0) {
     const fund = { id: 'general', name: 'General Fund' }
     next.funds.push(fund)
-    pending.set('funds/general', { collection: 'funds', id: fund.id, data: fund, deleted: false })
+    queue({ collection: 'funds', id: fund.id, data: fund, deleted: false })
   }
   // Unsaved local edits win over what the server had.
   for (const row of pending.values()) applyRow(next, row)
@@ -228,9 +269,24 @@ function onWake() {
   if (active && document.visibilityState === 'visible' && Date.now() - lastRefresh > 30_000) void refresh()
 }
 
+/** A short human name for a record, for messages. */
+function describe(row: Row) {
+  const d = (row.data ?? {}) as Record<string, unknown>
+  const name = d.title ?? d.name ?? ([d.firstName, d.lastName].filter(Boolean).join(' ') || undefined)
+  return typeof name === 'string' && name ? name : row.collection === 'donations' ? 'a cotisation entry' : `a record in ${row.collection}`
+}
+
 /** Call once a signed-in, approved member is known. Safe to call repeatedly. */
-export async function startSync(write: boolean) {
+export async function startSync(write: boolean, owner = '') {
   if (active) return
+  // A different person (or the same person with a different role) on this device: start from nothing.
+  if (localStorage.getItem(OWNER_KEY) !== owner) {
+    pending.clear()
+    savePending()
+    setLocal(emptyDB())
+    localStorage.setItem(OWNER_KEY, owner)
+  }
+  versions.clear()
   active = true
   canWrite = write
   setStatus('loading')
@@ -240,7 +296,10 @@ export async function startSync(write: boolean) {
     .channel('records')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'records' }, (payload) => {
       const row = payload.new as Row
-      if (!row?.id || pending.has(`${row.collection}/${row.id}`)) return
+      if (!row?.id) return
+      if (row.version) versions.set(`${row.collection}/${row.id}`, row.version)
+      // An unsaved local edit stays on screen; saving it will report the clash instead of overwriting.
+      if (pending.has(`${row.collection}/${row.id}`)) return
       const next = structuredClone(db)
       applyRow(next, row)
       setLocal(next)
@@ -263,11 +322,26 @@ export function stopSync(clear: boolean) {
     pending.clear()
     savePending()
     setLocal(emptyDB())
+    localStorage.removeItem(OWNER_KEY)
+  } else if (db[PRIVATE].length) {
+    // Session ended without a sign-out: private entries leave memory at once.
+    setLocal({ ...db, [PRIVATE]: [] })
   }
   setStatus('local')
 }
 
 export const unsavedCount = () => pending.size
+
+/**
+ * Sends queued changes now and reports whether the server confirmed all of them.
+ * Screens use this to say "Saved" only once it is true.
+ */
+export async function flushNow(): Promise<boolean> {
+  clearTimeout(flushTimer)
+  for (let i = 0; flushing && i < 100; i++) await new Promise((r) => setTimeout(r, 100))
+  await flush()
+  return pending.size === 0 && status !== 'offline'
+}
 
 /** Pulls the latest data right now (used after server-side actions such as accepting a request). */
 export const syncNow = () => refresh()

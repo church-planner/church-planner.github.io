@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useIsAdmin } from '../auth'
 import { useCotisationTotals } from '../cotisations'
-import { update, useDB } from '../store'
+import { locale, t } from '../i18n'
+import { applySheet, monthByMember, parseAmount } from '../logic/cotisations'
+import { flushNow, update, useDB } from '../store'
 import { Avatar, Empty, Header, byName, downloadFile, fullName, money, toast, today } from '../ui'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -16,7 +18,7 @@ export default function Finance() {
 
 function MemberTotals() {
   const db = useDB()
-  const { state, months } = useCotisationTotals()
+  const { state, months, updatedAt, stale, refresh } = useCotisationTotals()
   const thisYear = today().slice(0, 4)
   const years = [...new Set([thisYear, ...[...months.keys()].map((m) => m.slice(0, 4))])].sort().reverse()
   const [year, setYear] = useState(thisYear)
@@ -72,6 +74,15 @@ function MemberTotals() {
             </li>
           </ul>
         )}
+        {state !== 'loading' && (
+          <p className={stale ? 'notice' : 'muted small'} style={{ marginTop: '1rem' }}>
+            {stale && `${t('Could not refresh. These totals may be out of date.')} `}
+            {updatedAt && t('Updated {time}', { time: updatedAt.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' }) })}{' '}
+            <button className="ghost sm" onClick={refresh}>
+              {t('Refresh')}
+            </button>
+          </p>
+        )}
       </div>
     </>
   )
@@ -89,12 +100,11 @@ function AdminCotisations() {
   const [month, setMonth] = useState(today().slice(5, 7))
   const [q, setQ] = useState('')
   const [draft, setDraft] = useState<Record<string, string>>({})
+  const [saving, setSaving] = useState(false)
   const fmt = (n: number) => money(n, db.currency)
 
   const prefix = `${year}-${month}`
-  const entries = db.donations.filter((d) => d.date.startsWith(prefix))
-  const saved = new Map<string, number>()
-  for (const d of entries) saved.set(d.personId, (saved.get(d.personId) ?? 0) + d.amount)
+  const saved = monthByMember(db.donations, prefix)
 
   // Active choir members, plus anyone who already has an entry this month.
   const roster = db.people.filter((p) => p.status === 'member' || saved.has(p.id)).sort(byName)
@@ -102,8 +112,7 @@ function AdminCotisations() {
   const other = [...saved.entries()].filter(([id]) => !known.has(id)).reduce((s, [, n]) => s + n, 0)
 
   const shown = (id: string) => draft[id] ?? (saved.has(id) ? String(saved.get(id)) : '')
-  /** null = empty box, NaN = not a valid amount. */
-  const parse = (text: string) => (text.trim() === '' ? null : /^\d+([.,]\d{1,2})?$/.test(text.trim()) ? Number(text.trim().replace(',', '.')) : NaN)
+  const parse = parseAmount
   const changes = roster
     .map((p) => ({ p, before: saved.has(p.id) ? saved.get(p.id)! : null, after: parse(shown(p.id)) }))
     .filter((c) => c.before !== c.after)
@@ -121,21 +130,22 @@ function AdminCotisations() {
     apply()
   }
 
-  const saveAll = () => {
-    if (invalid || !changes.length) return
+  const saveAll = async () => {
+    if (invalid || !changes.length || saving) return
+    const total = newTotal
     update((d) => {
-      for (const { p, after } of changes) {
-        const mine = d.donations.filter((x) => x.personId === p.id && x.date.startsWith(prefix))
-        // One entry per member per month: keep the first, drop any extras.
-        d.donations = d.donations.filter((x) => !mine.slice(after === null ? 0 : 1).includes(x))
-        if (after === null) continue
-        if (mine[0]) mine[0].amount = after as number
-        // A fixed id per member and month means a retried save can never count twice.
-        else d.donations.push({ id: `cot-${prefix}-${p.id}`, personId: p.id, fundId: '', amount: after as number, date: `${prefix}-01`, method: '', note: '' })
-      }
+      d.donations = applySheet(d.donations, prefix, changes.map((c) => ({ personId: c.p.id, amount: c.after })))
     })
     setDraft({})
-    toast(`Saved. ${MONTHS[Number(month) - 1]} total: ${fmt(newTotal)}`)
+    // "Saved" is only said once the server has confirmed it.
+    setSaving(true)
+    const ok = await flushNow()
+    setSaving(false)
+    toast(
+      ok
+        ? t('Saved. {month} total: {total}', { month: t(MONTHS[Number(month) - 1]), total: fmt(total) })
+        : t('Not saved yet. Your amounts are kept on this screen and will be sent again automatically when the connection is back.'),
+    )
   }
 
   const exportCsv = () => {
@@ -145,6 +155,8 @@ function AdminCotisations() {
       return `"${(typeof v === 'string' && /^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`
     }
     const rows = [['Month', 'Member', 'Amount'], ...roster.map((p) => [prefix, fullName(p), saved.has(p.id) ? saved.get(p.id)!.toFixed(2) : ''])]
+    if (other > 0) rows.push([prefix, 'Other entries', other.toFixed(2)])
+    rows.push([prefix, 'Total', (other + roster.reduce((n, p) => n + (saved.get(p.id) ?? 0), 0)).toFixed(2)])
     downloadFile(`cotisations-${prefix}.csv`, rows.map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv')
   }
 
@@ -228,6 +240,11 @@ function AdminCotisations() {
         )}
       </div>
 
+      {saving && changes.length === 0 && (
+        <div className="save-bar">
+          <span>{t('Saving…')}</span>
+        </div>
+      )}
       {changes.length > 0 && (
         <div className="save-bar">
           <span>

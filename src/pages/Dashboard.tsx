@@ -2,7 +2,10 @@ import { useIsAdmin } from '../auth'
 import { useCotisationTotals } from '../cotisations'
 import { useDB } from '../store'
 import type { Plan } from '../types'
-import { Birthdays, Respond, useMe } from './Mine'
+import { t } from '../i18n'
+import { attentionLines } from '../logic/attention'
+import { Announcements } from './Announcements'
+import { Availability, Birthdays, Respond, useMe } from './Mine'
 import { SongLink, fmtDate, fmtTime, money, today } from '../ui'
 
 const shortDate = (d: string) => fmtDate(d, { weekday: 'short', month: 'short', day: 'numeric' })
@@ -42,6 +45,8 @@ export default function Dashboard() {
           {me?.firstName ? `, ${me.firstName}` : ''}
         </h1>
       </div>
+
+      <Announcements />
 
       <div className="two-col">
         <div className="stack">
@@ -183,6 +188,8 @@ export default function Dashboard() {
             <MonthTotal month={now.slice(0, 7)} currency={db.currency} />
           )}
 
+          <Availability />
+
           <Birthdays />
         </div>
       </div>
@@ -193,22 +200,22 @@ export default function Dashboard() {
 /** What an administrator should deal with first, nearest service first. */
 function Attention({ plans }: { plans: Plan[] }) {
   const db = useDB()
-  const soon = new Date()
-  soon.setDate(soon.getDate() + 14)
-  const limit = soon.toISOString().slice(0, 10)
-
-  const lines: { key: string; tone: 'red' | 'amber'; text: string; href: string }[] = []
-  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`
-  for (const p of plans) {
-    if (p.date > limit) break
-    const when = fmtDate(p.date, { weekday: 'short', month: 'short', day: 'numeric' })
-    const count = (s: string) => p.assignments.filter((a) => a.status === s).length
-    const href = `#/services/${p.id}`
-    if (count('declined')) lines.push({ key: p.id + 'd', tone: 'red', text: `${n(count('declined'), 'person', 'people')} declined · ${p.title}, ${when}`, href })
-    if (count('pending')) lines.push({ key: p.id + 'p', tone: 'amber', text: `${n(count('pending'), 'person has', 'people have')} not answered · ${p.title}, ${when}`, href })
-    if (!p.assignments.length) lines.push({ key: p.id + 'e', tone: 'amber', text: `No one scheduled · ${p.title}, ${when}`, href: href + '/edit' })
-    else if (!p.items.some((i) => i.type === 'song')) lines.push({ key: p.id + 's', tone: 'amber', text: `No songs chosen · ${p.title}, ${when}`, href: href + '/edit' })
-  }
+  const when = (d: string) => fmtDate(d, { weekday: 'short', month: 'short', day: 'numeric' })
+  const lines = attentionLines(plans, db.people, today()).map((l) => ({
+    key: l.key,
+    tone: l.tone,
+    href: `#/services/${l.plan.id}${l.edit ? '/edit' : ''}`,
+    text:
+      (l.kind === 'declined'
+        ? l.count === 1 ? t('1 person declined') : t('{n} people declined', { n: l.count })
+        : l.kind === 'pending'
+          ? l.count === 1 ? t('1 person has not answered') : t('{n} people have not answered', { n: l.count })
+          : l.kind === 'unavailable'
+            ? t('Scheduled but unavailable: {names}', { names: l.names })
+            : l.kind === 'empty'
+              ? t('No one scheduled')
+              : t('No songs chosen')) + ` · ${l.plan.title}, ${when(l.plan.date)}`,
+  }))
   const nextPlan = plans[0]
   const confirmed = nextPlan?.assignments.filter((a) => a.status === 'confirmed').length ?? 0
   const pending = nextPlan?.assignments.filter((a) => a.status === 'pending').length ?? 0

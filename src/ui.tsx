@@ -1,3 +1,5 @@
+import { lang, locale, setLang } from './i18n'
+import { songTarget } from './logic/song'
 import { useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { useIsAdmin } from './auth'
 import { Icon } from './icons'
@@ -13,11 +15,11 @@ export const today = () => ymd(new Date())
 export const fmtDate = (
   s: string,
   opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' },
-) => (s ? new Date(s + 'T00:00').toLocaleDateString(undefined, opts) : '')
+) => (s ? new Date(s + 'T00:00').toLocaleDateString(locale(), opts) : '')
 
 export const money = (n: number, currency: string) => {
   try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(n)
+    return new Intl.NumberFormat(locale(), { style: 'currency', currency }).format(n)
   } catch {
     return n.toFixed(2)
   }
@@ -178,6 +180,7 @@ export function downloadIcs(ev: { uid: string; title: string; date: string; time
 export function fmtTime(t?: string) {
   if (!t) return ''
   const [h, m] = t.split(':').map(Number)
+  if (lang === 'fr') return `${h} h ${String(m).padStart(2, '0')}`
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
 
@@ -192,28 +195,10 @@ export function planTimes(p: { time: string; endTime?: string; callTime?: string
  * value can never run script), and on iPhone the matching app is opened directly when there is one.
  */
 export function SongLink({ url }: { url?: string }) {
-  let u: URL
-  try {
-    u = new URL((url ?? '').trim())
-  } catch {
-    return null
-  }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null
-  const host = u.hostname.replace(/^(www|m|music)\./, '')
-
-  let label = 'Listen'
-  let app = '' // the app's own address for this link, where one exists
-  if (host === 'open.spotify.com' || host === 'spotify.link') {
-    label = 'Spotify'
-    const m = u.pathname.match(/\/(track|album|playlist|artist|episode|show)\/([A-Za-z0-9]+)/)
-    if (m) app = `spotify:${m[1]}:${m[2]}`
-  } else if (host === 'youtube.com' || host === 'youtu.be') {
-    label = 'YouTube'
-    app = `youtube://${u.host}${u.pathname}${u.search}`
-  } else if (host === 'apple.com' || host === 'itunes.apple.com') {
-    label = 'Apple Music'
-    if (u.hostname === 'music.apple.com') app = `music://${u.host}${u.pathname}${u.search}`
-  }
+  const target = songTarget(url)
+  if (!target) return null
+  const { label, app } = target
+  const u = { href: target.href }
 
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   return (
@@ -243,3 +228,16 @@ export function SongLink({ url }: { url?: string }) {
 export const VOICES = ['Soprano', 'Alto', 'Tenor', 'Bass']
 /** "Tenor · Guitar", or whichever of the two a person has. */
 export const partOf = (p?: { voice?: string; instrument?: string }) => [p?.voice, p?.instrument].filter(Boolean).join(' · ')
+
+/** English / Français. The choice is remembered on this device. */
+export function LangSwitch() {
+  return (
+    <span className="seg small lang-switch" role="group" aria-label="Language / Langue">
+      {(['en', 'fr'] as const).map((l) => (
+        <button key={l} type="button" className={lang === l ? 'on' : ''} aria-pressed={lang === l} onClick={() => lang !== l && setLang(l)}>
+          {l === 'en' ? 'English' : 'Français'}
+        </button>
+      ))}
+    </span>
+  )
+}

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
+import { t } from './i18n'
 import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
 import { Icon, type IconName } from './icons'
 import { unsavedCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
-import { Toasts } from './ui'
+import { Toasts, toast } from './ui'
 import Dashboard from './pages/Dashboard'
 import People from './pages/People'
 import Services from './pages/Services'
@@ -62,6 +63,14 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   // Picking a page closes the phone menu.
   useEffect(() => setMenuOpen(false), [section, id, sub])
+  useEffect(() => {
+    const onConflict = (e: Event) => {
+      const names = (e as CustomEvent<string[]>).detail
+      toast(t('Someone else changed {what} at the same time, so your change was not saved. Their version is shown now; please make your change again.', { what: names.slice(0, 3).join(', ') }))
+    }
+    addEventListener('cp-conflict', onConflict)
+    return () => removeEventListener('cp-conflict', onConflict)
+  }, [])
 
   // Reminders are timed in the church's time zone; the first admin's own zone is the starting value.
   const needsZone = auth.status === 'member' && auth.role === 'admin' && sync === 'saved' && !db.timezone

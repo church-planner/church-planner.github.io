@@ -75,7 +75,7 @@ async function resolve(session: Session | null) {
 
   if (role === 'admin' || role === 'staff') {
     set({ status: 'member', role, email, userId })
-    void startSync(role === 'admin')
+    void startSync(role === 'admin', `${userId}:${role}`)
   } else {
     stopSync(false)
     set({ status: 'pending', email })

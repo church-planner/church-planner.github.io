@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../auth'
 import { supabase } from '../cloud'
+import { t } from '../i18n'
 import { syncNow, useDB } from '../store'
 import type { Assignment, Person, Plan } from '../types'
 import { Avatar, downloadIcs, fmtDate, fmtTime, fullName, toast, today } from '../ui'
@@ -132,6 +133,58 @@ export function Birthdays() {
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+/** Days the signed-in person cannot serve. They manage these themselves; leaders see them when scheduling. */
+export function Availability() {
+  const me = useMe()
+  const [busy, setBusy] = useState(false)
+  const [date, setDate] = useState('')
+  if (!me) return null
+  const days = (me.unavailable ?? []).filter((d) => d >= today()).sort()
+
+  const store = async (next: string[]) => {
+    setBusy(true)
+    const { error } = await supabase.rpc('set_my_unavailable', { dates: next })
+    if (error) toast(error.message)
+    else await syncNow()
+    setBusy(false)
+  }
+
+  return (
+    <div className="card">
+      <div className="label">{t("Days I can't serve")}</div>
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (date && !days.includes(date)) void store([...days, date])
+          setDate('')
+        }}
+      >
+        <input className="grow" type="date" min={today()} value={date} onChange={(e) => setDate(e.target.value)} aria-label={t('Date')} required />
+        <button className="sm" disabled={busy}>
+          {t('Add')}
+        </button>
+      </form>
+      {days.length === 0 ? (
+        <p className="muted small" style={{ marginTop: '.6rem' }}>
+          {t('None. Add a date so your leader knows before scheduling you.')}
+        </p>
+      ) : (
+        <ul className="items" style={{ marginTop: '.4rem' }}>
+          {days.map((d) => (
+            <li key={d}>
+              <div className="grow">{fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+              <button className="ghost sm" disabled={busy} aria-label={t('Remove')} onClick={() => void store(days.filter((x) => x !== d))}>
+                ✕
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

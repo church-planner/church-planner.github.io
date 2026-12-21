@@ -10,6 +10,8 @@ export interface Person {
   status: PersonStatus
   household: string
   notes: string
+  /** Days this person cannot serve, YYYY-MM-DD. They set these themselves. */
+  unavailable?: string[]
   /** Choir section: Soprano, Alto, Tenor or Bass. Empty for non-singers. */
   voice?: string
   /** Instrument played, if any. */
@@ -126,6 +128,15 @@ export interface Donation {
   note: string
 }
 
+export interface Announcement {
+  id: string
+  title: string
+  body: string
+  /** Day it was posted, YYYY-MM-DD. */
+  date: string
+  pinned: boolean
+}
+
 export interface DB {
   churchName: string
   currency: string
@@ -139,6 +150,7 @@ export interface DB {
   groups: Group[]
   events: ChurchEvent[]
   checkins: CheckIn[]
+  announcements: Announcement[]
   funds: Fund[]
   donations: Donation[]
 }

@@ -458,3 +458,8 @@ a.next-title:hover { color: var(--accent); }
 .attention i { flex: none; width: 9px; height: 9px; border-radius: 50%; transform: translateY(-1px); }
 .attention i.red { background: #d92d20; }
 .attention i.amber { background: #f79009; }
+
+/* ---------- Announcements ---------- */
+.announcements { border-left: 4px solid var(--sun, #f79009); }
+.announcement-body { white-space: pre-wrap; margin: .2rem 0 .3rem; color: var(--ink); }
+.lang-switch { display: inline-flex; gap: 2px; }

@@ -9,7 +9,7 @@ import Install from './Install'
 import Reminders from './Reminders'
 import Team from './Team'
 
-const ARRAYS = ['people', 'songs', 'teams', 'plans', 'groups', 'events', 'checkins', 'funds', 'donations'] as const
+const ARRAYS = ['people', 'songs', 'teams', 'plans', 'groups', 'events', 'checkins', 'funds', 'donations', 'announcements'] as const
 
 export default function Settings() {
   const db = useDB()

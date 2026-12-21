@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../i18n'
 import { useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
 import { Respond, useMe } from './Mine'
@@ -277,6 +278,8 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
               style={{ gap: '.5rem', marginTop: '1rem' }}
               onSubmit={(e) => {
                 const f = formData(e)
+                const chosen = db.people.find((x) => x.id === f.personId)
+                if (chosen?.unavailable?.includes(plan.date) && !confirm(t('{name} said they cannot serve on this day. Schedule them anyway?', { name: fullName(chosen) }))) return
                 mut((p) =>
                   p.assignments.push({ id: uid(), personId: f.personId, teamId: f.teamId, position: f.position, status: 'pending' }),
                 )
@@ -295,6 +298,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                   <option key={p.id} value={p.id}>
                     {fullName(p)}
                     {partOf(p) && ` · ${partOf(p)}`}
+                    {p.unavailable?.includes(plan.date) && ` — ${t('unavailable')}`}
                   </option>
                 ))}
               </select>
