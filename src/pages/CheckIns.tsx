@@ -80,19 +80,19 @@ export default function Attendance() {
                 </option>
               ))}
             </select>
-            <button className="primary admin-only" disabled={!roster.length} onClick={() => mark(roster.filter((p) => !marks.has(p.id)).map((p) => p.id), 'present')}>
+            {roster.length > 0 && <button className="primary admin-only" onClick={() => mark(roster.filter((p) => !marks.has(p.id)).map((p) => p.id), 'present')}>
               {t('Mark the rest present')}
-            </button>
+            </button>}
           </div>
 
-          <div className="facts" style={{ marginTop: 0 }}>
+          {roster.length > 0 && <div className="facts" style={{ marginTop: 0 }}>
             {STATUSES.map(([s, label]) => (
               <span key={s} className={`att-${s}`}>
                 {count(s)} {t(label).toLowerCase()}
               </span>
             ))}
             <span>{roster.length - marks.size > 0 ? t('{n} not marked', { n: roster.filter((p) => !marks.has(p.id)).length }) : t('All marked')}</span>
-          </div>
+          </div>}
 
           <div className="card">
             {roster.length === 0 ? (
