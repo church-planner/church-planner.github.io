@@ -6,6 +6,8 @@ import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreen
 import { ChoirMark, Icon, type IconName } from './icons'
 import { useSheetDraft, unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
 import { Toasts, toast } from './ui'
+import { ProfileMenu } from './ProfileMenu'
+import { useMe } from './pages/Mine'
 import Dashboard from './pages/Dashboard'
 
 // Home loads with the app; every other page is fetched the first time it is opened.
@@ -31,7 +33,6 @@ const NAV = [
   ['calendar', 'Calendar'],
   ['checkins', 'Attendance'],
   ['finance', 'Cotisations'],
-  ['settings', 'Settings'],
 ] as const
 
 // Simple one-path glyphs for each platform.
@@ -81,6 +82,7 @@ export default function App() {
   const db = useDB()
   const sync = useSyncStatus()
   const draft = useSheetDraft()
+  const me = useMe()
   const [section = '', id, sub] = useRoute()
   const [menuOpen, setMenuOpen] = useState(false)
   const tabs = auth.status === 'member' && auth.role === 'admin' ? ['', 'services', 'chat', 'songs'] : ['', 'chat', 'services', 'songs']
@@ -154,19 +156,13 @@ export default function App() {
           {NAV.map(([path, label]) => (
             <a key={path} href={`#/${path}`} className={section === path ? 'active' : ''}>
               <Icon name={(path === 'finance' ? 'giving' : path || 'home') as IconName} />
-              {path === 'settings' && !admin ? t('Account') : t(label)}
+              {t(label)}
               {path === 'chat' && unread && <i className="unread" aria-label={t('New messages')} />}
             </a>
           ))}
         </div>
         <div className="sidebar-foot">
           <div className={`sync ${sync}`}>{admin && draft ? t('Unsaved cotisations') : sync === 'offline' && unsavedPrivateCount() > 0 ? t('Offline — cotisations not sent yet. Keep this page open.') : t(SYNC_LABEL[sync])}</div>
-          <div className="who-email">
-            {auth.email} · {admin ? t('Admin') : t('View only')}
-          </div>
-          <button className="ghost sm" onClick={confirmSignOut}>
-            {t('Sign out')}
-          </button>
         </div>
       </nav>
       <nav className="phone-tabs" aria-label={t('Main navigation')}>
@@ -181,11 +177,15 @@ export default function App() {
           <span aria-hidden="true">{menuOpen ? '×' : '•••'}</span>{menuOpen ? t('Close') : t('More')}
         </button>
       </nav>
-      <a className={unread ? 'bell has-unread no-print' : 'bell no-print'} href="#/chat" onClick={() => setMenuOpen(false)}
+      <div className="top-actions no-print">
+      <a className={unread ? 'bell has-unread' : 'bell'} href="#/chat" onClick={() => setMenuOpen(false)}
         aria-label={unreadCount === 0 ? t('Chat: no new messages') : unreadCount === 1 ? t('Chat: 1 new message') : t('Chat: {n} new messages', { n: unreadCount })}>
         <Icon name="bell" size={22} />
         {unread && <b>{unreadCount > 99 ? '99+' : unreadCount}</b>}
       </a>
+      <ProfileMenu name={me ? `${me.firstName} ${me.lastName}`.trim() : ''} email={auth.email} role={admin ? t('Admin') : t('View only')}
+        admin={admin} church={db.churchName} onSignOut={confirmSignOut} />
+      </div>
       <main inert={menuOpen}>
         {admin && draft && section !== 'finance' && section !== 'giving' && (
           <a className="notice draft-link" href="#/finance">{t('Unsaved cotisations')} · {draft.period} →</a>
@@ -202,7 +202,7 @@ export default function App() {
             <nav key={start} aria-label={t('Main navigation')}>
               {NAV.slice(start, start + 4).map(([path, label]) => (
                 <a key={path} href={`#/${path}`} aria-current={section === path ? 'page' : undefined}>
-                  {path === 'settings' && !admin ? t('Account') : t(label)}
+                  {t(label)}
                 </a>
               ))}
             </nav>

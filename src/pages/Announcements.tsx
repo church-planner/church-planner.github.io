@@ -1,9 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useIsAdmin } from '../auth'
 import { t } from '../i18n'
-import { remove, save, uid, useDB } from '../store'
+import { supabase } from '../cloud'
+import { flushNow, remove, save, uid, useDB } from '../store'
 import type { Announcement } from '../types'
-import { Field, Modal, fmtDate, formData, today } from '../ui'
+import { Field, Modal, fmtDate, formData, toast, today } from '../ui'
+
+/** Saves first, then asks the server to email the saved announcement to every member. */
+async function emailEveryone(id: string) {
+  if ((await flushNow()) !== 'saved') return toast(t('Posted here, but not emailed: the announcement has not reached the server yet.'))
+  const { data, error } = await supabase.functions.invoke('send-announcement', { body: { id } })
+  const status = error ? 'error' : (data as { status?: string }).status
+  if (status === 'sent') toast(t('Announcement emailed to {n} people.', { n: (data as { count: number }).count }))
+  else if (status === 'recent') toast(t('This announcement was emailed a moment ago.'))
+  else if (status === 'not-configured') toast(t('Posted here, but not emailed: email sending is not set up yet.'))
+  else toast(t('Posted here, but the mail server refused the email. Check the email settings.'))
+}
 
 /** Notices from the choir leadership. Everyone reads them on Home; administrators write them. */
 export function Announcements() {
@@ -62,6 +74,7 @@ export function Announcements() {
             onSubmit={(e) => {
               const f = formData(e)
               save('announcements', { ...editing, title: f.title.trim(), body: f.body.trim(), pinned: f.pinned === 'on' })
+              if (f.email === 'on') void emailEveryone(editing.id)
               setEditing(null)
             }}
           >
@@ -78,6 +91,11 @@ export function Announcements() {
             <div className="full">
               <label className="row">
                 <input type="checkbox" name="pinned" defaultChecked={editing.pinned} /> {t('Keep at the top')}
+              </label>
+            </div>
+            <div className="full">
+              <label className="row">
+                <input type="checkbox" name="email" defaultChecked={isNew} /> {isNew ? t('Email this to everyone') : t('Email this to everyone again')}
               </label>
             </div>
             <div className="form-actions">
