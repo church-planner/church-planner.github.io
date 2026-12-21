@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useIsAdmin } from '../auth'
 import { t } from '../i18n'
 import { update, useDB } from '../store'
@@ -36,6 +36,8 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
   const choices = [...past, ...sessions.filter((s) => s.date > today()).slice(0, 2)].reverse()
   if (session && !choices.some((s) => s.id === session.id)) choices.unshift(session)
 
+  const at = choices.findIndex((s) => s.id === session?.id)
+  const step = (by: number) => { const next = choices[at + by]; if (next) { setPicked(next.id); setRemaining(false); setQuery('') } }
   const marks = new Map(db.checkins.filter((c) => c.sessionId === session?.id).map((c) => [c.personId, c.status]))
   const count = (s: AttendanceStatus) => db.people.filter((p) => marks.get(p.id) === s).length
   const order = (v?: string) => (['Soprano', 'Alto', 'Tenor', 'Bass'].indexOf(v ?? '') + 5) % 5
@@ -96,7 +98,8 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
         </div>
       ) : (
         <>
-          <div className="row" style={{ marginBottom: '1rem' }}>
+          <div className="row att-pick" style={{ marginBottom: '1rem' }}>
+            <button className="att-step" aria-label={t('Earlier one')} title={t('Earlier one')} disabled={at >= choices.length - 1} onClick={() => step(1)}>‹</button>
             <select className="grow" value={session.id} onChange={(e) => { setPicked(e.target.value); setRemaining(false); setQuery('') }} aria-label={t('Which one')}>
               {choices.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -105,7 +108,8 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
                 </option>
               ))}
             </select>
-            {roster.length > 0 && !query.trim() && <button className="primary admin-only" onClick={() => mark(expected.filter((p) => !marks.has(p.id)).map((p) => p.id), 'present')}>
+            <button className="att-step" aria-label={t('Later one')} title={t('Later one')} disabled={at <= 0} onClick={() => step(-1)}>›</button>
+            {roster.length > 0 && !query.trim() && admin && expected.some((p) => !marks.has(p.id)) && <button className="primary admin-only" onClick={() => mark(expected.filter((p) => !marks.has(p.id)).map((p) => p.id), 'present')}>
               {roleOf.size ? t('Mark the scheduled present') : t('Mark the rest present')}
             </button>}
           </div>
@@ -113,6 +117,7 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
           {roster.length > 0 && (
             <div className="card att-summary">
               <div className="att-big">
+                <span className="eyebrow">{session.date === today() ? t('Today') : fmtDate(session.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
                 <div className="big-total">
                   {here}
                   <small>/{expected.length}</small>
@@ -132,6 +137,11 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
                   ))}
                   <span>{unmarked ? t('{n} not marked', { n: unmarked }) : t('All marked')}</span>
                 </div>
+                {admin && marks.size > 0 && (
+                  <button className="ghost sm att-clear" onClick={() => confirm(t('Clear every mark for this one?')) && mark(roster.map((p) => p.id), null)}>
+                    {t('Clear all marks')}
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -149,11 +159,16 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
             ) : (
               <ul className="items sheet">
                 {!visible.length && <li>{t('No matches.')}</li>}
-                {visible.map((p) => {
+                {visible.map((p, i) => {
                   const h = history.get(p.id)
+                  // On a service, the scheduled people come first under their own heading.
+                  const head = roleOf.size > 0 && (i === 0 || roleOf.has(visible[i - 1].id) !== roleOf.has(p.id))
+                    ? roleOf.has(p.id) ? t('Scheduled') : t('Everyone else') : ''
                   const sub = [roleOf.size ? roleOf.get(p.id) ?? t('Not scheduled') : partOf(p), h && h.n > 1 && t('Here {n} of {m} times', { n: h.here, m: h.n })].filter(Boolean).join(' · ')
                   return (
-                  <li key={p.id} className={roleOf.size && !roleOf.has(p.id) ? 'extra' : undefined}>
+                  <Fragment key={p.id}>
+                  {head && <li className="att-head">{head}</li>}
+                  <li className={`att-row${roleOf.size && !roleOf.has(p.id) ? ' extra' : ''}${marks.has(p.id) ? ' marked' : ''}`}>
                     <Avatar name={fullName(p)} photo={p.photo} />
                     <div className="grow">
                       <strong>{fullName(p)}</strong>
@@ -182,6 +197,7 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
                       ))}
                     </div>
                   </li>
+                  </Fragment>
                   )
                 })}
               </ul>

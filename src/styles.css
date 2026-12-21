@@ -1913,3 +1913,28 @@ a.song-main { text-decoration:none; color:inherit; }
   .time-form > input { flex:1 1 40%; }
 }
 @media print { .item-clock { width:4.6rem; } }
+
+/* Delete a service */
+.plan-danger { margin:1.2rem 0 0; text-align:center; }
+/* Attendance page */
+.att-pick { flex-wrap:nowrap; }
+.att-pick select { min-width:0; }
+button.att-step { flex:none; width:44px; min-height:44px; padding:0; justify-content:center; font-size:1.4rem; line-height:1; }
+.att-big .eyebrow { display:block; margin-bottom:.2rem; }
+.att-clear { margin-top:.5rem; padding-inline:0; }
+.attendance .sheet li.att-head { padding:.9rem 0 .3rem; border-top:0; font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.attendance .sheet li.att-head:first-child { padding-top:.2rem; }
+.attendance .sheet li.extra { opacity:1; }
+.attendance .sheet li.extra strong { font-weight:600; }
+.attendance .seg.small button { color:var(--ink); }
+@media screen and (max-width:640px) {
+  .att-pick { flex-wrap:wrap; }
+  .att-pick select { flex:1 1 0; }
+  .att-pick > .primary { flex:1 1 100%; justify-content:center; }
+  /* Name on one line, the four choices spelled out underneath: no single letters to decode. */
+  .attendance .sheet li.att-row { flex-wrap:wrap; row-gap:.45rem; padding-block:.7rem; }
+  .attendance .sheet li.att-row .seg.small { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); width:100%; }
+  .attendance .sheet li.att-row .seg.small button { min-height:42px; font-size:.78rem; padding-inline:.2rem; }
+  .attendance .seg.small .long { display:inline; }
+  .attendance .seg.small .short { display:none; }
+}

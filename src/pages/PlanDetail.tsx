@@ -35,6 +35,9 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
   const me = useMe()
   const plan = db.plans.find((p) => p.id === id)
   const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [delError, setDelError] = useState('')
+  const [delBusy, setDelBusy] = useState(false)
   const auth = useAuth()
   const [picking, setPicking] = useState<string | null>(() =>
     edit && auth.status === 'member' ? returningPicker(auth.userId, id) ?? null : null)
@@ -502,6 +505,45 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
         </a>
       </div>
 
+      {admin && (
+        <p className="no-print plan-danger">
+          <button className="ghost sm danger" onClick={() => (setDelError(''), setDeleting(true))}>{t('Delete this service')}</button>
+        </p>
+      )}
+
+      {deleting && (
+        <Modal title={t('Delete this service')} onClose={() => !delBusy && setDeleting(false)}>
+          <form
+            className="stack"
+            onSubmit={async (e) => {
+              const pw = formData(e).deletePassword
+              setDelBusy(true)
+              setDelError('')
+              // The server checks the password; it is not stored anywhere in the app.
+              const { data, error } = await supabase.rpc('check_delete_password', { pw })
+              setDelBusy(false)
+              if (error) return setDelError(t('Could not check the password. You need to be online.'))
+              if (data !== true) return setDelError(t('That is not the delete password.'))
+              remove('plans', plan.id)
+              toast(t('“{title}” was deleted.', { title: plan.title }))
+              location.hash = '#/services'
+            }}
+          >
+            <p className="notice bad">
+              {t('This deletes “{title}” on {date}, with its order of service and schedule, for everyone.', { title: plan.title, date: fmtDate(plan.date, { weekday: 'short', month: 'short', day: 'numeric' }) })}
+            </p>
+            <Field label={t('Delete password')}>
+              <input name="deletePassword" type="password" autoComplete="off" required autoFocus />
+            </Field>
+            {delError && <p className="notice bad" role="alert">{delError}</p>}
+            <div className="row">
+              <button className="danger" disabled={delBusy}>{delBusy ? t('Checking…') : t('Delete service')}</button>
+              <button type="button" className="ghost" onClick={() => setDeleting(false)}>{t('Cancel')}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
       {editing && (
         <Modal title={t('Edit plan details')} onClose={() => setEditing(false)}>
           <form
@@ -539,10 +581,8 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                 type="button"
                 className="danger"
                 onClick={() => {
-                  if (confirm(t('Delete this plan and its schedule?'))) {
-                    remove('plans', plan.id)
-                    location.hash = '#/services'
-                  }
+                  setEditing(false)
+                  setDeleting(true)
                 }}
               >
                 {t('Delete plan')}
