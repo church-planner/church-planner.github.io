@@ -1,6 +1,6 @@
 import { lang, locale, setLang, t } from './i18n'
 import { songTarget } from './logic/song'
-import { useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { useSyncExternalStore, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { useIsAdmin } from './auth'
 import { Icon } from './icons'
 import type { Person } from './types'
@@ -63,9 +63,14 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   )
 }
 
+// Each area of the app has its own photo behind the page title.
+const PHOTOS: Record<string, number> = { '': 5, services: 2, mine: 2, people: 4, groups: 4, calendar: 4 }
+export const photo = (section = location.hash.split('/')[1] ?? '') =>
+  ({ '--photo': `url(./slides/worship-${PHOTOS[section] ?? 3}.jpg)` }) as CSSProperties
+
 export function Header({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
   return (
-    <div className="page-head">
+    <div className="page-head" style={photo()}>
       <div>
         <h1>{title}</h1>
         {sub && <p className="muted">{sub}</p>}

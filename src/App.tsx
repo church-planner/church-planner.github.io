@@ -4,7 +4,7 @@ import { t } from './i18n'
 import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
 import { ChoirMark, Icon, type IconName } from './icons'
 import { useSheetDraft, unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
-import { Toasts, toast } from './ui'
+import { Toasts, photo, toast } from './ui'
 import Dashboard from './pages/Dashboard'
 
 // Home loads with the app; every other page is fetched the first time it is opened.
@@ -122,7 +122,7 @@ export default function App() {
 
   return (
     <div className={admin ? 'app' : 'app view-only'}>
-      <nav id="site-menu" className={menuOpen ? 'sidebar open' : 'sidebar'}>
+      <nav id="site-menu" className={menuOpen ? 'sidebar open' : 'sidebar'} style={photo('menu')}>
         <div className="brand">
           <ChoirMark />
           {db.churchName}
