@@ -1,3 +1,4 @@
+import Screening from './Screening'
 import { useState } from 'react'
 import { useIsAdmin } from '../auth'
 import { t } from '../i18n'
@@ -78,6 +79,7 @@ export default function People() {
         </button>
       </Header>
 
+      {admin && <Screening />}
       <div className="song-tools">
         <div className="search">
           <Icon name="search" size={16} />

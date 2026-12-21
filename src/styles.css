@@ -1535,3 +1535,13 @@ a.card.chat-teaser { display:grid; gap:.15rem; min-width:0; }
   .playlist-grid .playlist-actions > * { width:auto; flex:1; padding-inline:.6rem; white-space:nowrap; }
 }
 .playlist-grid .playlist-heading button.primary { color:#fff; padding-inline:1rem; }
+
+.screen-entry {display:flex; width:100%; justify-content:space-between; gap:.5rem; min-height:48px; color:var(--accent); background:var(--accent-soft); white-space:normal; text-align:left}
+.screen-entry span {font-size:.8rem; color:var(--muted)}
+.screening select {width:100%; min-width:0}
+.screening small {display:block; color:var(--muted); line-height:1.45}
+.screening progress {display:block; width:100%; height:10px; margin:.5rem 0; accent-color:var(--accent)}
+.screen-step {display:flex; align-items:center; gap:.5rem; border-top:1px solid var(--line); padding:.25rem 0}
+.screen-step label {flex:1; display:flex; align-items:center; gap:.7rem; min-height:44px; font-weight:550; font-size:.95rem; color:var(--ink)}
+.screen-step input[type=checkbox] {flex:none; width:21px; height:21px; margin:0; accent-color:var(--accent)}
+.screen-step a {display:flex; align-items:center; min-height:44px; font-size:.82rem; color:var(--accent); font-weight:650}
