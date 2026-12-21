@@ -439,3 +439,22 @@ input.amount.bad { border-color: #d92d20; background: #fef3f2; }
   .seg.small .short { display: inline; }
   .seg.small button { min-width: 2.2rem; padding-inline: 0; }
 }
+
+/* ---------- Home: personal card, songs, admin attention ---------- */
+a.next-title { display: block; color: inherit; text-decoration: none; }
+a.next-title:hover { color: var(--accent); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: .35rem 1.2rem; margin: 0 0 1rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-weight: 650; }
+.kv dd.call { color: #9a5800; }
+.songs { list-style: none; padding: 0; margin: 0; }
+.songs .num { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; width: 1.6rem; }
+.songs .key { font-weight: 700; font-size: .85rem; padding: .1rem .5rem; border-radius: 8px; background: var(--sunken); }
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.quick .btn { text-align: center; justify-content: center; }
+.attention { list-style: none; padding: 0; margin: 0; display: grid; gap: .15rem; }
+.attention a { display: flex; align-items: baseline; gap: .6rem; padding: .45rem .5rem; margin-inline: -.5rem; border-radius: 10px; color: inherit; text-decoration: none; }
+.attention a:hover { background: var(--sunken); }
+.attention i { flex: none; width: 9px; height: 9px; border-radius: 50%; transform: translateY(-1px); }
+.attention i.red { background: #d92d20; }
+.attention i.amber { background: #f79009; }
