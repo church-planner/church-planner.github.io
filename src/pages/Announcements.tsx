@@ -115,6 +115,18 @@ export function Announcements() {
                   {t('Delete')}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={async (e) => {
+                  const f = new FormData(e.currentTarget.form!)
+                  const title = String(f.get('title') ?? '').trim()
+                  if (!title) return toast(t('Add a title first.'))
+                  const { data, error } = await supabase.functions.invoke('send-announcement', { body: { test: true, title, body: String(f.get('body') ?? '').trim() } })
+                  toast(!error && (data as { status?: string }).status === 'sent' ? t('Test sent to your email only.') : t('The test email could not be sent. Check the email settings.'))
+                }}
+              >
+                {t('Send a test to me')}
+              </button>
               <button className="primary">{t('Post')}</button>
             </div>
           </form>

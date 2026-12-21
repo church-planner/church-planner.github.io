@@ -3,6 +3,7 @@ import nodemailer from 'npm:nodemailer@6'
 
 // Emails one saved announcement to every approved member. Admin only.
 //   { id }  the announcement's id; its text is read from the database, never taken from the request.
+//   { test: true, title, body }  sends that draft to the calling administrator only.
 // JWT verification is done here (verify_jwt = false at the gateway).
 
 const cors = {
@@ -30,30 +31,39 @@ Deno.serve(async (req: Request) => {
   const { data: me } = await admin.from('members').select('role').eq('user_id', caller.user.id).maybeSingle()
   if (me?.role !== 'admin') return json({ error: 'Only an administrator can do this.' }, 403)
 
-  let body: { id?: unknown }
+  let body: { id?: unknown; test?: unknown; title?: unknown; body?: unknown }
   try {
     body = await req.json()
   } catch {
     return json({ error: 'Invalid request.' }, 400)
   }
+  const test = body.test === true
   const id = typeof body.id === 'string' ? body.id : ''
-  const { data: row } = await admin.from('records').select('data, deleted, updated_at').eq('collection', 'announcements').eq('id', id).maybeSingle()
-  if (!row || row.deleted) return json({ error: 'That announcement was not found.' }, 404)
-  const a = row.data as Record<string, unknown>
+  let a: Record<string, unknown>
+  if (test) a = { title: body.title, body: body.body }
+  else {
+    const { data: row } = await admin.from('records').select('data, deleted').eq('collection', 'announcements').eq('id', id).maybeSingle()
+    if (!row || row.deleted) return json({ error: 'That announcement was not found.' }, 404)
+    a = row.data as Record<string, unknown>
+  }
   const title = oneLine(typeof a.title === 'string' ? a.title : '').slice(0, 120)
   const message = (typeof a.body === 'string' ? a.body : '').slice(0, 2000)
   if (!title) return json({ error: 'The announcement has no title.' }, 400)
 
   // The same announcement is not emailed twice within two minutes (double taps, retries).
-  const { data: mark } = await admin.from('records').select('data').eq('collection', 'meta').eq('id', `emailed-${id}`).maybeSingle()
-  const last = Date.parse(String((mark?.data as Record<string, unknown> | undefined)?.at ?? ''))
-  if (last && Date.now() - last < 120000) return json({ status: 'recent' })
+  if (!test) {
+    const { data: mark } = await admin.from('records').select('data').eq('collection', 'meta').eq('id', `emailed-${id}`).maybeSingle()
+    const last = Date.parse(String((mark?.data as Record<string, unknown> | undefined)?.at ?? ''))
+    if (last && Date.now() - last < 120000) return json({ status: 'recent' })
+  }
 
   const user = Deno.env.get('SMTP_USER')
   const pass = Deno.env.get('SMTP_PASS')
   if (!user || !pass) return json({ status: 'not-configured' })
 
-  const { data: members } = await admin.from('members').select('email, role').in('role', ['admin', 'staff'])
+  const { data: members } = test
+    ? { data: [{ email: caller.user.email }] }
+    : await admin.from('members').select('email, role').in('role', ['admin', 'staff'])
   const to = [...new Set((members ?? []).map((m) => String(m.email ?? '').trim().toLowerCase()).filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)))]
   if (!to.length) return json({ status: 'sent', count: 0 })
 
@@ -77,11 +87,12 @@ ${message ? `<p style="margin:0 0 24px;font-size:16px;line-height:1.6;color:#344
   try {
     const mailer = nodemailer.createTransport({ host: Deno.env.get('SMTP_HOST') ?? 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass } })
     // One message, everyone in Bcc, so members do not see each other's addresses.
-    await mailer.sendMail({ from: `"${church.replace(/["\r\n]/g, '')}" <${user}>`, to: user, bcc: to, subject: `${church}: ${title}`, html, text })
+    await mailer.sendMail({ from: `"${church.replace(/["\r\n]/g, '')}" <${user}>`, ...(test ? { to } : { to: user, bcc: to }), subject: `${test ? '[Test] ' : ''}${church}: ${title}`, html, text })
   } catch (e) {
     console.error('announcement email failed', e)
     return json({ status: 'refused' })
   }
+  if (test) return json({ status: 'sent', count: 1, test: true })
   await admin.from('records').upsert({ collection: 'meta', id: `emailed-${id}`, data: { at: new Date().toISOString(), count: to.length }, deleted: false })
   return json({ status: 'sent', count: to.length })
 })
