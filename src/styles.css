@@ -1746,3 +1746,7 @@ a.song-main { text-decoration:none; color:inherit; }
 .photo-pick .avatar { width: 64px; height: 64px; font-size: 1.3rem; flex: none; }
 .photo-button { cursor: pointer; }
 .hero-face { display: grid; justify-items: center; gap: 8px; flex: none; }
+
+/* Profile photo on the account button and in its menu */
+:is(.profile-btn, .profile-face) { overflow: hidden; }
+:is(.profile-btn, .profile-face) img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }

@@ -26,17 +26,19 @@ export function ProfileMenu({ name, email, role, admin, church, onSignOut }: {
     addEventListener('keydown', esc)
     return () => removeEventListener('keydown', esc)
   }, [about])
+  const photo = db.people.find((p) => p.email.trim().toLowerCase() === email.trim().toLowerCase())?.photo
+  const face = photo && photo.startsWith('data:image/') ? <img src={photo} alt="" /> : null
   const initials = (name || email).split(/[\s.@_-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
 
   return (
     <div className="profile" ref={root}>
       <button className="profile-btn" aria-haspopup="menu" aria-expanded={open} aria-label={t('Your account')} onClick={() => setOpen(!open)}>
-        {initials}
+        {face ?? initials}
       </button>
       {open && (
         <div className="profile-menu" role="menu">
           <div className="profile-who">
-            <span className="profile-face" aria-hidden="true">{initials}</span>
+            <span className="profile-face" aria-hidden="true">{face ?? initials}</span>
             <div>
               <strong>{name || email}</strong>
               {name && <span>{email}</span>}

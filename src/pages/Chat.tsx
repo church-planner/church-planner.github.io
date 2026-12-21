@@ -7,7 +7,7 @@ import { embedFor } from '../logic/embed'
 import { play } from '../Player'
 import { syncNow, uid, useDB } from '../store'
 import type { Message } from '../types'
-import { Avatar, Header, toast, today } from '../ui'
+import { Avatar, Header, fullName, toast, today } from '../ui'
 
 export const SEEN_KEY = 'cp-chat-seen'
 
@@ -76,13 +76,21 @@ export default function Chat() {
     else void syncNow()
   }
 
+  // A message only carries its author's name, so the photo is found by that name (or a first name nobody shares).
+  const photoOf = (by: string) => {
+    const who = by.trim().toLowerCase()
+    const exact = db.people.filter((p) => fullName(p).trim().toLowerCase() === who)
+    const match = exact.length ? exact : db.people.filter((p) => p.firstName.trim().toLowerCase() === who.split(/\s+/)[0])
+    return match.length === 1 ? match[0].photo : undefined
+  }
+
   const bubble = (m: Message, root: Message) => {
     const parts = linkify(m.text)
     const playable = parts.map((p) => embedFor(p.url)).filter((e) => e !== null)
     const folded = isLong(m.text) && !open.includes(m.id)
     return (
     <div className={m.uid === me ? 'msg mine' : 'msg'} key={m.id}>
-      {m.uid !== me && <Avatar name={m.by} />}
+      {m.uid !== me && <Avatar name={m.by} photo={photoOf(m.by)} />}
       <div className="msg-body">
         <div className="msg-head">
           <strong>{m.uid === me ? t('You') : m.by}</strong>
