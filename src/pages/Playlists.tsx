@@ -1,13 +1,21 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useIsAdmin } from '../auth'
 import { t } from '../i18n'
 import { Icon } from '../icons'
-import { spotifyPlaylistId } from '../logic/song'
+import { spotifyCover, spotifyPlaylistId } from '../logic/song'
 import { remove, save, uid, useDB } from '../store'
 import type { Playlist } from '../types'
 import { Empty, Field, Header, Modal } from '../ui'
 
 const link = (id: string) => `https://open.spotify.com/playlist/${id}`
+
+function Cover({ url }: { url?: string }) {
+  const [failed, setFailed] = useState('')
+  const src = spotifyCover(url)
+  return src && src !== failed
+    ? <img className="playlist-cover" src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
+    : <Icon name="songs" size={26} />
+}
 
 export default function Playlists() {
   const { playlists } = useDB()
@@ -15,8 +23,47 @@ export default function Playlists() {
   const [active, setActive] = useState('')
   const [editing, setEditing] = useState<Playlist | null>(null)
   const [error, setError] = useState('')
+  const [url, setUrl] = useState('')
+  const [custom, setCustom] = useState<string | null>(null)
+  const [preview, setPreview] = useState<{ id: string; title: string; cover?: string } | null>(null)
+  const id = spotifyPlaylistId(url)
+  const details = preview?.id === id ? preview : null
+  const loading = !!id && !details
+  const cover = details?.cover || (id === editing?.spotifyId ? editing?.cover : undefined)
+
+  useEffect(() => {
+    if (!id) return
+    const controller = new AbortController()
+    let active = true
+    const timer = window.setTimeout(() => controller.abort(), 6500)
+    async function lookup(spotifyId: string) {
+      try {
+        const response = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent(link(spotifyId)), {
+          signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
+        })
+        if (!response.ok) throw new Error('Spotify unavailable')
+        const data = await response.json()
+        const title = typeof data.title === 'string' ? data.title.trim().slice(0, 100) : ''
+        if (active) setPreview({ id: spotifyId, title, cover: spotifyCover(data.thumbnail_url) })
+      } catch {
+        if (active) setPreview({ id: spotifyId, title: '' })
+      } finally {
+        window.clearTimeout(timer)
+      }
+    }
+    void lookup(id)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [id])
+
   const edit = (item: Playlist | null) => {
     setError('')
+    setUrl(item?.spotifyId ? link(item.spotifyId) : '')
+    setCustom(item?.title || null)
+    setPreview(null)
     setEditing(item)
   }
 
@@ -33,7 +80,7 @@ export default function Playlists() {
           return (
             <section key={item.id} className="card playlist">
               <div className="playlist-heading">
-                <Icon name="songs" size={26} />
+                <Cover url={item.cover} />
                 <h2>{item.title}</h2>
                 {admin && <button className="ghost" onClick={() => edit(item)} aria-label={t('Edit playlist') + ' · ' + item.title}>{t('Edit playlist')}</button>}
               </div>
@@ -68,24 +115,42 @@ export default function Playlists() {
             const data = new FormData(e.currentTarget)
             const title = String(data.get('title') ?? '').trim()
             const spotifyId = spotifyPlaylistId(String(data.get('url') ?? ''))
-            if (!title) return setError(t('Enter a playlist title.'))
+            if (loading) return
             if (!spotifyId) return setError(t('Paste a full open.spotify.com playlist link.'))
+            if (!title) return setError(t('Enter a playlist title.'))
             if (playlists.some(p => p.id !== editing.id && p.spotifyId === spotifyId))
               return setError(t('This playlist is already in Songs.'))
-            save('playlists', { id: editing.id || uid(), title, spotifyId })
+            save('playlists', { id: editing.id || uid(), title, spotifyId, ...(cover ? { cover } : {}) })
             edit(null)
           }}>
-            <Field label={t('Title')}>
-              <input name="title" required maxLength={100} defaultValue={editing.title} autoFocus />
-            </Field>
             <Field label={t('Spotify playlist link')}>
-              <input name="url" inputMode="url" required placeholder="https://open.spotify.com/playlist/…"
-                defaultValue={editing.spotifyId ? link(editing.spotifyId) : ''} />
+              <input name="url" inputMode="url" required autoFocus placeholder="https://open.spotify.com/playlist/…"
+                value={url} onChange={e => {
+                  const value = e.target.value
+                  if (spotifyPlaylistId(value) !== id) {
+                    setPreview(null)
+                    if (id) setCustom(null)
+                  }
+                  setUrl(value)
+                  setError('')
+                }} />
             </Field>
             <p className="muted small">{t('Use Share → Copy link in Spotify. Choose a playlist your choir can access.')}</p>
+            <div className="playlist-preview">
+              <Cover url={cover} />
+              <Field label={t('Title')}>
+                <input name="title" required maxLength={100} value={custom ?? details?.title ?? ''}
+                  onChange={e => { setCustom(e.target.value); setError('') }} />
+              </Field>
+            </div>
+            <div role="status" className="muted small">
+              {loading ? t('Getting playlist details…') :
+                details && !details.title ? t('Spotify could not load this playlist. Enter a title to save it manually.') :
+                details && !cover ? t('No cover available.') : null}
+            </div>
             {error && <p role="alert" className="notice bad">{error}</p>}
             <div className="row">
-              <button className="primary">{t('Save')}</button>
+              <button className="primary" disabled={loading}>{t('Save')}</button>
               <button type="button" onClick={() => edit(null)}>{t('Cancel')}</button>
               {editing.id && <button type="button" className="danger" onClick={() => {
                 if (!confirm(t('Remove “{name}” from Church Planner? The original stays on Spotify.', { name: editing.title }))) return

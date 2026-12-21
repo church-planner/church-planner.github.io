@@ -18,6 +18,9 @@ export const fr: Record<string, string> = {
   'Service time to be confirmed': 'Heure du culte à confirmer',
   'Unsaved cotisations': 'Cotisations non enregistrées',
   'Records changed. Note your edits, discard this draft and review the latest amounts.': 'Données modifiées. Notez vos changements, annulez ce brouillon et vérifiez les nouveaux montants.',
+  'Getting playlist details…': 'Chargement de la playlist…',
+  'Spotify could not load this playlist. Enter a title to save it manually.': 'Spotify n’a pas pu charger cette playlist. Saisissez un titre pour l’enregistrer manuellement.',
+  'No cover available.': 'Aucune pochette disponible.',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',
@@ -539,7 +542,8 @@ export const fr: Record<string, string> = {
   'Team access': "Accès de l'équipe",
   'Invitation emailed to {email}. They get access as soon as they open the link and set a password.':
     "Invitation envoyée à {email}. L'accès sera actif dès l'ouverture du lien et le choix d'un mot de passe.",
-  '{email} already had an account and is now approved.': '{email} avait déjà un compte et est maintenant approuvé.',
+  '{email} already has a login, so no invitation was needed. They now have access and we emailed them the sign-in link.': "{email} a déjà un identifiant, aucune invitation n'était donc nécessaire. L'accès est accordé et le lien de connexion lui a été envoyé par e-mail.",
+  '{email} already has a login and now has access. No email was sent: ask them to sign in with their password.': "{email} a déjà un identifiant et a maintenant accès. Aucun e-mail n'a été envoyé : demandez-lui de se connecter avec son mot de passe.",
   '{email} already has access.': '{email} a déjà accès.',
   'Remove two-step verification for {email}? They will sign in with their password only until they set it up again.':
     "Retirer la validation en deux étapes pour {email} ? La connexion se fera avec le mot de passe seul jusqu'à sa reconfiguration.",

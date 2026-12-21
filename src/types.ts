@@ -141,6 +141,7 @@ export interface Playlist {
   id: string
   title: string
   spotifyId: string
+  cover?: string
 }
 
 export interface DB {

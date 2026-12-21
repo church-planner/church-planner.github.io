@@ -3,15 +3,15 @@ import react from '@vitejs/plugin-react'
 
 const SUPABASE = 'vjigzlatvnjfwkbxskni.supabase.co'
 
-// The published site only loads its own code and only talks to its own database.
+// The published site only loads its own code and allows Spotify metadata and cover art.
 // (Static hosting cannot send security headers, so the policy is written into the page.)
 const csp = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://i.scdn.co https://image-cdn-ak.spotifycdn.com https://image-cdn-fa.spotifycdn.com https://mosaic.scdn.co",
   "font-src 'self' data:",
-  `connect-src 'self' https://${SUPABASE} wss://${SUPABASE}`,
+  `connect-src 'self' https://${SUPABASE} wss://${SUPABASE} https://open.spotify.com/oembed`,
   "frame-src https://open.spotify.com",
   "worker-src 'self'",
   "manifest-src 'self'",

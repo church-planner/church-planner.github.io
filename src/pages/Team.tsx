@@ -51,12 +51,14 @@ export default function Team() {
       const detail = await (error as { context?: Response }).context?.json().catch(() => null)
       setError(detail?.error ?? error.message)
     } else {
-      const status = (data as { status: string }).status
+      const { status, emailed } = data as { status: string; emailed?: boolean }
       setNotice(
         status === 'invited'
           ? t('Invitation emailed to {email}. They get access as soon as they open the link and set a password.', { email })
           : status === 'approved'
-            ? t('{email} already had an account and is now approved.', { email })
+            ? emailed
+              ? t('{email} already has a login, so no invitation was needed. They now have access and we emailed them the sign-in link.', { email })
+              : t('{email} already has a login and now has access. No email was sent: ask them to sign in with their password.', { email })
             : t('{email} already has access.', { email }),
       )
       form.reset()
@@ -113,8 +115,8 @@ export default function Team() {
           {notice && <p className="notice good">{notice}</p>}
           <ul className="items" style={{ marginTop: '.5rem' }}>
             {members.map((m) => (
-              <li key={m.user_id}>
-                <div className="grow">
+              <li key={m.user_id} className="wrap">
+                <div className="grow member-email">
                   {m.email} {m.user_id === me && <span className="muted small">{t('(you)')}</span>}
                 </div>
                 <span className={`badge ${m.role === 'pending' ? 'pending' : ''}`}>{t(ROLE_LABEL[m.role] ?? m.role)}</span>

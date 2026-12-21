@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { songTarget, spotifyPlaylistId } from '../src/logic/song'
+import { songTarget, spotifyPlaylistId, spotifyCover } from '../src/logic/song'
 
 describe('song links', () => {
   it('recognises the three services and builds the address that opens their app', () => {
@@ -33,4 +33,12 @@ describe('Spotify playlists', () => {
     expect(spotifyPlaylistId('https://example.com/playlist/' + id)).toBeNull()
     expect(spotifyPlaylistId('https://open.spotify.com/playlist/123')).toBeNull()
   })
+})
+
+it('accepts Spotify cover art and ignores missing or unrelated images', () => {
+  const url = 'https://i.scdn.co/image/example'
+  expect(spotifyCover(url)).toBe(url)
+  expect(spotifyCover(undefined)).toBeUndefined()
+  expect(spotifyCover('https://i.scdn.co.example.com/image/example')).toBeUndefined()
+  expect(spotifyCover('http://i.scdn.co/image/example')).toBeUndefined()
 })

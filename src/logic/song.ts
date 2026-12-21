@@ -40,3 +40,15 @@ export function spotifyPlaylistId(value: string): string | null {
     return null
   }
 }
+
+export function spotifyCover(value: unknown): string | undefined {
+  if (typeof value !== 'string') return
+  try {
+    const url = new URL(value)
+    const hosts = ['i.scdn.co', 'mosaic.scdn.co', 'image-cdn-ak.spotifycdn.com', 'image-cdn-fa.spotifycdn.com']
+    if (url.protocol === 'https:' && hosts.includes(url.hostname) && !url.username && !url.password && !url.port)
+      return url.href
+  } catch {
+    return
+  }
+}
