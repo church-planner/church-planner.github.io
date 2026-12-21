@@ -7,6 +7,12 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="auth">
       <aside className="auth-aside">
+        {/* Worship photos that drift and fade into one another (free-to-use photos from Unsplash). */}
+        <div className="slides" aria-hidden="true">
+          {[1, 2, 4, 5, 3].map((n, i) => (
+            <span key={n} style={{ backgroundImage: `url(./slides/worship-${n}.jpg)`, animationDelay: `${i * 7}s` }} />
+          ))}
+        </div>
         <div className="brand">
           <span className="brand-mark">C</span>
           Church Planner
