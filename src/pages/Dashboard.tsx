@@ -2,9 +2,9 @@ import { sampleDB } from '../seed'
 import { useIsAdmin } from '../auth'
 import { setDB, useDB } from '../store'
 import { Birthdays, MySchedule } from './Mine'
-import { Icon } from '../icons'
-import { Avatar, fmtDate, fmtTime, fullName, money, planTimes, today } from '../ui'
+import { Avatar, fmtDate, fmtTime, fullName, money, today } from '../ui'
 
+/** Home is kept deliberately short: what is next, what is asked of me, and little else. */
 export default function Dashboard() {
   const db = useDB()
   const admin = useIsAdmin()
@@ -15,38 +15,31 @@ export default function Dashboard() {
   const upcomingEvents = [...db.events]
     .filter((e) => e.date >= now)
     .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
-    .slice(0, 5)
-  const givingThisMonth = db.donations.filter((d) => d.date.startsWith(month)).reduce((s, d) => s + d.amount, 0)
+    .slice(0, 3)
+  const collected = db.donations.filter((d) => d.date.startsWith(month)).reduce((s, d) => s + d.amount, 0)
   const pending = db.plans
     .filter((p) => p.date >= now)
     .flatMap((p) => p.assignments.filter((a) => a.status === 'pending').map((a) => ({ plan: p, a })))
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
-  const visitors = db.people.filter((p) => p.status === 'visitor').length
   const isEmpty = !db.people.length && !db.plans.length && !db.groups.length && !db.events.length
+  const songs = nextPlan?.items.filter((i) => i.type === 'song').length ?? 0
 
   return (
     <>
       <div className="card hero" style={{ marginBottom: '1.1rem' }}>
-        <div className="muted small">{fmtDate(now, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</div>
+        <div className="muted small">{fmtDate(now, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
         <h1>{greeting}</h1>
-        <p className="muted">Here's what's happening at {db.churchName}.</p>
       </div>
 
       {isEmpty && admin && (
         <div className="card" style={{ marginBottom: '1rem' }}>
           <h2>Getting started</h2>
-          <p>
-            Start by adding your people, or load an example church to see how everything fits together. You can erase
-            the sample data any time from Settings.
-          </p>
-          <div className="row" style={{ marginTop: '.75rem' }}>
-            <a className="btn" href="#/people">
+          <div className="row">
+            <a className="btn primary" href="#/people">
               Add people
             </a>
-            <button className="primary" onClick={() => setDB(sampleDB())}>
-              Load sample data
-            </button>
+            <button onClick={() => setDB(sampleDB())}>Try a sample church</button>
           </div>
         </div>
       )}
@@ -54,42 +47,34 @@ export default function Dashboard() {
       <div className="two-col">
         <div className="stack">
           <div className="card">
-            <h2>Next service</h2>
+            <div className="label">Next service</div>
             {nextPlan ? (
               <>
-                <a href={`#/services/${nextPlan.id}`} style={{ fontSize: '1.15rem' }}>
-                  <strong>{nextPlan.title}</strong>
-                </a>
-                <div className="muted small">
-                  {fmtDate(nextPlan.date)} · {planTimes(nextPlan)}
+                <div className="next-title">{nextPlan.title}</div>
+                <div className="facts">
+                  <span>{fmtDate(nextPlan.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                  <span>{nextPlan.time ? fmtTime(nextPlan.time) : 'Time to be confirmed'}</span>
+                  {nextPlan.callTime && <span className="call">Call time {fmtTime(nextPlan.callTime)}</span>}
+                  {songs > 0 && <span>{songs} {songs === 1 ? 'song' : 'songs'}</span>}
                 </div>
-                {nextPlan.items.length === 0 && <p className="muted small" style={{ marginTop: '.5rem' }}>The order of service has not been added yet.</p>}
-                <ul className="items" style={{ marginTop: '.5rem' }}>
-                  {nextPlan.items.map((i) => (
-                    <li key={i.id} className={i.type === 'header' ? 'header' : ''}>
-                      <div className="grow">{i.title}</div>
-                      {i.type !== 'header' && <span className="muted small">{i.minutes} min</span>}
-                    </li>
-                  ))}
-                </ul>
+                <a className="btn" href={`#/services/${nextPlan.id}`}>
+                  View plan
+                </a>
               </>
             ) : (
-              <p className="muted">
-                No upcoming plan. <a href="#/services">Create one</a>
-              </p>
+              <p className="muted">Nothing planned yet.</p>
             )}
           </div>
+
           <MySchedule />
         </div>
 
         <div className="stack">
-          <div className="card admin-only">
-            <h2>Awaiting a response</h2>
-            {pending.length === 0 ? (
-              <p className="muted">No pending volunteer requests.</p>
-            ) : (
+          {admin && pending.length > 0 && (
+            <div className="card">
+              <div className="label">Waiting for an answer</div>
               <ul className="items">
-                {pending.slice(0, 8).map(({ plan, a }) => (
+                {pending.slice(0, 5).map(({ plan, a }) => (
                   <li key={a.id}>
                     <Avatar name={fullName(db.people.find((p) => p.id === a.personId))} />
                     <div className="grow">
@@ -98,69 +83,53 @@ export default function Dashboard() {
                         {a.position} · <a href={`#/services/${plan.id}`}>{fmtDate(plan.date, { month: 'short', day: 'numeric' })}</a>
                       </div>
                     </div>
-                    <span className="badge pending">pending</span>
                   </li>
                 ))}
               </ul>
-            )}
-          </div>
-          <div className="card">
-            <h2>Upcoming events</h2>
-            {upcomingEvents.length === 0 ? (
-              <p className="muted">
-                Nothing scheduled. <a href="#/calendar">Open the calendar</a>
-              </p>
-            ) : (
+              {pending.length > 5 && <p className="muted small">and {pending.length - 5} more</p>}
+            </div>
+          )}
+
+          {upcomingEvents.length > 0 && (
+            <div className="card">
+              <div className="spread">
+                <div className="label">Coming up</div>
+                <a className="small" href="#/calendar">
+                  Calendar
+                </a>
+              </div>
               <ul className="items">
                 {upcomingEvents.map((e) => (
                   <li key={e.id}>
-                    <div className="grow">
-                      {e.title}
-                      <div className="muted small">
-                        {fmtDate(e.date, { weekday: 'short', month: 'short', day: 'numeric' })} · {fmtTime(e.start)}
-                        {e.room && ` · ${e.room}`}
-                      </div>
-                    </div>
+                    <div className="grow">{e.title}</div>
+                    <span className="muted small">
+                      {fmtDate(e.date, { weekday: 'short', month: 'short', day: 'numeric' })}, {fmtTime(e.start)}
+                    </span>
                   </li>
                 ))}
               </ul>
-            )}
-          </div>
-          <Birthdays />
-        </div>
-      </div>
+            </div>
+          )}
 
-      <h2 style={{ margin: '1.6rem 0 .8rem' }}>At a glance</h2>
-      <div className="grid" >
-        <a className="card stat-card" href="#/people">
-          <span className="stat-icon">
-            <Icon name="people" />
-          </span>
-          <div className="muted small">People</div>
-          <div className="stat">{db.people.length}</div>
-          <div className="muted small">{visitors} {visitors === 1 ? 'visitor' : 'visitors'}</div>
-        </a>
-        <a className="card stat-card" href="#/groups">
-          <span className="stat-icon">
-            <Icon name="groups" />
-          </span>
-          <div className="muted small">Groups</div>
-          <div className="stat">{db.groups.length}</div>
-        </a>
-        <a className="card stat-card" href="#/finance">
-          <span className="stat-icon">
-            <Icon name="giving" />
-          </span>
-          <div className="muted small">Contributions this month</div>
-          <div className="stat">{money(givingThisMonth, db.currency)}</div>
-        </a>
-        <a className="card stat-card" href="#/checkins">
-          <span className="stat-icon">
-            <Icon name="checkins" />
-          </span>
-          <div className="muted small">Checked in today</div>
-          <div className="stat">{db.checkins.filter((c) => c.date === now).length}</div>
-        </a>
+          <Birthdays />
+
+          {admin && (
+            <div className="card glance">
+              <a href="#/people">
+                <strong>{db.people.length}</strong>
+                <span>People</span>
+              </a>
+              <a href="#/finance">
+                <strong>{money(collected, db.currency)}</strong>
+                <span>This month</span>
+              </a>
+              <a href="#/checkins">
+                <strong>{db.checkins.filter((c) => c.date === now).length}</strong>
+                <span>Checked in</span>
+              </a>
+            </div>
+          )}
+        </div>
       </div>
     </>
   )

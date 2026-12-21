@@ -278,7 +278,7 @@ button.badge.declined:hover { background: var(--bad-soft); }
 @media (max-width: 860px) {
   .app { display: block; }
   .sidebar { position: sticky; top: 0; z-index: 10; height: auto; padding: .7rem .75rem .5rem; border-right: 0; background: linear-gradient(120deg, #1b2d66, var(--navy)); }
-  .brand { padding-bottom: .55rem; }
+  .brand { padding-bottom: .55rem; padding-right: 5.2rem; font-size: .98rem; } /* room for Sign out */
   .nav-links { flex-direction: row; overflow-x: auto; gap: 4px; scrollbar-width: none; margin-inline: -.75rem; padding-inline: .75rem; }
   .nav-links::-webkit-scrollbar { display: none; }
   .nav-links a { white-space: nowrap; padding: .4rem .7rem; }
@@ -346,3 +346,17 @@ fieldset.plain:disabled input, fieldset.plain:disabled select, fieldset.plain:di
 .respond button.danger { border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); }
 .sidebar .brand { color: #fff; }
 @media print { body { background-image: none; } .page-head h1 { color: #000; background: none; } }
+
+/* ---------- Home: short and scannable ---------- */
+.label { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: .55rem; }
+.next-title { font-family: var(--display); font-size: 1.7rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; }
+.facts { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0 1rem; }
+.facts span { background: var(--sunken); border-radius: 999px; padding: .28rem .8rem; font-size: .92rem; font-weight: 550; }
+.facts .call { background: var(--sun-soft); color: #9a5800; }
+.glance { display: grid; grid-template-columns: repeat(3, 1fr); padding: .9rem .5rem; text-align: center; }
+.glance a { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: .1rem; padding: .3rem; border-radius: 10px; }
+.glance a:hover { background: var(--sunken); }
+.glance a + a { border-left: 1px solid var(--line); }
+.glance strong { font-family: var(--display); font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.glance span { font-size: .8rem; color: var(--muted); }
+.hero { padding: 1.5rem 1.8rem; }

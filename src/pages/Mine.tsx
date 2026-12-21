@@ -3,7 +3,7 @@ import { useAuth } from '../auth'
 import { supabase } from '../cloud'
 import { syncNow, useDB } from '../store'
 import type { Assignment, Person, Plan } from '../types'
-import { Avatar, downloadIcs, fmtDate, fmtTime, fullName, planTimes, toast, today } from '../ui'
+import { Avatar, downloadIcs, fmtDate, fmtTime, fullName, toast, today } from '../ui'
 
 /** The directory entry whose email matches the signed-in account, if any. */
 export function useMe(): Person | undefined {
@@ -86,23 +86,21 @@ export function MySchedule() {
 
   return (
     <div className="card">
-      <h2>My schedule</h2>
-      {!me ? (
-        <p className="muted small">
-          Your sign-in email ({auth.email}) isn't on anyone in the People directory yet. Once an administrator adds it
-          to your entry, your serving requests appear here.
+      <div className="label">My schedule</div>
+      {mine.length === 0 ? (
+        <p className="muted" title={me ? undefined : `No entry in People uses ${auth.email} yet`}>
+          You're not scheduled for anything yet.
         </p>
-      ) : mine.length === 0 ? (
-        <p className="muted">You have no upcoming serving requests.</p>
       ) : (
         <ul className="items">
           {mine.map(({ plan, a }) => (
             <li key={a.id} className="wrap">
               <div className="grow">
-                <strong>{a.position}</strong>{' '}
-                <span className="muted small">· {db.teams.find((t) => t.id === a.teamId)?.name ?? 'Team'}</span>
+                <a href={`#/services/${plan.id}`}>
+                  <strong>{plan.title}</strong>
+                </a>
                 <div className="muted small">
-                  <a href={`#/services/${plan.id}`}>{plan.title}</a> · {fmtDate(plan.date)} · {planTimes(plan)}
+                  {fmtDate(plan.date, { weekday: 'short', month: 'short', day: 'numeric' })}, {fmtTime(plan.callTime || plan.time) || 'time to be confirmed'} · {a.position}
                 </div>
               </div>
               <Respond plan={plan} a={a} />
@@ -124,7 +122,7 @@ export function Birthdays() {
   if (list.length === 0) return null
   return (
     <div className="card">
-      <h2>Birthdays this month</h2>
+      <div className="label">Birthdays this month</div>
       <ul className="items">
         {list.map((p) => (
           <li key={p.id}>
