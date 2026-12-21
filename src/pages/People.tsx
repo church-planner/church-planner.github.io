@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useIsAdmin } from '../auth'
 import { t } from '../i18n'
+import { nextServing } from '../logic/people'
 import { save, uid, update, useDB } from '../store'
 import type { Person, PersonStatus } from '../types'
 import { Icon } from '../icons'
-import { Avatar, Empty, Field, Header, Modal, VOICES, byName, formData, fullName, partOf } from '../ui'
+import { Avatar, Empty, Field, Header, Modal, VOICES, byName, fmtDate, formData, fullName, partOf, today } from '../ui'
 
 const blank = (): Person => ({
   id: uid(),
@@ -39,84 +41,111 @@ function deletePerson(id: string) {
   })
 }
 
+type Filter = 'all' | 'singers' | 'musicians' | 'noemail'
+
 export default function People() {
   const db = useDB()
+  const admin = useIsAdmin()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('all')
-  const [voice, setVoice] = useState('all')
+  const [filter, setFilter] = useState<Filter>('all')
   const [editing, setEditing] = useState<Person | null>(null)
 
+  const serving = nextServing(db.plans, today())
+  const active = db.people.filter((p) => p.status !== 'inactive')
+  const count: Record<Filter, number> = {
+    all: db.people.length,
+    singers: active.filter((p) => p.voice).length,
+    musicians: active.filter((p) => p.instrument).length,
+    noemail: active.filter((p) => !p.email.trim()).length,
+  }
   const needle = q.trim().toLowerCase()
   const list = db.people
     .filter((p) => status === 'all' || p.status === status)
-    .filter((p) => voice === 'all' || (voice === 'instrument' ? !!p.instrument : p.voice === voice))
+    .filter((p) => filter === 'all' || (p.status !== 'inactive' && (filter === 'singers' ? !!p.voice : filter === 'musicians' ? !!p.instrument : !p.email.trim())))
     .filter((p) => !needle || `${fullName(p)} ${p.email} ${p.phone} ${partOf(p)}`.toLowerCase().includes(needle))
-    .sort(byName)
+    .sort((x, y) => Number(x.status === 'inactive') - Number(y.status === 'inactive') || byName(x, y))
   const isNew = editing ? !db.people.some((p) => p.id === editing.id) : false
+  const mixed = db.people.some((p) => p.status !== 'member')
+  const tabs: [Filter, string][] = [['all', 'All'], ['singers', 'Singers'], ['musicians', 'Musicians']]
+  if (admin && count.noemail > 0) tabs.push(['noemail', 'No email'])
 
   return (
     <>
-      <Header title={t('People')} sub={t('{n} in the directory', { n: db.people.length })}>
+      <Header title={t('People')}>
         <button className="primary admin-only" onClick={() => setEditing(blank())}>
           {t('Add person')}
         </button>
       </Header>
 
-      <div className="row" style={{ marginBottom: '1rem' }}>
+      <div className="song-tools">
         <div className="search">
           <Icon name="search" size={16} />
-          <input placeholder={t('Search name, email, phone, section')} value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder={t('Search name, email, phone, section')} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <select value={voice} onChange={(e) => setVoice(e.target.value)} aria-label={t('Filter by section')}>
-          <option value="all">{t('All sections')}</option>
-          {VOICES.map((v) => (
-            <option key={v} value={v}>
-              {t(v)} ({db.people.filter((p) => p.voice === v && p.status !== 'inactive').length})
-            </option>
+        <div className="seg">
+          {tabs.map(([f, label]) => (
+            <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
+              {t(label)} <span className="count quiet">{count[f]}</span>
+            </button>
           ))}
-          <option value="instrument">{t('Instrumentalists')}</option>
-        </select>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label={t('Filter by status')}>
-          <option value="all">{t('All statuses')}</option>
-          <option value="member">{t('Members')}</option>
-          <option value="visitor">{t('Visitors')}</option>
-          <option value="inactive">{t('Inactive')}</option>
-        </select>
+        </div>
+        {mixed && (
+          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label={t('Filter by status')}>
+            <option value="all">{t('All statuses')}</option>
+            <option value="member">{t('Members')}</option>
+            <option value="visitor">{t('Visitors')}</option>
+            <option value="inactive">{t('Inactive')}</option>
+          </select>
+        )}
       </div>
 
-      <div className="card table-wrap">
+      <div className="card song-list">
         {list.length === 0 ? (
           <Empty>{db.people.length ? t('No matches.') : t('No people yet.')}</Empty>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>{t('Name')}</th>
-                <th>{t('Status')}</th>
-                <th>{t('Section')}</th>
-                <th>{t('Email')}</th>
-                <th>{t('Phone')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((p) => (
-                <tr key={p.id} className="click" onClick={() => setEditing(p)}>
-                  <td>
-                    <div className="who">
-                      <Avatar name={fullName(p)} />
-                      <strong>{fullName(p)}</strong>
-                    </div>
-                  </td>
-                  <td>
-                    <span className={`badge ${p.status}`}>{t(STATUS_LABEL[p.status] ?? p.status)}</span>
-                  </td>
-                  <td>{partOf(p)}</td>
-                  <td>{p.email}</td>
-                  <td>{p.phone}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="song-rows two people-rows">
+            {list.map((p) => {
+              const next = serving.get(p.id)
+              const roles = [p.voice && t(p.voice), ...(p.instrument ?? '').split(',').map((x) => x.trim())].filter(Boolean) as string[]
+              return (
+                <li key={p.id} className={p.status === 'inactive' ? 'inactive' : undefined}>
+                  <button type="button" className="song-main" onClick={() => setEditing(p)}>
+                    <Avatar name={fullName(p)} />
+                    <span className="song-text">
+                      <strong>
+                        {fullName(p)}
+                        {p.status !== 'member' && <em className={`badge ${p.status}`}>{t(STATUS_LABEL[p.status] ?? p.status)}</em>}
+                      </strong>
+                      <small>{roles.length ? roles.join(' · ') : t('No section or instrument yet')}</small>
+                      {next ? (
+                        <small className={`facts ${next.pending ? 'wait' : 'on'}`}>
+                          {t('Next: {date} · {role}', { date: fmtDate(next.date, { weekday: 'short', month: 'short', day: 'numeric' }), role: next.position })}
+                          {next.upcoming > 1 ? ` · ${t('+{n} more', { n: next.upcoming - 1 })}` : ''}
+                        </small>
+                      ) : (
+                        p.status !== 'inactive' && <small className="facts">{t('Not scheduled')}</small>
+                      )}
+                    </span>
+                  </button>
+                  <span className="contact">
+                    {p.phone.trim() && (
+                      <a className="listen out" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>
+                        {t('Call')}
+                      </a>
+                    )}
+                    {p.email.trim() ? (
+                      <a className="listen out" href={`mailto:${encodeURIComponent(p.email.trim()).replace('%40', '@')}`}>
+                        {t('Email')}
+                      </a>
+                    ) : (
+                      admin && p.status !== 'inactive' && <span className="fact wait">{t('No email')}</span>
+                    )}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
         )}
       </div>
 

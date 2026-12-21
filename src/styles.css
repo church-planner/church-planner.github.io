@@ -1287,3 +1287,19 @@ button.song-main:hover { background:var(--sunken); }
   .song-rows .listen.out { min-width:32px; padding-inline:.3rem; justify-content:center; }
   .song-rows .key { padding:.2rem .4rem; font-size:.78rem; }
 }
+
+/* People page */
+.people-rows .avatar { width:46px; height:46px; font-size:.95rem; font-weight:700; }
+.people-rows li { padding-block:.55rem; }
+.people-rows li.inactive { opacity:.6; }
+.people-rows .song-text strong { display:flex; align-items:center; gap:.5rem; }
+.people-rows .song-text strong .badge { font-style:normal; font-size:.62rem; padding:.1rem .4rem; }
+.song-text small.facts.on { color:var(--accent-strong); }
+.song-text small.facts.wait { color:#9a5800; }
+.contact { display:flex; align-items:center; gap:.35rem; flex-shrink:0; }
+.contact .fact { font-size:.72rem; white-space:nowrap; }
+.song-tools .search { min-width:14rem; }
+@media screen and (max-width:640px) {
+  .song-tools .search { flex-basis:100%; min-width:0; }
+  .contact .listen.out { min-height:36px; padding-inline:.6rem; }
+}
