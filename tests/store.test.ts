@@ -181,3 +181,27 @@ describe('backup and restore', () => {
     expect(live()).toHaveLength(3)
   })
 })
+
+describe('private cotisation drafts', () => {
+  const draft = { period: '2027-01', fields: { alex: { text: '44,50', before: 80 } } }
+
+  it('protects edits from reload without saving or persisting them', async () => {
+    store.setSheetDraft(draft)
+    expect(store.unsavedCount()).toBe(1)
+    await store.flushNow()
+    expect(store.getSheetDraft()).toEqual(draft)
+    expect([...storage.values()].join('')).not.toContain('44,50')
+    expect(db().donations).toEqual([])
+    store.setSheetDraft(null)
+    expect(store.unsavedCount()).toBe(0)
+  })
+
+  it('drops drafts on session end and ignores writes in member mode', async () => {
+    store.setSheetDraft(draft)
+    store.stopSync(false)
+    expect(store.getSheetDraft()).toBeNull()
+    await store.startSync(false, 'staff-1:staff')
+    store.setSheetDraft(draft)
+    expect(store.getSheetDraft()).toBeNull()
+  })
+})

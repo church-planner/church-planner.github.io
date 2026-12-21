@@ -647,3 +647,5 @@ body:has(.practice[open]) { overflow:hidden; }
   .practice-start { display:none; }
   .featured-service,.featured-service * { background:white!important; color:black!important; }
 }
+.cal .day.linked-day { box-shadow:inset 0 0 0 2px var(--accent); background:var(--accent-soft); }
+main > a.draft-link { display:block; margin-bottom:1rem; padding:.85rem 1rem; max-width:1180px; font-weight:650; }

@@ -16,6 +16,8 @@ export const fr: Record<string, string> = {
   'Service starts': 'Début du culte',
   'Service starts at {time}': 'Début du culte à {time}',
   'Service time to be confirmed': 'Heure du culte à confirmer',
+  'Unsaved cotisations': 'Cotisations non enregistrées',
+  'Records changed. Note your edits, discard this draft and review the latest amounts.': 'Données modifiées. Notez vos changements, annulez ce brouillon et vérifiez les nouveaux montants.',
   Practice: 'Répéter',
   'Previous song': 'Précédent',
   'Next song': 'Suivant',

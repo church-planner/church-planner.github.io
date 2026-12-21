@@ -3,7 +3,7 @@ import { useIsAdmin } from '../auth'
 import { useCotisationTotals } from '../cotisations'
 import { locale, t } from '../i18n'
 import { applySheet, monthByMember, parseAmount } from '../logic/cotisations'
-import { flushNow, unsavedPrivateCount, update, useDB, useSyncStatus } from '../store'
+import { useSheetDraft, setSheetDraft, flushNow, unsavedPrivateCount, update, useDB, useSyncStatus } from '../store'
 import { Avatar, Empty, Header, byName, downloadFile, fullName, money, toast, today } from '../ui'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -94,12 +94,14 @@ function MemberTotals() {
  */
 function AdminCotisations() {
   const db = useDB()
+  const draft = useSheetDraft()
   const thisYear = today().slice(0, 4)
-  const years = [...new Set([thisYear, ...db.donations.map((d) => d.date.slice(0, 4))])].sort().reverse()
-  const [year, setYear] = useState(thisYear)
-  const [month, setMonth] = useState(today().slice(5, 7))
+  const [year, setYear] = useState(draft?.period.slice(0, 4) ?? thisYear)
+  const [month, setMonth] = useState(draft?.period.slice(5) ?? today().slice(5, 7))
+  const years = [...new Set([thisYear, year, ...db.donations.map((d) => d.date.slice(0, 4))])].sort().reverse()
   const [q, setQ] = useState('')
-  const [draft, setDraft] = useState<Record<string, string>>({})
+  // Keep formatting while typing (e.g. "20,") even if the amount hasn't changed.
+  const [input, setInput] = useState<{ id: string; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const waiting = useSyncStatus() === 'offline' && unsavedPrivateCount() > 0
   const fmt = (n: number) => money(n, db.currency)
@@ -112,7 +114,21 @@ function AdminCotisations() {
   const known = new Set(roster.map((p) => p.id))
   const other = [...saved.entries()].filter(([id]) => !known.has(id)).reduce((s, [, n]) => s + n, 0)
 
-  const shown = (id: string) => draft[id] ?? (saved.has(id) ? String(saved.get(id)) : '')
+  const edit = (id: string, text: string) => {
+    setInput({ id, text })
+    const fields = { ...draft?.fields }
+    const before = saved.get(id) ?? null
+    if (parseAmount(text) === before) delete fields[id]
+    else fields[id] = { text, before: fields[id] ? fields[id].before : before }
+    setSheetDraft(Object.keys(fields).length ? { period: prefix, fields } : null)
+  }
+  const discard = () => {
+    setInput(null)
+    setSheetDraft(null)
+  }
+  const stale = Object.entries(draft?.fields ?? {}).some(([id, field]) =>
+    !known.has(id) || (saved.get(id) ?? null) !== field.before)
+  const shown = (id: string) => input?.id === id ? input.text : draft?.fields[id]?.text ?? (saved.has(id) ? String(saved.get(id)) : '')
   const parse = parseAmount
   const changes = roster
     .map((p) => ({ p, before: saved.has(p.id) ? saved.get(p.id)! : null, after: parse(shown(p.id)) }))
@@ -126,18 +142,18 @@ function AdminCotisations() {
   const visible = roster.filter((p) => !needle || fullName(p).toLowerCase().includes(needle))
 
   const switchTo = (apply: () => void) => {
-    if (changes.length && !confirm(t('You have unsaved amounts for this month. Discard them?'))) return
-    setDraft({})
+    if (draft && !confirm(t('You have unsaved amounts for this month. Discard them?'))) return
+    discard()
     apply()
   }
 
   const saveAll = async () => {
-    if (invalid || !changes.length || saving) return
+    if (stale || invalid || !changes.length || saving) return
     const total = newTotal
     update((d) => {
       d.donations = applySheet(d.donations, prefix, changes.map((c) => ({ personId: c.p.id, amount: c.after })))
     })
-    setDraft({})
+    discard()
     // "Saved" is only said once the server has confirmed it.
     setSaving(true)
     const result = await flushNow()
@@ -232,7 +248,8 @@ function AdminCotisations() {
                       inputMode="decimal"
                       placeholder="—"
                       value={shown(p.id)}
-                      onChange={(e) => setDraft({ ...draft, [p.id]: e.target.value })}
+                      onBlur={() => setInput(null)}
+                      onChange={(e) => edit(p.id, e.target.value)}
                       aria-invalid={Number.isNaN(value)}
                     />
                   </li>
@@ -254,19 +271,19 @@ function AdminCotisations() {
           <span>{t('Saving…')}</span>
         </div>
       )}
-      {changes.length > 0 && (
+      {(changes.length > 0 || stale) && (
         <div className="save-bar">
           <span>
-            {invalid
+            {stale ? t('Records changed. Note your edits, discard this draft and review the latest amounts.') : invalid
               ? t('Fix the amount marked in red')
               : changes.length === 1
                 ? t('1 change · new total {total}', { total: fmt(newTotal) })
                 : t('{n} changes · new total {total}', { n: changes.length, total: fmt(newTotal) })}
           </span>
-          <button className="ghost" onClick={() => setDraft({})}>
+          <button className="ghost" onClick={() => discard()}>
             {t('Discard')}
           </button>
-          <button className="primary" disabled={invalid} onClick={saveAll}>
+          <button className="primary" disabled={invalid || stale} onClick={saveAll}>
             {t('Save changes')}
           </button>
         </div>

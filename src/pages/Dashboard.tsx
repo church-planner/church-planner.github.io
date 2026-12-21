@@ -107,7 +107,7 @@ export default function Dashboard() {
           </section>
 
           {rehearsal && (
-            <a href="#/calendar" className="rehearsal-strip">
+            <a href={`#/calendar/${rehearsal.date}`} className="rehearsal-strip">
               <Icon name="calendar" size={24} />
               <span><small>{t('Next rehearsal')}</small><strong>{shortDate(rehearsal.date)} · {fmtTime(rehearsal.start)}</strong></span>
               <span aria-hidden="true">→</span>

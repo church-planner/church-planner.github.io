@@ -315,6 +315,7 @@ export async function startSync(write: boolean, owner = '') {
 
 /** Stops syncing. With `clear`, also wipes this device's copy (used on sign-out). */
 export function stopSync(clear: boolean) {
+  setSheetDraft(null)
   active = false
   canWrite = false
   clearTimeout(flushTimer)
@@ -334,7 +335,19 @@ export function stopSync(clear: boolean) {
   setStatus('local')
 }
 
-export const unsavedCount = () => pending.size
+// Unsubmitted fields survive route changes only within this admin session.
+type SheetDraft = { period: string; fields: Record<string, { text: string; before: number | null }> }
+let sheetDraft: SheetDraft | null = null
+export const getSheetDraft = () => sheetDraft
+export function setSheetDraft(next: SheetDraft | null) {
+  if (next && !canWrite) return
+  sheetDraft = next
+  notify()
+}
+export function useSheetDraft() {
+  return useSyncExternalStore(subscribe, getSheetDraft)
+}
+export const unsavedCount = () => pending.size + (sheetDraft ? Object.keys(sheetDraft.fields).length : 0)
 /** Unsent cotisation entries. These exist only in this open page, never in the device's storage. */
 export const unsavedPrivateCount = () => [...pending.values()].filter((r) => r.collection === PRIVATE).length
 

@@ -3,7 +3,7 @@ import { signOut, useAuth } from './auth'
 import { t } from './i18n'
 import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
 import { ChoirMark, Icon, type IconName } from './icons'
-import { unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
+import { useSheetDraft, unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
 import { Toasts, toast } from './ui'
 import Dashboard from './pages/Dashboard'
 
@@ -69,6 +69,7 @@ export default function App() {
   const auth = useAuth()
   const db = useDB()
   const sync = useSyncStatus()
+  const draft = useSheetDraft()
   const [section = '', id, sub] = useRoute()
   const [menuOpen, setMenuOpen] = useState(false)
   const tabs = auth.status === 'member' && auth.role === 'admin' ? ['', 'services', 'checkins', 'songs'] : ['', 'songs', 'services', 'calendar']
@@ -113,7 +114,7 @@ export default function App() {
   else if (section === 'services') page = id ? <PlanDetail id={id} edit={admin && sub === 'edit'} /> : <Services />
   else if (section === 'songs') page = <Songs />
   else if (section === 'groups') page = id ? <GroupDetail id={id} /> : <Groups />
-  else if (section === 'calendar') page = <Calendar />
+  else if (section === 'calendar') page = <Calendar requestedDay={id} />
   else if (section === 'checkins') page = <CheckIns />
   else if (section === 'finance' || section === 'giving') page = <Finance />
   else if (section === 'settings') page = <Settings />
@@ -135,7 +136,7 @@ export default function App() {
           ))}
         </div>
         <div className="sidebar-foot">
-          <div className={`sync ${sync}`}>{sync === 'offline' && unsavedPrivateCount() > 0 ? t('Offline — cotisations not sent yet. Keep this page open.') : t(SYNC_LABEL[sync])}</div>
+          <div className={`sync ${sync}`}>{admin && draft ? t('Unsaved cotisations') : sync === 'offline' && unsavedPrivateCount() > 0 ? t('Offline — cotisations not sent yet. Keep this page open.') : t(SYNC_LABEL[sync])}</div>
           <div className="who-email">
             {auth.email} · {admin ? t('Admin') : t('View only')}
           </div>
@@ -156,6 +157,9 @@ export default function App() {
         </button>
       </nav>
       <main inert={menuOpen}>
+        {admin && draft && section !== 'finance' && section !== 'giving' && (
+          <a className="notice draft-link" href="#/finance">{t('Unsaved cotisations')} · {draft.period} →</a>
+        )}
         <div className="page" key={`${section}/${id ?? ''}/${sub ?? ''}`}>
           <Suspense fallback={<p className="muted">{t('Loading…')}</p>}>{page}</Suspense>
         </div>

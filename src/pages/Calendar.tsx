@@ -23,10 +23,12 @@ function findConflict(ev: ChurchEvent, all: ChurchEvent[]) {
   )
 }
 
-export default function Calendar() {
+export default function Calendar({ requestedDay = '' }: { requestedDay?: string }) {
+  const initialDay = /^\d{4}-\d{2}-\d{2}$/.test(requestedDay) &&
+    ymd(new Date(requestedDay + 'T12:00:00')) === requestedDay ? requestedDay : ''
   const db = useDB()
   const [month, setMonth] = useState(() => {
-    const d = new Date()
+    const d = initialDay ? new Date(initialDay + 'T12:00:00') : new Date()
     return new Date(d.getFullYear(), d.getMonth(), 1)
   })
   const [editing, setEditing] = useState<ChurchEvent | null>(null)
@@ -37,7 +39,7 @@ export default function Calendar() {
   const isNew = editing ? !db.events.some((e) => e.id === editing.id) : false
 
   const [showMonth, setShowMonth] = useState(false)
-  const [day, setDay] = useState('')
+  const [day, setDay] = useState(initialDay)
   const shift = (n: number) => {
     setDay('')
     setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
@@ -115,7 +117,7 @@ export default function Calendar() {
           date === null ? (
             <div key={i} className="day out" />
           ) : (
-            <div key={i} className={`day ${date === today() ? 'today' : ''}`} onClick={() => isAdminNow() && setEditing(newEvent(date))}>
+            <div key={i} className={`day ${date === today() ? 'today' : ''} ${day === date ? 'linked-day' : ''}`} onClick={() => isAdminNow() && setEditing(newEvent(date))}>
               <span className="n">{Number(date.slice(8))}</span>
               {db.plans
                 .filter((p) => p.date === date)
