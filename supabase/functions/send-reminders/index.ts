@@ -123,7 +123,7 @@ Deno.serve(async (req: Request) => {
         church,
         heading: "You've been asked to serve",
         intro: 'Hello, this is a sample of the email people receive when they are scheduled. Nobody else received it.',
-        details: [['Service', 'Sunday Worship'], ['When', 'Sunday, January 4 at 10:00 AM'], ['Your role', 'Worship · Vocals']],
+        details: [['Service', 'Sunday Service'], ['When', 'Sunday, January 3 at 9:00 AM'], ['Call time', '8:25 AM (please arrive by then)'], ['Your role', 'Choir · Soprano']],
         button: 'Accept or decline',
         url: appUrl,
         note: `Reminders follow automatically 24 hours before each service (time zone: ${tz}).`,
@@ -154,7 +154,9 @@ Deno.serve(async (req: Request) => {
   for (const row of plans ?? []) {
     const plan = row.data as Rec
     const date = String(plan.date ?? '')
-    const time = String(plan.time || '09:00')
+    const hasTime = /^\d{2}:\d{2}$/.test(String(plan.time ?? ''))
+    const time = hasTime ? String(plan.time) : '09:00'
+    const callTime = /^\d{2}:\d{2}$/.test(String(plan.callTime ?? '')) ? String(plan.callTime) : ''
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue
     const untilStart = zonedToUtc(date, time, tz) - now
     if (untilStart <= 0) continue
@@ -162,7 +164,7 @@ Deno.serve(async (req: Request) => {
 
     const planStart = `${date} ${time}`
     const day = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
-    const when = `${day} at ${clock(time)}`
+    const when = hasTime ? `${day} at ${clock(time)}` : `${day}, time to be confirmed`
     const url = `${appUrl}#/services/${plan.id}`
 
     for (const a of (plan.assignments ?? []) as Rec[]) {
@@ -179,7 +181,9 @@ Deno.serve(async (req: Request) => {
       }
       const first = String(person.firstName ?? '').trim() || 'there'
       const role = [teamName.get(String(a.teamId)), a.position].filter(Boolean).join(' · ')
-      const details: [string, string][] = [['Service', String(plan.title ?? 'Service')], ['When', when], ['Your role', role]]
+      const details: [string, string][] = [['Service', String(plan.title ?? 'Service')], ['When', when]]
+      if (callTime) details.push(['Call time', `${clock(callTime)} (please arrive by then)`])
+      details.push(['Your role', role])
       const mail =
         kind === 'request'
           ? compose({

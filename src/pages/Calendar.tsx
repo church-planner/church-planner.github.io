@@ -3,7 +3,7 @@ import { isAdminNow } from '../auth'
 import { remove, save, uid, useDB } from '../store'
 import { useMe } from './Mine'
 import type { ChurchEvent } from '../types'
-import { Field, Header, Modal, formData, toast, today, ymd } from '../ui'
+import { Field, Header, Modal, formData, toast, today, ymd, fmtTime } from '../ui'
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -84,7 +84,7 @@ export default function Calendar() {
                     title={myRole(p.id) ? `You are serving: ${myRole(p.id)}` : p.title}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {p.time} {p.title}
+                    {fmtTime(p.time)} {p.title}
                     {myRole(p.id) && ` · You: ${myRole(p.id)}`}
                   </a>
                 ))}

@@ -147,7 +147,7 @@ export function Toasts() {
 }
 
 /** Saves a one-event calendar file; phones and desktop calendars offer to add it when opened. */
-export function downloadIcs(ev: { uid: string; title: string; date: string; time: string; description: string }) {
+export function downloadIcs(ev: { uid: string; title: string; date: string; time: string; end?: string; description: string }) {
   const esc = (s: string) => s.replace(/[\\;,]/g, (m) => '\\' + m).replace(/\n/g, '\\n')
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
   const local = (d: Date) =>
@@ -155,7 +155,8 @@ export function downloadIcs(ev: { uid: string; title: string; date: string; time
   let when: string[]
   if (ev.time) {
     const start = new Date(`${ev.date}T${ev.time}`)
-    when = [`DTSTART:${local(start)}`, `DTEND:${local(new Date(start.getTime() + 90 * 60000))}`]
+    const end = ev.end && ev.end > ev.time ? new Date(`${ev.date}T${ev.end}`) : new Date(start.getTime() + 90 * 60000)
+    when = [`DTSTART:${local(start)}`, `DTEND:${local(end)}`]
   } else when = [`DTSTART;VALUE=DATE:${ev.date.replace(/-/g, '')}`]
   const lines = [
     'BEGIN:VCALENDAR',
@@ -171,4 +172,17 @@ export function downloadIcs(ev: { uid: string; title: string; date: string; time
     'END:VCALENDAR',
   ]
   downloadFile(`${ev.title.replace(/[^\w -]/g, '').trim() || 'event'}.ics`, lines.join('\r\n'), 'text/calendar')
+}
+
+/** "19:00" -> "7:00 PM". */
+export function fmtTime(t?: string) {
+  if (!t) return ''
+  const [h, m] = t.split(':').map(Number)
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+/** "9:00 AM – 11:00 AM · Call time 8:25 AM", or "Time to be confirmed" when the start is not set. */
+export function planTimes(p: { time: string; endTime?: string; callTime?: string }) {
+  const range = p.time ? fmtTime(p.time) + (p.endTime ? ` – ${fmtTime(p.endTime)}` : '') : 'Time to be confirmed'
+  return p.callTime ? `${range} · Call time ${fmtTime(p.callTime)}` : range
 }

@@ -5,6 +5,7 @@ import { emptyDB, setDB, update, useDB } from '../store'
 import type { DB } from '../types'
 import { Field, Header, downloadFile, toast, today } from '../ui'
 import Account from './Account'
+import Install from './Install'
 import Reminders from './Reminders'
 import Team from './Team'
 
@@ -33,6 +34,7 @@ export default function Settings() {
         <Header title="Account" sub="You have view-only access. An administrator manages the church's data." />
         <div className="stack" style={{ maxWidth: 640 }}>
           <Account />
+          <Install />
         </div>
       </>
     )
@@ -58,6 +60,8 @@ export default function Settings() {
         </div>
 
         <Account />
+
+        <Install />
 
         <Team />
 

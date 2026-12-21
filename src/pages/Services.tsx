@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { remove, save, uid, update, useDB } from '../store'
 import type { Plan, Team } from '../types'
-import { Empty, Field, Header, Modal, fmtDate, formData, today } from '../ui'
+import { Empty, Field, Header, Modal, fmtDate, formData, today, planTimes } from '../ui'
 
 function PlanList({ plans }: { plans: Plan[] }) {
   return (
@@ -11,7 +11,7 @@ function PlanList({ plans }: { plans: Plan[] }) {
         return (
           <a key={p.id} className="card" href={`#/services/${p.id}`}>
             <div className="muted small">
-              {fmtDate(p.date)} {p.time && `· ${p.time}`}
+              {fmtDate(p.date)} · {planTimes(p)}
             </div>
             <h2 style={{ margin: '.2rem 0' }}>{p.title}</h2>
             {p.series && <div className="small muted">Series: {p.series}</div>}
@@ -98,7 +98,7 @@ export default function Services() {
             onSubmit={(e) => {
               const f = formData(e)
               const id = uid()
-              save('plans', { id, date: f.date, time: f.time, title: f.title, series: f.series, items: [], assignments: [] })
+              save('plans', { id, date: f.date, time: f.time, endTime: f.endTime, callTime: f.callTime, title: f.title, series: f.series, items: [], assignments: [] })
               location.hash = `#/services/${id}/edit`
             }}
           >
@@ -110,8 +110,14 @@ export default function Services() {
             <Field label="Date">
               <input name="date" type="date" defaultValue={today()} required />
             </Field>
-            <Field label="Time">
-              <input name="time" type="time" defaultValue="10:00" />
+            <Field label="Starts (leave empty if not decided)">
+              <input name="time" type="time" defaultValue="09:00" />
+            </Field>
+            <Field label="Ends (optional)">
+              <input name="endTime" type="time" />
+            </Field>
+            <Field label="Call time for the team (optional)">
+              <input name="callTime" type="time" />
             </Field>
             <div className="full">
               <Field label="Series (optional)">

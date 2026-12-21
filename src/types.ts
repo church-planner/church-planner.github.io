@@ -50,7 +50,11 @@ export interface Assignment {
 export interface Plan {
   id: string
   date: string
+  /** Service start, 24-hour HH:MM; empty when not decided yet. */
   time: string
+  /** Optional service end and the time the team must arrive, both HH:MM. */
+  endTime?: string
+  callTime?: string
   title: string
   series: string
   items: PlanItem[]

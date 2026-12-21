@@ -3,7 +3,7 @@ import { useAuth } from '../auth'
 import { supabase } from '../cloud'
 import { syncNow, useDB } from '../store'
 import type { Assignment, Person, Plan } from '../types'
-import { Avatar, downloadIcs, fmtDate, fullName, toast, today } from '../ui'
+import { Avatar, downloadIcs, fmtDate, fmtTime, fullName, planTimes, toast, today } from '../ui'
 
 /** The directory entry whose email matches the signed-in account, if any. */
 export function useMe(): Person | undefined {
@@ -19,8 +19,10 @@ const calendarFile = (plan: Plan, a: Assignment, church: string) =>
     uid: a.id,
     title: `${plan.title} — ${a.position}`,
     date: plan.date,
-    time: plan.time,
-    description: `You are serving as ${a.position} at ${church}.`,
+    // The calendar entry starts when the person has to be there.
+    time: plan.callTime || plan.time,
+    end: plan.endTime,
+    description: `You are serving as ${a.position} at ${church}.${plan.callTime && plan.time ? ` Call time ${fmtTime(plan.callTime)}, service starts ${fmtTime(plan.time)}.` : ''}`,
   })
 
 /**
@@ -100,7 +102,7 @@ export function MySchedule() {
                 <strong>{a.position}</strong>{' '}
                 <span className="muted small">· {db.teams.find((t) => t.id === a.teamId)?.name ?? 'Team'}</span>
                 <div className="muted small">
-                  <a href={`#/services/${plan.id}`}>{plan.title}</a> · {fmtDate(plan.date)} {plan.time && `· ${plan.time}`}
+                  <a href={`#/services/${plan.id}`}>{plan.title}</a> · {fmtDate(plan.date)} · {planTimes(plan)}
                 </div>
               </div>
               <Respond plan={plan} a={a} />

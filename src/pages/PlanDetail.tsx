@@ -4,7 +4,7 @@ import { supabase } from '../cloud'
 import { Respond, useMe } from './Mine'
 import { remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
-import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast } from '../ui'
+import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes } from '../ui'
 
 // Section names most churches use to break up a service; anything else can be typed in.
 const SECTIONS = ['Pre-Service', 'Worship', 'Welcome', 'Announcements', 'Offering', 'Message', 'Response', 'Communion', 'Closing', 'Post-Service']
@@ -72,7 +72,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
     <div className={edit ? 'plan-edit' : 'view-only'}>
       <Header
         title={plan.title}
-        sub={`${fmtDate(plan.date)}${plan.time ? ' · ' + plan.time : ''}${plan.series ? ' · ' + plan.series : ''}`}
+        sub={`${fmtDate(plan.date)} · ${planTimes(plan)}${plan.series ? ' · ' + plan.series : ''}`}
       >
         <a className="btn no-print" href="#/services">
           ← All plans
@@ -329,7 +329,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             className="form"
             onSubmit={(e) => {
               const f = formData(e)
-              mut((p) => Object.assign(p, { title: f.title, date: f.date, time: f.time, series: f.series }))
+              mut((p) => Object.assign(p, { title: f.title, date: f.date, time: f.time, endTime: f.endTime, callTime: f.callTime, series: f.series }))
               setEditing(false)
             }}
           >
@@ -341,8 +341,14 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             <Field label="Date">
               <input name="date" type="date" defaultValue={plan.date} required />
             </Field>
-            <Field label="Time">
+            <Field label="Starts (leave empty if not decided)">
               <input name="time" type="time" defaultValue={plan.time} />
+            </Field>
+            <Field label="Ends (optional)">
+              <input name="endTime" type="time" defaultValue={plan.endTime} />
+            </Field>
+            <Field label="Call time for the team (optional)">
+              <input name="callTime" type="time" defaultValue={plan.callTime} />
             </Field>
             <div className="full">
               <Field label="Series">
