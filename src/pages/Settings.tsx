@@ -3,7 +3,8 @@ import { sampleDB } from '../seed'
 import { useIsAdmin } from '../auth'
 import { emptyDB, setDB, update, useDB } from '../store'
 import type { DB } from '../types'
-import { Field, Header, downloadFile, toast, today } from '../ui'
+import { t } from '../i18n'
+import { Field, Header, LangSwitch, downloadFile, toast, today } from '../ui'
 import Account from './Account'
 import Install from './Install'
 import Reminders from './Reminders'
@@ -21,18 +22,26 @@ export default function Settings() {
     try {
       const data = JSON.parse(await file.text()) as Partial<DB>
       if (!ARRAYS.every((k) => Array.isArray(data[k]))) throw new Error('missing collections')
-      if (!confirm('Replace the shared church data, for everyone, with the contents of that backup?')) return
+      if (!confirm(t('Replace the shared church data, for everyone, with the contents of that backup?'))) return
       setDB({ ...emptyDB(), ...data })
     } catch {
-      toast('That file is not a Church Planner backup.')
+      toast(t('That file is not a Church Planner backup.'))
     }
   }
+
+  const language = (
+    <div className="card">
+      <h2>{t('Language')}</h2>
+      <LangSwitch />
+    </div>
+  )
 
   if (!admin)
     return (
       <>
-        <Header title="Account" />
+        <Header title={t('Account')} />
         <div className="stack" style={{ maxWidth: 640 }}>
+          {language}
           <Account />
           <Install />
         </div>
@@ -41,15 +50,17 @@ export default function Settings() {
 
   return (
     <>
-      <Header title="Settings" />
+      <Header title={t('Settings')} />
       <div className="stack" style={{ maxWidth: 640 }}>
+        {language}
+
         <div className="card">
-          <h2>Church</h2>
+          <h2>{t('Church')}</h2>
           <div className="form">
-            <Field label="Church name">
+            <Field label={t('Church name')}>
               <input value={db.churchName} onChange={(e) => update((d) => (d.churchName = e.target.value))} />
             </Field>
-            <Field label="Currency code (USD, EUR, KES, NGN, RWF…)">
+            <Field label={t('Currency code (USD, EUR, KES, NGN, RWF…)')}>
               <input
                 value={db.currency}
                 maxLength={3}
@@ -68,18 +79,18 @@ export default function Settings() {
         <Reminders />
 
         <div className="card">
-          <h2>Backup and restore</h2>
+          <h2>{t('Backup and restore')}</h2>
           <p className="muted small">
-            Keep an extra copy of your data. Restoring replaces it for everyone.
+            {t('Keep an extra copy of your data. Restoring replaces it for everyone.')}
           </p>
           <div className="row" style={{ marginTop: '.75rem' }}>
             <button
               className="primary"
               onClick={() => downloadFile(`church-planner-backup-${today()}.json`, JSON.stringify(db, null, 2), 'application/json')}
             >
-              Download backup
+              {t('Download backup')}
             </button>
-            <button onClick={() => fileInput.current?.click()}>Restore from backup</button>
+            <button onClick={() => fileInput.current?.click()}>{t('Restore from backup')}</button>
             <input
               ref={fileInput}
               type="file"
@@ -95,27 +106,27 @@ export default function Settings() {
         </div>
 
         <div className="card">
-          <h2>Erase data</h2>
-          <p className="muted small">Clears everything for everyone. Download a backup first.</p>
+          <h2>{t('Erase data')}</h2>
+          <p className="muted small">{t('Clears everything for everyone. Download a backup first.')}</p>
           <div className="row" style={{ marginTop: '.75rem' }}>
             {import.meta.env.DEV && (
               <button
                 onClick={() => {
-                  if (!hasData || confirm('Replace your current data with the sample church?')) setDB(sampleDB())
+                  if (!hasData || confirm(t('Replace your current data with the sample church?'))) setDB(sampleDB())
                 }}
               >
-                Load sample data
+                {t('Load sample data')}
               </button>
             )}
             <button
               className="danger"
               disabled={!hasData}
               onClick={() => {
-                if (confirm('Erase ALL church data for everyone on the team? This cannot be undone unless you have a backup.'))
+                if (confirm(t('Erase ALL church data for everyone on the team? This cannot be undone unless you have a backup.')))
                   setDB({ ...emptyDB(), churchName: db.churchName, currency: db.currency })
               }}
             >
-              Erase all data
+              {t('Erase all data')}
             </button>
           </div>
         </div>

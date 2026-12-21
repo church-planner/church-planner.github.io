@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { recheck, signOut } from './auth'
 import { APP_URL, linkError, supabase } from './cloud'
-import { Field, formData } from './ui'
+import { t } from './i18n'
+import { Field, LangSwitch, formData } from './ui'
 
 function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -17,17 +18,20 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
           <span className="brand-mark">C</span>
           Church Planner
         </div>
-        <p className="auth-quote">Plan Sundays and care for your people, in one place.</p>
+        <p className="auth-quote">{t('Plan Sundays and care for your people, in one place.')}</p>
         <ul className="auth-points">
-          <li>Services, songs and volunteer schedules</li>
-          <li>Groups, events and check-ins</li>
-          <li>Contributions logged in one place</li>
+          <li>{t('Services, songs and volunteer schedules')}</li>
+          <li>{t('Groups, events and check-ins')}</li>
+          <li>{t('Contributions logged in one place')}</li>
         </ul>
       </aside>
       <div className="auth-main">
         <div className="auth-card">
           <h1>{title}</h1>
           {children}
+          <div style={{ marginTop: '1.4rem' }}>
+            <LangSwitch />
+          </div>
         </div>
       </div>
     </div>
@@ -37,7 +41,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
 export function Login() {
   const [mode, setMode] = useState<'in' | 'up' | 'forgot'>('in')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(linkError && `That email link did not work: ${linkError}.`)
+  const [error, setError] = useState(linkError && t('That email link did not work: {error}.', { error: linkError }))
   const [info, setInfo] = useState('')
 
   const switchTo = (m: typeof mode) => {
@@ -62,24 +66,24 @@ export function Login() {
       if (error) setError(error.message)
       else if (!data.session) {
         setMode('in')
-        setInfo('Account created. Open the confirmation link we emailed you, then sign in here.')
+        setInfo(t('Account created. Open the confirmation link we emailed you, then sign in here.'))
       }
     } else {
       const { error } = await supabase.auth.resetPasswordForEmail(f.email, { redirectTo: APP_URL })
       if (error) setError(error.message)
-      else setInfo('If that email has an account, a reset link is on its way. Open it in this browser.')
+      else setInfo(t('If that email has an account, a reset link is on its way. Open it in this browser.'))
     }
     setBusy(false)
   }
 
   return (
-    <Shell title={mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create your account' : 'Reset your password'}>
+    <Shell title={mode === 'in' ? t('Sign in') : mode === 'up' ? t('Create your account') : t('Reset your password')}>
       <form className="stack" style={{ gap: '.8rem' }} onSubmit={(e) => void submit(formData(e))}>
-        <Field label="Email">
+        <Field label={t('Email')}>
           <input name="email" type="email" autoComplete="email" required autoFocus />
         </Field>
         {mode !== 'forgot' && (
-          <Field label={mode === 'up' ? 'Password (at least 8 characters)' : 'Password'}>
+          <Field label={mode === 'up' ? t('Password (at least 8 characters)') : t('Password')}>
             <input
               name="password"
               type="password"
@@ -92,30 +96,29 @@ export function Login() {
         {error && <p className="notice bad">{error}</p>}
         {info && <p className="notice good">{info}</p>}
         <button className="primary" disabled={busy}>
-          {busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Send reset link'}
+          {busy ? t('Please wait…') : mode === 'in' ? t('Sign in') : mode === 'up' ? t('Create account') : t('Send reset link')}
         </button>
       </form>
       <div className="auth-links">
         {mode !== 'in' && (
           <button className="ghost" onClick={() => switchTo('in')}>
-            Back to sign in
+            {t('Back to sign in')}
           </button>
         )}
         {mode === 'in' && (
           <>
             <button className="ghost" onClick={() => switchTo('up')}>
-              Create an account
+              {t('Create an account')}
             </button>
             <button className="ghost" onClick={() => switchTo('forgot')}>
-              Forgot password?
+              {t('Forgot password?')}
             </button>
           </>
         )}
       </div>
       {mode === 'up' && (
         <p className="muted small">
-          The first account created becomes the church administrator. Everyone after that needs the administrator's
-          approval before they can see any data.
+          {t("The first account created becomes the church administrator. Everyone after that needs the administrator's approval before they can see any data.")}
         </p>
       )}
     </Shell>
@@ -126,8 +129,8 @@ export function MfaChallenge() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   return (
-    <Shell title="Enter your code">
-      <p style={{ marginBottom: '.8rem' }}>Open your authenticator app and enter the 6-digit code for Church Planner.</p>
+    <Shell title={t('Enter your code')}>
+      <p style={{ marginBottom: '.8rem' }}>{t('Open your authenticator app and enter the 6-digit code for Church Planner.')}</p>
       <form
         className="stack"
         style={{ gap: '.8rem' }}
@@ -139,40 +142,40 @@ export function MfaChallenge() {
           if (!factor) return void recheck()
           const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code })
           setBusy(false)
-          if (error) setError('That code is not right. Enter the newest code from your app.')
+          if (error) setError(t('That code is not right. Enter the newest code from your app.'))
           else void recheck()
         }}
       >
-        <Field label="6-digit code">
+        <Field label={t('6-digit code')}>
           <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" required autoFocus />
         </Field>
         {error && <p className="notice bad">{error}</p>}
         <button className="primary" disabled={busy}>
-          Verify
+          {t('Verify')}
         </button>
       </form>
       <div className="auth-links">
         <button className="ghost" onClick={() => void signOut()}>
-          Sign in as someone else
+          {t('Sign in as someone else')}
         </button>
       </div>
-      <p className="muted small">Lost your phone? Ask an administrator to reset your two-step verification.</p>
+      <p className="muted small">{t('Lost your phone? Ask an administrator to reset your two-step verification.')}</p>
     </Shell>
   )
 }
 
 export function Pending({ email }: { email: string }) {
   return (
-    <Shell title="Waiting for approval">
+    <Shell title={t('Waiting for approval')}>
       <p>
-        You're signed in as <strong>{email}</strong>, but an administrator of this church needs to approve your access.
-        Ask them to open <em>Settings → Team access</em>.
+        {t("You're signed in as")} <strong>{email}</strong>
+        {t(', but an administrator of this church needs to approve your access. Ask them to open')} <em>{t('Settings → Team access')}</em>.
       </p>
       <div className="row" style={{ marginTop: '1rem' }}>
         <button className="primary" onClick={() => void recheck()}>
-          Check again
+          {t('Check again')}
         </button>
-        <button onClick={() => void signOut()}>Sign out</button>
+        <button onClick={() => void signOut()}>{t('Sign out')}</button>
       </div>
     </Shell>
   )
@@ -181,8 +184,8 @@ export function Pending({ email }: { email: string }) {
 export function NewPassword({ invite }: { invite: boolean }) {
   const [error, setError] = useState('')
   return (
-    <Shell title={invite ? 'Welcome! Choose a password' : 'Choose a new password'}>
-      {invite && <p style={{ marginBottom: '.8rem' }}>You've been invited to your church's planner. Set a password to finish.</p>}
+    <Shell title={invite ? t('Welcome! Choose a password') : t('Choose a new password')}>
+      {invite && <p style={{ marginBottom: '.8rem' }}>{t("You've been invited to your church's planner. Set a password to finish.")}</p>}
       <form
         className="stack"
         style={{ gap: '.8rem' }}
@@ -193,11 +196,11 @@ export function NewPassword({ invite }: { invite: boolean }) {
           else void recheck()
         }}
       >
-        <Field label={invite ? 'Password (at least 8 characters)' : 'New password (at least 8 characters)'}>
+        <Field label={invite ? t('Password (at least 8 characters)') : t('New password (at least 8 characters)')}>
           <input name="password" type="password" minLength={8} autoComplete="new-password" required autoFocus />
         </Field>
         {error && <p className="notice bad">{error}</p>}
-        <button className="primary">Save password</button>
+        <button className="primary">{t('Save password')}</button>
       </form>
     </Shell>
   )
@@ -218,9 +221,9 @@ export function Message({ title, text, retry }: { title: string; text?: string; 
       {retry && (
         <div className="row" style={{ marginTop: '1rem' }}>
           <button className="primary" onClick={() => void recheck()}>
-            Try again
+            {t('Try again')}
           </button>
-          <button onClick={() => void signOut()}>Sign out</button>
+          <button onClick={() => void signOut()}>{t('Sign out')}</button>
         </div>
       )}
     </Shell>

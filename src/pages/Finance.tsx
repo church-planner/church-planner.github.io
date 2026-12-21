@@ -30,15 +30,15 @@ function MemberTotals() {
 
   return (
     <>
-      <Header title="Cotisations">
-        <select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month">
+      <Header title={t('Cotisations')}>
+        <select value={month} onChange={(e) => setMonth(e.target.value)} aria-label={t('Month')}>
           {MONTHS.map((m, i) => (
             <option key={m} value={String(i + 1).padStart(2, '0')}>
-              {m}
+              {t(m)}
             </option>
           ))}
         </select>
-        <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year">
+        <select value={year} onChange={(e) => setYear(e.target.value)} aria-label={t('Year')}>
           {years.map((y) => (
             <option key={y}>{y}</option>
           ))}
@@ -46,29 +46,29 @@ function MemberTotals() {
       </Header>
       <div className="card total-card">
         <div className="label">
-          {MONTHS[Number(month) - 1]} {year}
+          {t(MONTHS[Number(month) - 1])} {year}
         </div>
         {state === 'loading' ? (
-          <p className="muted">Loading…</p>
+          <p className="muted">{t('Loading…')}</p>
         ) : state === 'error' ? (
-          <p className="muted">The total is not available right now. Please try again later.</p>
+          <p className="muted">{t('The total is not available right now. Please try again later.')}</p>
         ) : (
           <>
             <div className="big-total">{fmt(months.get(`${year}-${month}`) ?? 0)}</div>
-            <div className="muted">Total collected</div>
+            <div className="muted">{t('Total collected')}</div>
           </>
         )}
         {state === 'ready' && (
           <ul className="items" style={{ marginTop: '1.2rem', textAlign: 'left' }}>
             {others.map((m) => (
               <li key={m.key}>
-                <div className="grow">{m.name}</div>
+                <div className="grow">{t(m.name)}</div>
                 <span>{fmt(months.get(m.key) ?? 0)}</span>
               </li>
             ))}
             <li>
               <div className="grow">
-                <strong>Total {year}</strong>
+                <strong>{t('Total {year}', { year })}</strong>
               </div>
               <strong>{fmt(yearTotal)}</strong>
             </li>
@@ -125,7 +125,7 @@ function AdminCotisations() {
   const visible = roster.filter((p) => !needle || fullName(p).toLowerCase().includes(needle))
 
   const switchTo = (apply: () => void) => {
-    if (changes.length && !confirm('You have unsaved amounts for this month. Discard them?')) return
+    if (changes.length && !confirm(t('You have unsaved amounts for this month. Discard them?'))) return
     setDraft({})
     apply()
   }
@@ -139,12 +139,14 @@ function AdminCotisations() {
     setDraft({})
     // "Saved" is only said once the server has confirmed it.
     setSaving(true)
-    const ok = await flushNow()
+    const result = await flushNow()
     setSaving(false)
     toast(
-      ok
+      result === 'saved'
         ? t('Saved. {month} total: {total}', { month: t(MONTHS[Number(month) - 1]), total: fmt(total) })
-        : t('Not saved yet. Your amounts are kept on this screen and will be sent again automatically when the connection is back.'),
+        : result === 'conflict'
+          ? t('Not everything was saved: someone else changed some of these amounts first. Check the sheet and enter your change again.')
+          : t('Not saved yet. Keep this page open: your amounts will be sent automatically when the connection is back.'),
     )
   }
 
@@ -154,49 +156,49 @@ function AdminCotisations() {
       const t = String(v)
       return `"${(typeof v === 'string' && /^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`
     }
-    const rows = [['Month', 'Member', 'Amount'], ...roster.map((p) => [prefix, fullName(p), saved.has(p.id) ? saved.get(p.id)!.toFixed(2) : ''])]
-    if (other > 0) rows.push([prefix, 'Other entries', other.toFixed(2)])
-    rows.push([prefix, 'Total', (other + roster.reduce((n, p) => n + (saved.get(p.id) ?? 0), 0)).toFixed(2)])
+    const rows = [[t('Month'), t('Member'), t('Amount')], ...roster.map((p) => [prefix, fullName(p), saved.has(p.id) ? saved.get(p.id)!.toFixed(2) : ''])]
+    if (other > 0) rows.push([prefix, t('Other entries'), other.toFixed(2)])
+    rows.push([prefix, t('Total'),(other + roster.reduce((n, p) => n + (saved.get(p.id) ?? 0), 0)).toFixed(2)])
     downloadFile(`cotisations-${prefix}.csv`, rows.map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv')
   }
 
   return (
     <>
-      <Header title="Cotisations">
-        <select value={month} onChange={(e) => switchTo(() => setMonth(e.target.value))} aria-label="Month">
+      <Header title={t('Cotisations')}>
+        <select value={month} onChange={(e) => switchTo(() => setMonth(e.target.value))} aria-label={t('Month')}>
           {MONTHS.map((m, i) => (
             <option key={m} value={String(i + 1).padStart(2, '0')}>
-              {m}
+              {t(m)}
             </option>
           ))}
         </select>
-        <select value={year} onChange={(e) => switchTo(() => setYear(e.target.value))} aria-label="Year">
+        <select value={year} onChange={(e) => switchTo(() => setYear(e.target.value))} aria-label={t('Year')}>
           {years.map((y) => (
             <option key={y}>{y}</option>
           ))}
         </select>
         <button onClick={exportCsv} disabled={!roster.length}>
-          Export
+          {t('Export')}
         </button>
       </Header>
 
       <div className="card sheet-summary">
         <div>
           <div className="label">
-            {MONTHS[Number(month) - 1]} {year}
+            {t(MONTHS[Number(month) - 1])} {year}
           </div>
           <div className="big-total">{fmt(newTotal)}</div>
-          {changes.length > 0 && <div className="muted small">after saving</div>}
+          {changes.length > 0 && <div className="muted small">{t('after saving')}</div>}
         </div>
         <div className="muted" style={{ textAlign: 'right' }}>
           <div>
             <strong style={{ color: 'var(--ink)' }}>
-              {contributed} of {roster.length}
+              {t('{n} of {m}', { n: contributed, m: roster.length })}
             </strong>{' '}
-            contributed
+            {t('contributed')}
           </div>
           <div className="small">
-            {year} so far: {fmt(yearTotal)}
+            {t('{year} so far: {total}', { year, total: fmt(yearTotal) })}
           </div>
         </div>
       </div>
@@ -204,11 +206,12 @@ function AdminCotisations() {
       <div className="card" style={{ marginTop: '1rem' }}>
         {roster.length === 0 ? (
           <Empty>
-            Add your choir members in <a href="#/people">People</a> first.
+            {t('Add your choir members in')} <a href="#/people">{t('People')}</a>
+            {t(' first.')}
           </Empty>
         ) : (
           <>
-            {roster.length > 8 && <input placeholder="Search members" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: '.6rem' }} />}
+            {roster.length > 8 && <input placeholder={t('Search members')}value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: '.6rem' }} />}
             <ul className="items sheet">
               {visible.map((p) => {
                 const value = parse(shown(p.id))
@@ -235,7 +238,7 @@ function AdminCotisations() {
                 )
               })}
             </ul>
-            {other > 0 && <p className="muted small" style={{ marginTop: '.6rem' }}>Includes {fmt(other)} from earlier entries not tied to a current member.</p>}
+            {other > 0 && <p className="muted small" style={{ marginTop: '.6rem' }}>{t('Includes {amount} from earlier entries not tied to a current member.', { amount: fmt(other) })}</p>}
           </>
         )}
       </div>
@@ -248,13 +251,17 @@ function AdminCotisations() {
       {changes.length > 0 && (
         <div className="save-bar">
           <span>
-            {invalid ? 'Fix the amount marked in red' : `${changes.length} ${changes.length === 1 ? 'change' : 'changes'} · new total ${fmt(newTotal)}`}
+            {invalid
+              ? t('Fix the amount marked in red')
+              : changes.length === 1
+                ? t('1 change · new total {total}', { total: fmt(newTotal) })
+                : t('{n} changes · new total {total}', { n: changes.length, total: fmt(newTotal) })}
           </span>
           <button className="ghost" onClick={() => setDraft({})}>
-            Discard
+            {t('Discard')}
           </button>
           <button className="primary" disabled={invalid} onClick={saveAll}>
-            Save changes
+            {t('Save changes')}
           </button>
         </div>
       )}

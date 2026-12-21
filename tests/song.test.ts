@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest'
+import { songTarget } from '../src/logic/song'
+
+describe('song links', () => {
+  it('recognises the three services and builds the address that opens their app', () => {
+    expect(songTarget('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=x')).toMatchObject({ label: 'Spotify', app: 'spotify:track:4uLU6hMCjMI75M1A2tKUQC' })
+    expect(songTarget('https://www.youtube.com/watch?v=abc123')).toMatchObject({ label: 'YouTube', app: 'youtube://www.youtube.com/watch?v=abc123' })
+    expect(songTarget('https://youtu.be/abc123')).toMatchObject({ label: 'YouTube' })
+    expect(songTarget('https://music.apple.com/us/album/x/123?i=456')).toMatchObject({ label: 'Apple Music', app: 'music://music.apple.com/us/album/x/123?i=456' })
+  })
+  it('falls back to a plain link for any other website', () => {
+    expect(songTarget('https://example.org/song')).toEqual({ label: 'Listen', href: 'https://example.org/song', app: '' })
+  })
+  it('refuses anything that is not a web address, so a stored value can never run script', () => {
+    for (const bad of ['', undefined, 'not a link', 'javascript:alert(1)', 'data:text/html,<script>1</script>', 'file:///etc/passwd', 'spotify:track:1'])
+      expect(songTarget(bad)).toBeNull()
+  })
+  it('is not fooled by look-alike hosts', () => {
+    expect(songTarget('https://open.spotify.com.evil.example/track/1')?.label).toBe('Listen')
+    expect(songTarget('https://evil.example/?u=youtube.com')?.label).toBe('Listen')
+  })
+})

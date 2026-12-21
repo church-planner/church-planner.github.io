@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { isAdminNow } from '../auth'
+import { locale, t } from '../i18n'
 import { remove, save, uid, useDB } from '../store'
 import { useMe } from './Mine'
 import type { ChurchEvent } from '../types'
@@ -47,25 +48,25 @@ export default function Calendar() {
 
   return (
     <>
-      <Header title="Calendar">
-        <button onClick={() => shift(-1)} aria-label="Previous month">
+      <Header title={t('Calendar')}>
+        <button onClick={() => shift(-1)} aria-label={t('Previous month')}>
           ←
         </button>
         <strong style={{ minWidth: '9.5rem', textAlign: 'center' }}>
-          {month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+          {month.toLocaleDateString(locale(),{ month: 'long', year: 'numeric' })}
         </strong>
-        <button onClick={() => shift(1)} aria-label="Next month">
+        <button onClick={() => shift(1)} aria-label={t('Next month')}>
           →
         </button>
         <button className="primary admin-only" onClick={() => setEditing(newEvent(today()))}>
-          New event
+          {t('New event')}
         </button>
       </Header>
 
       <div className="cal">
         {DOW.map((d) => (
           <div key={d} className="dow">
-            {d}
+            {t(d)}
           </div>
         ))}
         {cells.map((date, i) =>
@@ -81,11 +82,11 @@ export default function Calendar() {
                     key={p.id}
                     className={myRole(p.id) ? 'chip plan mine' : 'chip plan'}
                     href={`#/services/${p.id}`}
-                    title={myRole(p.id) ? `You are serving: ${myRole(p.id)}` : p.title}
+                    title={myRole(p.id) ? t('You are serving: {role}', { role: myRole(p.id) ?? '' }) : p.title}
                     onClick={(e) => e.stopPropagation()}
                   >
                     {fmtTime(p.time)} {p.title}
-                    {myRole(p.id) && ` · You: ${myRole(p.id)}`}
+                    {myRole(p.id) && ` · ${t('You: {role}', { role: myRole(p.id) ?? '' })}`}
                   </a>
                 ))}
               {db.events
@@ -109,37 +110,47 @@ export default function Calendar() {
       </div>
 
       {editing && (
-        <Modal title={isNew ? 'New event' : 'Edit event'} onClose={() => setEditing(null)}>
+        <Modal title={isNew ? t('New event') : t('Edit event')} onClose={() => setEditing(null)}>
           <form
             className="form"
             onSubmit={(e) => {
               const ev: ChurchEvent = { ...editing, ...formData(e) }
-              if (ev.start && ev.end && ev.end <= ev.start) return toast('The end time must be after the start time.')
+              if (ev.start && ev.end && ev.end <= ev.start) return toast(t('The end time must be after the start time.'))
               const clash = findConflict(ev, db.events)
-              if (clash && !confirm(`"${clash.title}" already has ${clash.room} from ${clash.start} to ${clash.end} that day. Save anyway?`))
+              if (
+                clash &&
+                !confirm(
+                  t('"{title}" already has {room} from {start} to {end} that day. Save anyway?', {
+                    title: clash.title,
+                    room: clash.room,
+                    start: clash.start,
+                    end: clash.end,
+                  }),
+                )
+              )
                 return
               save('events', ev)
               setEditing(null)
             }}
           >
             <div className="full">
-              <Field label="Title">
+              <Field label={t('Title')}>
                 <input name="title" defaultValue={editing.title} required autoFocus />
               </Field>
             </div>
             <div className="full">
-              <Field label="Date">
+              <Field label={t('Date')}>
                 <input name="date" type="date" defaultValue={editing.date} required />
               </Field>
             </div>
-            <Field label="Starts">
+            <Field label={t('Starts')}>
               <input name="start" type="time" defaultValue={editing.start} />
             </Field>
-            <Field label="Ends">
+            <Field label={t('Ends')}>
               <input name="end" type="time" defaultValue={editing.end} />
             </Field>
             <div className="full">
-              <Field label="Room (used to warn about double bookings)">
+              <Field label={t('Room (used to warn about double bookings)')}>
                 <input name="room" defaultValue={editing.room} list="rooms" />
               </Field>
               <datalist id="rooms">
@@ -149,7 +160,7 @@ export default function Calendar() {
               </datalist>
             </div>
             <div className="full">
-              <Field label="Description">
+              <Field label={t('Description')}>
                 <textarea name="description" rows={3} defaultValue={editing.description} />
               </Field>
             </div>
@@ -161,16 +172,16 @@ export default function Calendar() {
                   type="button"
                   className="danger"
                   onClick={() => {
-                    if (confirm(`Delete "${editing.title}"?`)) {
+                    if (confirm(t('Delete "{title}"?', { title: editing.title }))) {
                       remove('events', editing.id)
                       setEditing(null)
                     }
                   }}
                 >
-                  Delete
+                  {t('Delete')}
                 </button>
               )}
-              <button className="primary">Save</button>
+              <button className="primary">{t('Save')}</button>
             </div>
           </form>
         </Modal>

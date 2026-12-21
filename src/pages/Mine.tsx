@@ -23,7 +23,9 @@ const calendarFile = (plan: Plan, a: Assignment, church: string) =>
     // The calendar entry starts when the person has to be there.
     time: plan.callTime || plan.time,
     end: plan.endTime,
-    description: `You are serving as ${a.position} at ${church}.${plan.callTime && plan.time ? ` Call time ${fmtTime(plan.callTime)}, service starts ${fmtTime(plan.time)}.` : ''}`,
+    description:
+      t('You are serving as {position} at {church}.', { position: a.position, church }) +
+      (plan.callTime && plan.time ? ' ' + t('Call time {call}, service starts {start}.', { call: fmtTime(plan.callTime), start: fmtTime(plan.time) }) : ''),
   })
 
 /**
@@ -43,28 +45,28 @@ export function Respond({ plan, a }: { plan: Plan; a: Assignment }) {
       if (status === 'confirmed') {
         // Accepting puts it on the app calendar and hands the phone a calendar entry.
         calendarFile(plan, a, db.churchName)
-        toast('Accepted. It is on your calendar here, and a calendar file was saved for your phone.')
-      } else toast('Declined. Your leader can see you are not available.')
+        toast(t('Accepted. It is on your calendar here, and a calendar file was saved for your phone.'))
+      } else toast(t('Declined. Your leader can see you are not available.'))
     }
     setBusy(false)
   }
 
   return (
     <span className="row respond no-print">
-      {a.status !== 'pending' && <span className={`badge ${a.status}`}>{a.status === 'confirmed' ? 'Accepted' : 'Declined'}</span>}
+      {a.status !== 'pending' && <span className={`badge ${a.status}`}>{a.status === 'confirmed' ? t('Accepted') : t('Declined')}</span>}
       {a.status !== 'confirmed' && (
         <button className="primary sm" disabled={busy} onClick={() => void respond('confirmed')}>
-          Accept
+          {t('Accept')}
         </button>
       )}
       {a.status !== 'declined' && (
         <button className="sm danger" disabled={busy} onClick={() => void respond('declined')}>
-          Decline
+          {t('Decline')}
         </button>
       )}
       {a.status === 'confirmed' && (
         <button className="ghost sm" onClick={() => calendarFile(plan, a, db.churchName)}>
-          Add to my calendar
+          {t('Add to my calendar')}
         </button>
       )}
     </span>
@@ -87,10 +89,10 @@ export function MySchedule() {
 
   return (
     <div className="card">
-      <div className="label">My schedule</div>
+      <div className="label">{t('My schedule')}</div>
       {mine.length === 0 ? (
-        <p className="muted" title={me ? undefined : `No entry in People uses ${auth.email} yet`}>
-          You're not scheduled for anything yet.
+        <p className="muted" title={me ? undefined : t('No entry in People uses {email} yet', { email: auth.email })}>
+          {t("You're not scheduled for anything yet.")}
         </p>
       ) : (
         <ul className="items">
@@ -101,7 +103,7 @@ export function MySchedule() {
                   <strong>{plan.title}</strong>
                 </a>
                 <div className="muted small">
-                  {fmtDate(plan.date, { weekday: 'short', month: 'short', day: 'numeric' })}, {fmtTime(plan.callTime || plan.time) || 'time to be confirmed'} · {a.position}
+                  {fmtDate(plan.date, { weekday: 'short', month: 'short', day: 'numeric' })}, {fmtTime(plan.callTime || plan.time) || t('time to be confirmed')} · {a.position}
                 </div>
               </div>
               <Respond plan={plan} a={a} />
@@ -123,7 +125,7 @@ export function Birthdays() {
   if (list.length === 0) return null
   return (
     <div className="card">
-      <div className="label">Birthdays this month</div>
+      <div className="label">{t('Birthdays this month')}</div>
       <ul className="items">
         {list.map((p) => (
           <li key={p.id}>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../cloud'
+import { t } from '../i18n'
 import { update, useDB } from '../store'
 import { Field } from '../ui'
 
@@ -26,23 +27,22 @@ export default function Reminders() {
       const detail = await (error as { context?: Response }).context?.json().catch(() => null)
       return setResult({ ok: false, text: detail?.error ?? error.message })
     }
-    setResult({ ok: true, text: `Sample email sent to ${(data as { to: string }).to}. Serving emails are working.` })
+    setResult({ ok: true, text: t('Sample email sent to {email}. Serving emails are working.', { email: (data as { to: string }).to }) })
   }
 
   return (
     <div className="card">
-      <h2>Serving emails</h2>
+      <h2>{t('Serving emails')}</h2>
       <p className="muted small">
-        People get an email when you schedule them and a reminder 24 hours before. It goes to the email on their
-        entry in People.
+        {t('People get an email when you schedule them and a reminder 24 hours before. It goes to the email on their entry in People.')}
       </p>
       <label className="row" style={{ margin: '.8rem 0', gap: '.6rem' }}>
         <input type="checkbox" checked={db.reminders} onChange={(e) => update((d) => (d.reminders = e.target.checked))} />
-        <span>Send serving emails automatically</span>
+        <span>{t('Send serving emails automatically')}</span>
       </label>
-      <Field label="Church time zone">
+      <Field label={t('Church time zone')}>
         <select value={db.timezone} onChange={(e) => update((d) => (d.timezone = e.target.value))}>
-          {!ZONES.includes(db.timezone) && <option value={db.timezone}>{db.timezone || 'Choose…'}</option>}
+          {!ZONES.includes(db.timezone) && <option value={db.timezone}>{db.timezone || t('Choose…')}</option>}
           {ZONES.map((z) => (
             <option key={z}>{z}</option>
           ))}
@@ -50,7 +50,7 @@ export default function Reminders() {
       </Field>
       <div className="row" style={{ marginTop: '.9rem' }}>
         <button disabled={busy} onClick={() => void test()}>
-          {busy ? 'Sending…' : 'Send me a sample email'}
+          {busy ? t('Sending…') : t('Send me a sample email')}
         </button>
       </div>
       {result && (

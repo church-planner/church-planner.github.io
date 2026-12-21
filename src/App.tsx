@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
 import { t } from './i18n'
 import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
@@ -6,16 +6,18 @@ import { Icon, type IconName } from './icons'
 import { unsavedCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
 import { Toasts, toast } from './ui'
 import Dashboard from './pages/Dashboard'
-import People from './pages/People'
-import Services from './pages/Services'
-import PlanDetail from './pages/PlanDetail'
-import Songs from './pages/Songs'
-import Groups from './pages/Groups'
-import GroupDetail from './pages/GroupDetail'
-import Calendar from './pages/Calendar'
-import CheckIns from './pages/CheckIns'
-import Finance from './pages/Finance'
-import Settings from './pages/Settings'
+
+// Home loads with the app; every other page is fetched the first time it is opened.
+const People = lazy(() => import('./pages/People'))
+const Services = lazy(() => import('./pages/Services'))
+const PlanDetail = lazy(() => import('./pages/PlanDetail'))
+const Songs = lazy(() => import('./pages/Songs'))
+const Groups = lazy(() => import('./pages/Groups'))
+const GroupDetail = lazy(() => import('./pages/GroupDetail'))
+const Calendar = lazy(() => import('./pages/Calendar'))
+const CheckIns = lazy(() => import('./pages/CheckIns'))
+const Finance = lazy(() => import('./pages/Finance'))
+const Settings = lazy(() => import('./pages/Settings'))
 
 const NAV = [
   ['', 'Home'],
@@ -51,7 +53,15 @@ function useRoute() {
 
 export function confirmSignOut() {
   const n = unsavedCount()
-  if (n && !confirm(`${n} change(s) have not reached the server yet and will be lost if you sign out now. Sign out anyway?`)) return
+  if (
+    n &&
+    !confirm(
+      n === 1
+        ? t('1 change has not reached the server yet and will be lost if you sign out now. Sign out anyway?')
+        : t('{n} changes have not reached the server yet and will be lost if you sign out now. Sign out anyway?', { n }),
+    )
+  )
+    return
   void signOut()
 }
 
@@ -78,14 +88,14 @@ export default function App() {
     if (needsZone) update((d) => (d.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone))
   }, [needsZone])
 
-  if (auth.status === 'loading') return <Message title="Loading…" />
+  if (auth.status === 'loading') return <Message title={t('Loading…')} />
   if (auth.status === 'signedOut') return <Login />
   if (auth.status === 'recovery') return <NewPassword invite={auth.invite} />
   if (auth.status === 'mfa') return <MfaChallenge />
   if (auth.status === 'pending') return <Pending email={auth.email} />
-  if (auth.status === 'error') return <Message title="Can't connect" text={auth.message} retry />
+  if (auth.status === 'error') return <Message title={t("Can't connect")} text={auth.message} retry />
   // Hold the app back until the first download finishes, so nobody edits a stale copy.
-  if (sync === 'loading' || sync === 'local') return <Message title="Loading your church data…" />
+  if (sync === 'loading' || sync === 'local') return <Message title={t('Loading your church data…')} />
 
   const admin = auth.role === 'admin'
   let page
@@ -102,7 +112,7 @@ export default function App() {
   return (
     <div className={admin ? 'app' : 'app view-only'}>
       <nav className={menuOpen ? 'sidebar open' : 'sidebar'}>
-        <button className="menu-btn" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+        <button className="menu-btn" aria-label={menuOpen ? t('Close menu') : t('Open menu')} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
           <span />
           <span />
           <span />
@@ -115,23 +125,23 @@ export default function App() {
           {NAV.map(([path, label]) => (
             <a key={path} href={`#/${path}`} className={section === path ? 'active' : ''}>
               <Icon name={(path === 'finance' ? 'giving' : path || 'home') as IconName} />
-              {path === 'settings' && !admin ? 'Account' : label}
+              {path === 'settings' && !admin ? t('Account') : t(label)}
             </a>
           ))}
         </div>
         <div className="sidebar-foot">
-          <div className={`sync ${sync}`}>{SYNC_LABEL[sync]}</div>
+          <div className={`sync ${sync}`}>{t(SYNC_LABEL[sync])}</div>
           <div className="who-email">
-            {auth.email} · {admin ? 'Admin' : 'View only'}
+            {auth.email} · {admin ? t('Admin') : t('View only')}
           </div>
           <button className="ghost sm" onClick={confirmSignOut}>
-            Sign out
+            {t('Sign out')}
           </button>
         </div>
       </nav>
       <main>
         <div className="page" key={`${section}/${id ?? ''}/${sub ?? ''}`}>
-          {page}
+          <Suspense fallback={<p className="muted">{t('Loading…')}</p>}>{page}</Suspense>
         </div>
       </main>
       <Toasts />

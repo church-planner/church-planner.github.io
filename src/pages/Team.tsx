@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth'
 import { APP_URL, supabase } from '../cloud'
+import { t } from '../i18n'
 import { formData } from '../ui'
 
 interface Member {
@@ -8,6 +9,8 @@ interface Member {
   email: string
   role: 'admin' | 'staff' | 'pending'
 }
+
+const ROLE_LABEL: Record<Member['role'], string> = { admin: 'Admin', staff: 'View only', pending: 'Pending' }
 
 /** Admin-only list of everyone who has signed up, with approve / role / remove controls. */
 export default function Team() {
@@ -51,10 +54,10 @@ export default function Team() {
       const status = (data as { status: string }).status
       setNotice(
         status === 'invited'
-          ? `Invitation emailed to ${email}. They get access as soon as they open the link and set a password.`
+          ? t('Invitation emailed to {email}. They get access as soon as they open the link and set a password.', { email })
           : status === 'approved'
-            ? `${email} already had an account and is now approved.`
-            : `${email} already has access.`,
+            ? t('{email} already had an account and is now approved.', { email })
+            : t('{email} already has access.', { email }),
       )
       form.reset()
     }
@@ -62,15 +65,15 @@ export default function Team() {
     await load()
   }
   const resetMfa = async (m: Member) => {
-    if (!confirm(`Remove two-step verification for ${m.email}? They will sign in with their password only until they set it up again.`)) return
+    if (!confirm(t('Remove two-step verification for {email}? They will sign in with their password only until they set it up again.', { email: m.email }))) return
     const { error } = await supabase.functions.invoke('invite-member', { body: { action: 'reset-mfa', userId: m.user_id } })
     if (error) {
       const detail = await (error as { context?: Response }).context?.json().catch(() => null)
       setError(detail?.error ?? error.message)
-    } else setNotice(`Two-step verification was reset for ${m.email}.`)
+    } else setNotice(t('Two-step verification was reset for {email}.', { email: m.email }))
   }
   const removeMember = async (m: Member) => {
-    if (!confirm(`Remove ${m.email}? They will lose access to all church data.`)) return
+    if (!confirm(t('Remove {email}? They will lose access to all church data.', { email: m.email }))) return
     const { error } = await supabase.from('members').delete().eq('user_id', m.user_id)
     if (error) setError(error.message)
     await load()
@@ -79,19 +82,19 @@ export default function Team() {
   return (
     <div className="card">
       <div className="spread">
-        <h2 style={{ margin: 0 }}>Team access</h2>
+        <h2 style={{ margin: 0 }}>{t('Team access')}</h2>
         <button className="sm" onClick={() => void load()}>
-          Refresh
+          {t('Refresh')}
         </button>
       </div>
       {auth.role !== 'admin' ? (
         <p className="muted small" style={{ marginTop: '.5rem' }}>
-          You have view-only access. Only an administrator can approve or remove people.
+          {t('You have view-only access. Only an administrator can approve or remove people.')}
         </p>
       ) : (
         <>
           <p className="muted small" style={{ marginTop: '.5rem' }}>
-            Invited people can view everything. Make someone an admin to let them edit.
+            {t('Invited people can view everything. Make someone an admin to let them edit.')}
           </p>
           <form
             className="row"
@@ -101,9 +104,9 @@ export default function Team() {
               void invite(formData(e).email.trim().toLowerCase(), form)
             }}
           >
-            <input className="grow" name="email" type="email" placeholder="name@example.com" aria-label="Email to invite" required />
+            <input className="grow" name="email" type="email" placeholder={t('name@example.com')} aria-label={t('Email to invite')} required />
             <button className="primary" disabled={sending}>
-              {sending ? 'Sending…' : 'Send invite'}
+              {sending ? t('Sending…') : t('Send invite')}
             </button>
           </form>
           {error && <p className="notice bad">{error}</p>}
@@ -112,33 +115,33 @@ export default function Team() {
             {members.map((m) => (
               <li key={m.user_id}>
                 <div className="grow">
-                  {m.email} {m.user_id === me && <span className="muted small">(you)</span>}
+                  {m.email} {m.user_id === me && <span className="muted small">{t('(you)')}</span>}
                 </div>
-                <span className={`badge ${m.role === 'pending' ? 'pending' : ''}`}>{m.role === 'staff' ? 'View only' : m.role}</span>
+                <span className={`badge ${m.role === 'pending' ? 'pending' : ''}`}>{t(ROLE_LABEL[m.role] ?? m.role)}</span>
                 {m.user_id !== me && (
                   <>
                     {m.role === 'pending' && (
                       <button className="primary sm" onClick={() => void setRole(m, 'staff')}>
-                        Approve
+                        {t('Approve')}
                       </button>
                     )}
                     {m.role === 'staff' && (
                       <button className="sm" onClick={() => void setRole(m, 'admin')}>
-                        Make admin
+                        {t('Make admin')}
                       </button>
                     )}
                     {m.role === 'admin' && (
                       <button className="sm" onClick={() => void setRole(m, 'staff')}>
-                        Make view only
+                        {t('Make view only')}
                       </button>
                     )}
                     {m.role !== 'pending' && (
                       <button className="ghost sm" onClick={() => void resetMfa(m)}>
-                        Reset 2-step
+                        {t('Reset 2-step')}
                       </button>
                     )}
                     <button className="ghost sm danger" onClick={() => void removeMember(m)}>
-                      Remove
+                      {t('Remove')}
                     </button>
                   </>
                 )}

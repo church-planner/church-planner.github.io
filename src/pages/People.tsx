@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../i18n'
 import { save, uid, update, useDB } from '../store'
 import type { Person, PersonStatus } from '../types'
 import { Icon } from '../icons'
@@ -17,6 +18,8 @@ const blank = (): Person => ({
   voice: '',
   instrument: '',
 })
+
+const STATUS_LABEL: Record<PersonStatus, string> = { member: 'Member', visitor: 'Visitor', inactive: 'Inactive' }
 
 /** Deletes a person and every reference to them, so no screen shows a dangling id. */
 function deletePerson(id: string) {
@@ -53,46 +56,46 @@ export default function People() {
 
   return (
     <>
-      <Header title="People" sub={`${db.people.length} in the directory`}>
+      <Header title={t('People')} sub={t('{n} in the directory', { n: db.people.length })}>
         <button className="primary admin-only" onClick={() => setEditing(blank())}>
-          Add person
+          {t('Add person')}
         </button>
       </Header>
 
       <div className="row" style={{ marginBottom: '1rem' }}>
         <div className="search">
           <Icon name="search" size={16} />
-          <input placeholder="Search name, email, phone, section" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input placeholder={t('Search name, email, phone, section')} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <select value={voice} onChange={(e) => setVoice(e.target.value)} aria-label="Filter by section">
-          <option value="all">All sections</option>
+        <select value={voice} onChange={(e) => setVoice(e.target.value)} aria-label={t('Filter by section')}>
+          <option value="all">{t('All sections')}</option>
           {VOICES.map((v) => (
             <option key={v} value={v}>
-              {v} ({db.people.filter((p) => p.voice === v && p.status !== 'inactive').length})
+              {t(v)} ({db.people.filter((p) => p.voice === v && p.status !== 'inactive').length})
             </option>
           ))}
-          <option value="instrument">Instrumentalists</option>
+          <option value="instrument">{t('Instrumentalists')}</option>
         </select>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
-          <option value="all">All statuses</option>
-          <option value="member">Members</option>
-          <option value="visitor">Visitors</option>
-          <option value="inactive">Inactive</option>
+        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label={t('Filter by status')}>
+          <option value="all">{t('All statuses')}</option>
+          <option value="member">{t('Members')}</option>
+          <option value="visitor">{t('Visitors')}</option>
+          <option value="inactive">{t('Inactive')}</option>
         </select>
       </div>
 
       <div className="card table-wrap">
         {list.length === 0 ? (
-          <Empty>{db.people.length ? 'No matches.' : 'No people yet.'}</Empty>
+          <Empty>{db.people.length ? t('No matches.') : t('No people yet.')}</Empty>
         ) : (
           <table>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Status</th>
-                <th>Section</th>
-                <th>Email</th>
-                <th>Phone</th>
+                <th>{t('Name')}</th>
+                <th>{t('Status')}</th>
+                <th>{t('Section')}</th>
+                <th>{t('Email')}</th>
+                <th>{t('Phone')}</th>
               </tr>
             </thead>
             <tbody>
@@ -105,7 +108,7 @@ export default function People() {
                     </div>
                   </td>
                   <td>
-                    <span className={`badge ${p.status}`}>{p.status}</span>
+                    <span className={`badge ${p.status}`}>{t(STATUS_LABEL[p.status] ?? p.status)}</span>
                   </td>
                   <td>{partOf(p)}</td>
                   <td>{p.email}</td>
@@ -118,7 +121,7 @@ export default function People() {
       </div>
 
       {editing && (
-        <Modal title={isNew ? 'Add person' : 'Edit person'} onClose={() => setEditing(null)}>
+        <Modal title={isNew ? t('Add person') : t('Edit person')} onClose={() => setEditing(null)}>
           <form
             className="form"
             onSubmit={(e) => {
@@ -127,41 +130,43 @@ export default function People() {
               setEditing(null)
             }}
           >
-            <Field label="First name">
+            <Field label={t('First name')}>
               <input name="firstName" defaultValue={editing.firstName} required autoFocus />
             </Field>
-            <Field label="Last name">
+            <Field label={t('Last name')}>
               <input name="lastName" defaultValue={editing.lastName} />
             </Field>
-            <Field label="Email">
+            <Field label={t('Email')}>
               <input name="email" type="email" defaultValue={editing.email} />
             </Field>
-            <Field label="Phone">
+            <Field label={t('Phone')}>
               <input name="phone" defaultValue={editing.phone} />
             </Field>
-            <Field label="Birthdate">
+            <Field label={t('Birthdate')}>
               <input name="birthdate" type="date" defaultValue={editing.birthdate} />
             </Field>
-            <Field label="Status">
+            <Field label={t('Status')}>
               <select name="status" defaultValue={editing.status}>
-                <option value="member">Member</option>
-                <option value="visitor">Visitor</option>
-                <option value="inactive">Inactive</option>
+                <option value="member">{t('Member')}</option>
+                <option value="visitor">{t('Visitor')}</option>
+                <option value="inactive">{t('Inactive')}</option>
               </select>
             </Field>
-            <Field label="Voice section">
+            <Field label={t('Voice section')}>
               <select name="voice" defaultValue={editing.voice ?? ''}>
-                <option value="">None</option>
+                <option value="">{t('None')}</option>
                 {VOICES.map((v) => (
-                  <option key={v}>{v}</option>
+                  <option key={v} value={v}>
+                    {t(v)}
+                  </option>
                 ))}
               </select>
             </Field>
-            <Field label="Instrument">
-              <input name="instrument" defaultValue={editing.instrument ?? ''} placeholder="e.g. Keys, Guitar, Drums" />
+            <Field label={t('Instrument')}>
+              <input name="instrument" defaultValue={editing.instrument ?? ''} placeholder={t('e.g. Keys, Guitar, Drums')} />
             </Field>
             <div className="full">
-              <Field label="Notes">
+              <Field label={t('Notes')}>
                 <textarea name="notes" rows={3} defaultValue={editing.notes} />
               </Field>
             </div>
@@ -173,16 +178,16 @@ export default function People() {
                   type="button"
                   className="danger"
                   onClick={() => {
-                    if (confirm(`Delete ${fullName(editing)}? They will be removed from teams, groups and attendance.`)) {
+                    if (confirm(t('Delete {name}? They will be removed from teams, groups and attendance.', { name: fullName(editing) }))) {
                       deletePerson(editing.id)
                       setEditing(null)
                     }
                   }}
                 >
-                  Delete
+                  {t('Delete')}
                 </button>
               )}
-              <button className="primary">Save</button>
+              <button className="primary">{t('Save')}</button>
             </div>
           </form>
         </Modal>

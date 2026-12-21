@@ -34,7 +34,7 @@ export default function Dashboard() {
   const songs = (plan?.items ?? []).filter((i) => i.type === 'song')
 
   const hour = new Date().getHours()
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+  const greeting = hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : t('Good evening')
 
   return (
     <>
@@ -51,7 +51,7 @@ export default function Dashboard() {
       <div className="two-col">
         <div className="stack">
           <div className="card">
-            <div className="label">{next ? 'Your next service' : 'Next service'}</div>
+            <div className="label">{next ? t('Your next service') : t('Next service')}</div>
             {plan ? (
               <>
                 <a className="next-title" href={`#/services/${plan.id}`}>
@@ -59,16 +59,16 @@ export default function Dashboard() {
                 </a>
                 <div className="facts">
                   <span>{shortDate(plan.date)}</span>
-                  <span>{plan.time ? fmtTime(plan.time) : 'Time to be confirmed'}</span>
+                  <span>{plan.time ? fmtTime(plan.time) : t('Time to be confirmed')}</span>
                 </div>
                 {next ? (
                   <>
                     <dl className="kv">
-                      <dt>Your role</dt>
-                      <dd>{next.a.position || me?.voice || 'To be confirmed'}</dd>
+                      <dt>{t('Your role')}</dt>
+                      <dd>{next.a.position || (me?.voice && t(me.voice)) || t('To be confirmed')}</dd>
                       {plan.callTime && (
                         <>
-                          <dt>Arrive by</dt>
+                          <dt>{t('Arrive by')}</dt>
                           <dd className="call">{fmtTime(plan.callTime)}</dd>
                         </>
                       )}
@@ -79,22 +79,22 @@ export default function Dashboard() {
                   <>
                     {plan.callTime && (
                       <dl className="kv">
-                        <dt>Call time</dt>
+                        <dt>{t('Call time')}</dt>
                         <dd className="call">{fmtTime(plan.callTime)}</dd>
                       </dl>
                     )}
-                    <p className="muted small">You are not scheduled for this one.</p>
+                    <p className="muted small">{t('You are not scheduled for this one.')}</p>
                   </>
                 )}
               </>
             ) : (
-              <p className="muted">Nothing planned yet.</p>
+              <p className="muted">{t('Nothing planned yet.')}</p>
             )}
           </div>
 
           {songs.length > 0 && (
             <div className="card">
-              <div className="label">Songs to prepare</div>
+              <div className="label">{t('Songs to prepare')}</div>
               <ol className="items songs">
                 {songs.map((item, i) => {
                   const song = db.songs.find((s) => s.id === item.songId)
@@ -104,7 +104,7 @@ export default function Dashboard() {
                       <div className="grow">
                         {item.title}
                         {(song?.lead || song?.notes) && (
-                          <div className="muted small">{[song.lead && `Lead: ${song.lead}`, song.notes].filter(Boolean).join(' · ')}</div>
+                          <div className="muted small">{[song.lead && t('Lead: {name}', { name: song.lead }), song.notes].filter(Boolean).join(' · ')}</div>
                         )}
                       </div>
                       {song?.key && <span className="key">{song.key}</span>}
@@ -118,7 +118,7 @@ export default function Dashboard() {
 
           {later.length > 0 && (
             <div className="card">
-              <div className="label">After that</div>
+              <div className="label">{t('After that')}</div>
               <ul className="items">
                 {later.map(({ plan: p, a }) => (
                   <li key={a.id} className="wrap">
@@ -127,7 +127,7 @@ export default function Dashboard() {
                         <strong>{p.title}</strong>
                       </a>
                       <div className="muted small">
-                        {shortDate(p.date)}, {fmtTime(p.callTime || p.time) || 'time to be confirmed'} · {a.position}
+                        {shortDate(p.date)}, {fmtTime(p.callTime || p.time) || t('time to be confirmed')} · {a.position}
                       </div>
                     </div>
                     <Respond plan={p} a={a} />
@@ -142,39 +142,39 @@ export default function Dashboard() {
           {admin && <Attention plans={upcoming} />}
 
           <div className="card">
-            <div className="label">Next rehearsal</div>
+            <div className="label">{t('Next rehearsal')}</div>
             {rehearsal ? (
               <div className="spread">
                 <strong>{shortDate(rehearsal.date)}</strong>
                 <span className="muted">{fmtTime(rehearsal.start)}</span>
               </div>
             ) : (
-              <p className="muted">None on the calendar.</p>
+              <p className="muted">{t('None on the calendar.')}</p>
             )}
           </div>
 
           {admin ? (
             <>
               <div className="card">
-                <div className="label">Quick actions</div>
+                <div className="label">{t('Quick actions')}</div>
                 <div className="quick">
                   <a className="btn" href="#/services">
-                    Plan a service
+                    {t('Plan a service')}
                   </a>
                   <a className="btn" href="#/checkins">
-                    Take attendance
+                    {t('Take attendance')}
                   </a>
                   <a className="btn" href="#/songs">
-                    Add a song
+                    {t('Add a song')}
                   </a>
                   <a className="btn" href="#/finance">
-                    Record cotisations
+                    {t('Record cotisations')}
                   </a>
                 </div>
               </div>
               <a className="card glance-one" href="#/finance">
                 <span className="label" style={{ margin: 0 }}>
-                  Cotisations this month
+                  {t('Cotisations this month')}
                 </span>
                 <strong>
                   {money(
@@ -225,20 +225,20 @@ function Attention({ plans }: { plans: Plan[] }) {
       <div className="glance" style={{ padding: '0 0 .9rem' }}>
         <a href="#/people">
           <strong>{db.people.filter((p) => p.status === 'member').length}</strong>
-          <span>Members</span>
+          <span>{t('Members')}</span>
         </a>
         <a href={nextPlan ? `#/services/${nextPlan.id}` : '#/services'}>
           <strong>{confirmed}</strong>
-          <span>Confirmed</span>
+          <span>{t('Confirmed')}</span>
         </a>
         <a href={nextPlan ? `#/services/${nextPlan.id}` : '#/services'}>
           <strong>{pending}</strong>
-          <span>Pending</span>
+          <span>{t('Pending')}</span>
         </a>
       </div>
-      <div className="label">Needs your attention</div>
+      <div className="label">{t('Needs your attention')}</div>
       {lines.length === 0 ? (
-        <p className="muted">All clear for the next two weeks.</p>
+        <p className="muted">{t('All clear for the next two weeks.')}</p>
       ) : (
         <ul className="attention">
           {lines.slice(0, 6).map((l) => (
@@ -249,7 +249,7 @@ function Attention({ plans }: { plans: Plan[] }) {
               </a>
             </li>
           ))}
-          {lines.length > 6 && <li className="muted small">and {lines.length - 6} more</li>}
+          {lines.length > 6 && <li className="muted small">{t('and {n} more', { n: lines.length - 6 })}</li>}
         </ul>
       )}
     </div>
@@ -262,7 +262,7 @@ function MonthTotal({ month, currency }: { month: string; currency: string }) {
   return (
     <a className="card glance-one" href="#/finance">
       <span className="label" style={{ margin: 0 }}>
-        Cotisations this month
+        {t('Cotisations this month')}
       </span>
       <strong>{money(months.get(month) ?? 0, currency)}</strong>
     </a>

@@ -193,7 +193,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .avatar.t4 { background: #d3f3e8; color: #0b7d5e; }
 .avatar.t5 { background: #d8f0fb; color: #136a92; }
 
-.badge { display: inline-block; font: inherit; font-size: .78rem; font-weight: 650; padding: .2rem .7rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 0; text-transform: capitalize; }
+.badge { display: inline-block; font: inherit; font-size: .78rem; font-weight: 650; padding: .2rem .7rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 0; }
+.badge::first-letter { text-transform: uppercase; }
 button.badge { cursor: pointer; }
 button.badge:hover { filter: brightness(.96); background: var(--accent-soft); }
 .badge.pending, .badge.visitor { background: var(--warn-soft); color: var(--warn); }

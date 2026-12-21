@@ -17,6 +17,8 @@ const NEXT_STATUS: Record<AssignmentStatus, AssignmentStatus> = {
   declined: 'pending',
 }
 
+const STATUS_LABEL: Record<AssignmentStatus, string> = { pending: 'Pending', confirmed: 'Confirmed', declined: 'Declined' }
+
 /**
  * One service plan. Everyone gets the read-only view; admins switch to `edit` (#/services/<id>/edit)
  * to change it. The view is the edit page with its controls hidden, so both always match.
@@ -34,7 +36,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
   if (!plan)
     return (
       <Empty>
-        Plan not found. <a href="#/services">Back to services</a>
+        {t('Plan not found.')} <a href="#/services">{t('Back to services')}</a>
       </Empty>
     )
 
@@ -76,55 +78,55 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
         sub={`${fmtDate(plan.date, { weekday: 'short', month: 'short', day: 'numeric' })} · ${planTimes(plan)}${plan.series ? ' · ' + plan.series : ''}`}
       >
         <a className="btn no-print" href="#/services">
-          ← All plans
+          ← {t('All plans')}
         </a>
         <button className="no-print" onClick={() => print()}>
-          Print
+          {t('Print')}
         </button>
         {admin && !edit && (
           <a className="btn primary no-print" href={`#/services/${id}/edit`}>
-            Edit plan
+            {t('Edit plan')}
           </a>
         )}
-        <button className="no-print admin-only" onClick={duplicate} title="Copy this plan to the following week">
-          Duplicate
+        <button className="no-print admin-only" onClick={duplicate} title={t('Copy this plan to the following week')}>
+          {t('Duplicate')}
         </button>
         <button className="no-print admin-only" onClick={() => setEditing(true)}>
-          Edit details
+          {t('Edit details')}
         </button>
         {edit && (
           <a className="btn primary no-print" href={`#/services/${id}`}>
-            Done
+            {t('Done')}
           </a>
         )}
       </Header>
       {edit && (
         <p className="notice info no-print" style={{ marginBottom: '1rem' }}>
-          Editing. Changes save automatically.
+          {t('Editing. Changes save automatically.')}
         </p>
       )}
 
       <div className="two-col">
         <div className="card">
           <div className="spread">
-            <h2 style={{ margin: 0 }}>Order of service</h2>
-            <span className="muted small">{total} min total</span>
+            <h2 style={{ margin: 0 }}>{t('Order of service')}</h2>
+            <span className="muted small">{t('{n} min total', { n: total })}</span>
           </div>
 
           {plan.items.length === 0 ? (
-            <Empty>Nothing added yet.</Empty>
+            <Empty>{t('Nothing added yet.')}</Empty>
           ) : (
             <ul className="items" style={{ marginTop: '.75rem' }}>
               {plan.items.map((item, i) => (
                 <li key={item.id} className={item.type === 'header' ? 'header' : ''}>
                   <div className="grow">
-                    {item.type === 'song' && <span className="badge" style={{ marginRight: '.4rem' }}>Song</span>}
+                    {item.type === 'song' && <span className="badge" style={{ marginRight: '.4rem' }}>{t('Song')}</span>}
                     {item.title}
                     {item.type === 'song' && db.songs.find((s) => s.id === item.songId)?.key && (
-                      <span className="muted small"> · Key {db.songs.find((s) => s.id === item.songId)!.key}</span>
+                      <span className="muted small"> · {t('Key {key}', { key: db.songs.find((s) => s.id === item.songId)!.key })}</span>
                     )}
                     {item.type === 'song' && db.songs.find((s) => s.id === item.songId)?.lead && (
-                      <span className="muted small"> · Lead {db.songs.find((s) => s.id === item.songId)!.lead}</span>
+                      <span className="muted small"> · {t('Lead {name}', { name: db.songs.find((s) => s.id === item.songId)!.lead ?? '' })}</span>
                     )}
                     {item.notes && <div className="muted small">{item.notes}</div>}
                   </div>
@@ -134,20 +136,20 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                       className="mins no-print"
                       type="number"
                       min={0}
-                      aria-label={`Minutes for ${item.title}`}
+                      aria-label={t('Minutes for {title}', { title: item.title })}
                       value={item.minutes}
                       onChange={(e) => mut((p) => (p.items[i].minutes = Math.max(0, Number(e.target.value) || 0)))}
                     />
                   )}
-                  {item.type !== 'header' && <span className="muted small">min</span>}
+                  {item.type !== 'header' && <span className="muted small">{t('min')}</span>}
                   <span className="no-print admin-only row" style={{ gap: 0 }}>
-                    <button className="ghost sm" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>
+                    <button className="ghost sm" aria-label={t('Move up')} disabled={i === 0} onClick={() => move(i, -1)}>
                       ↑
                     </button>
-                    <button className="ghost sm" aria-label="Move down" disabled={i === plan.items.length - 1} onClick={() => move(i, 1)}>
+                    <button className="ghost sm" aria-label={t('Move down')} disabled={i === plan.items.length - 1} onClick={() => move(i, 1)}>
                       ↓
                     </button>
-                    <button className="ghost sm danger" aria-label="Remove" onClick={() => mut((p) => p.items.splice(i, 1))}>
+                    <button className="ghost sm danger" aria-label={t('Remove')} onClick={() => mut((p) => p.items.splice(i, 1))}>
                       ✕
                     </button>
                   </span>
@@ -158,20 +160,21 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
 
           <div className="stack no-print admin-only" style={{ marginTop: '1rem', gap: '.6rem' }}>
             <div className="picks">
-              <span className="muted small">Add a section:</span>
+              <span className="muted small">{t('Add a section:')}</span>
               {SECTIONS.map((name) => (
                 <button
                   key={name}
                   className="pick"
-                  onClick={() => mut((p) => p.items.push({ id: uid(), type: 'header', title: name, minutes: 0, notes: '' }))}
+                  // The title is free text from here on, so it is saved in the language the admin picked it in.
+                  onClick={() => mut((p) => p.items.push({ id: uid(), type: 'header', title: t(name), minutes: 0, notes: '' }))}
                 >
-                  {name}
+                  {t(name)}
                 </button>
               ))}
             </div>
             <div className="row">
-              <select className="grow" value={songId} onChange={(e) => setSongId(e.target.value)} aria-label="Song to add">
-                <option value="">Choose a song…</option>
+              <select className="grow" value={songId} onChange={(e) => setSongId(e.target.value)} aria-label={t('Song to add')}>
+                <option value="">{t('Choose a song…')}</option>
                 {[...db.songs].sort((a, b) => a.title.localeCompare(b.title)).map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.title}
@@ -188,7 +191,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                   setSongId('')
                 }}
               >
-                Add song
+                {t('Add song')}
               </button>
             </div>
             <form
@@ -208,38 +211,38 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                 form.reset()
               }}
             >
-              <select name="kind" aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value as 'item' | 'header')}>
-                <option value="item">Item</option>
-                <option value="header">Section header</option>
+              <select name="kind" aria-label={t('Kind')} value={kind} onChange={(e) => setKind(e.target.value as 'item' | 'header')}>
+                <option value="item">{t('Item')}</option>
+                <option value="header">{t('Section header')}</option>
               </select>
               <input
                 className="grow"
                 name="title"
                 list={kind === 'header' ? 'section-names' : 'item-names'}
-                placeholder={kind === 'header' ? 'Pick a section or type your own' : 'e.g. Sermon, Prayer, Offering'}
+                placeholder={kind === 'header' ? t('Pick a section or type your own') : t('e.g. Sermon, Prayer, Offering')}
                 required
               />
               <datalist id="section-names">
                 {SECTIONS.map((n) => (
-                  <option key={n} value={n} />
+                  <option key={n} value={t(n)} />
                 ))}
               </datalist>
               <datalist id="item-names">
                 {ITEMS.map((n) => (
-                  <option key={n} value={n} />
+                  <option key={n} value={t(n)} />
                 ))}
               </datalist>
-              <input name="notes" placeholder="Notes" style={{ width: '8rem' }} />
-              <input name="minutes" type="number" min={0} defaultValue={5} style={{ width: '4.5rem' }} aria-label="Minutes" />
-              <button>Add</button>
+              <input name="notes" placeholder={t('Notes')} style={{ width: '8rem' }} />
+              <input name="minutes" type="number" min={0} defaultValue={5} style={{ width: '4.5rem' }} aria-label={t('Minutes')} />
+              <button>{t('Add')}</button>
             </form>
           </div>
         </div>
 
         <div className="card">
-          <h2>Team schedule</h2>
+          <h2>{t('Team schedule')}</h2>
           {plan.assignments.length === 0 ? (
-            <Empty>No one scheduled yet.</Empty>
+            <Empty>{t('No one scheduled yet.')}</Empty>
           ) : (
             <ul className="items">
               {plan.assignments.map((a, i) => (
@@ -248,7 +251,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                   <div className="grow">
                     <strong>{fullName(db.people.find((p) => p.id === a.personId))}</strong>
                     <div className="muted small">
-                      {db.teams.find((t) => t.id === a.teamId)?.name ?? 'Team'} · {a.position}
+                      {db.teams.find((t) => t.id === a.teamId)?.name ?? t('Team')} · {a.position}
                     </div>
                   </div>
                   {!edit && me && a.personId === me.id ? (
@@ -256,13 +259,13 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                   ) : (
                     <button
                       className={`badge ${a.status}`}
-                      title="Click to change status"
+                      title={t('Click to change status')}
                       onClick={() => mut((p) => (p.assignments[i].status = NEXT_STATUS[a.status]))}
                     >
-                      {a.status}
+                      {t(STATUS_LABEL[a.status] ?? a.status)}
                     </button>
                   )}
-                  <button className="ghost sm danger no-print admin-only" aria-label="Remove" onClick={() => mut((p) => p.assignments.splice(i, 1))}>
+                  <button className="ghost sm danger no-print admin-only" aria-label={t('Remove')}onClick={() => mut((p) => p.assignments.splice(i, 1))}>
                     ✕
                   </button>
                 </li>
@@ -271,7 +274,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
           )}
 
           {db.teams.length === 0 || people.length === 0 ? (
-            <p className="muted small no-print admin-only">Add people and teams first, then schedule them here.</p>
+            <p className="muted small no-print admin-only">{t('Add people and teams first, then schedule them here.')}</p>
           ) : (
             <form
               className="stack no-print admin-only"
@@ -287,12 +290,16 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                 // rather than at the next hourly run.
                 setTimeout(() => void supabase.functions.invoke('send-reminders', { body: {} }), 5000)
                 const who = db.people.find((x) => x.id === f.personId)
-                toast(who?.email ? `${fullName(who)} will get an email asking them to accept or decline.` : `${fullName(who)} has no email in People, so no request email can be sent.`)
+                toast(
+                  who?.email
+                    ? t('{name} will get an email asking them to accept or decline.', { name: fullName(who) })
+                    : t('{name} has no email in People, so no request email can be sent.', { name: fullName(who) }),
+                )
               }}
             >
-              <select name="personId" required aria-label="Person" defaultValue="">
+              <select name="personId" required aria-label={t('Person')} defaultValue="">
                 <option value="" disabled>
-                  Choose a person…
+                  {t('Choose a person…')}
                 </option>
                 {people.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -303,37 +310,37 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                 ))}
               </select>
               <div className="row">
-                <select className="grow" name="teamId" required aria-label="Team" value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+                <select className="grow" name="teamId" required aria-label={t('Team')} value={teamId} onChange={(e) => setTeamId(e.target.value)}>
                   <option value="" disabled>
-                    Team…
+                    {t('Team…')}
                   </option>
-                  {db.teams.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
+                  {db.teams.map((tm) => (
+                    <option key={tm.id} value={tm.id}>
+                      {tm.name}
                     </option>
                   ))}
                 </select>
                 {team && team.positions.length > 0 ? (
-                  <select className="grow" name="position" aria-label="Position" key={team.id}>
+                  <select className="grow" name="position" aria-label={t('Position')} key={team.id}>
                     {team.positions.map((pos) => (
                       <option key={pos}>{pos}</option>
                     ))}
                   </select>
                 ) : (
-                  <input className="grow" name="position" placeholder="Position" required />
+                  <input className="grow" name="position" placeholder={t('Position')} required />
                 )}
               </div>
-              <button className="primary">Schedule</button>
+              <button className="primary">{t('Schedule')}</button>
             </form>
           )}
           <p className="muted small no-print admin-only" style={{ marginTop: '.75rem' }}>
-            Click a status badge to cycle pending → confirmed → declined.
+            {t('Click a status badge to cycle pending → confirmed → declined.')}
           </p>
         </div>
       </div>
 
       {editing && (
-        <Modal title="Edit plan details" onClose={() => setEditing(false)}>
+        <Modal title={t('Edit plan details')} onClose={() => setEditing(false)}>
           <form
             className="form"
             onSubmit={(e) => {
@@ -343,24 +350,24 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             }}
           >
             <div className="full">
-              <Field label="Title">
+              <Field label={t('Title')}>
                 <input name="title" defaultValue={plan.title} required />
               </Field>
             </div>
-            <Field label="Date">
+            <Field label={t('Date')}>
               <input name="date" type="date" defaultValue={plan.date} required />
             </Field>
-            <Field label="Starts (leave empty if not decided)">
+            <Field label={t('Starts (leave empty if not decided)')}>
               <input name="time" type="time" defaultValue={plan.time} />
             </Field>
-            <Field label="Ends (optional)">
+            <Field label={t('Ends (optional)')}>
               <input name="endTime" type="time" defaultValue={plan.endTime} />
             </Field>
-            <Field label="Call time for the team (optional)">
+            <Field label={t('Call time for the team (optional)')}>
               <input name="callTime" type="time" defaultValue={plan.callTime} />
             </Field>
             <div className="full">
-              <Field label="Series">
+              <Field label={t('Series')}>
                 <input name="series" defaultValue={plan.series} />
               </Field>
             </div>
@@ -369,15 +376,15 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                 type="button"
                 className="danger"
                 onClick={() => {
-                  if (confirm('Delete this plan and its schedule?')) {
+                  if (confirm(t('Delete this plan and its schedule?'))) {
                     remove('plans', plan.id)
                     location.hash = '#/services'
                   }
                 }}
               >
-                Delete plan
+                {t('Delete plan')}
               </button>
-              <button className="primary">Save</button>
+              <button className="primary">{t('Save')}</button>
             </div>
           </form>
         </Modal>

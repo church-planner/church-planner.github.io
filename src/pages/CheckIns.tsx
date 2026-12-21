@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useIsAdmin } from '../auth'
+import { t } from '../i18n'
 import { update, useDB } from '../store'
 import type { AttendanceStatus, CheckIn } from '../types'
 import { Avatar, Empty, Header, byName, fmtDate, fmtTime, fullName, partOf, today } from '../ui'
@@ -48,11 +49,11 @@ export default function Attendance() {
 
   return (
     <>
-      <Header title="Attendance">
+      <Header title={t('Attendance')}>
         <div className="seg" role="tablist">
           {(['rehearsal', 'service'] as const).map((k) => (
             <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => (setKind(k), setPicked(''))}>
-              {k === 'rehearsal' ? 'Rehearsals' : 'Services'}
+              {k === 'rehearsal' ? t('Rehearsals') : t('Services')}
             </button>
           ))}
         </div>
@@ -62,16 +63,16 @@ export default function Attendance() {
         <div className="card">
           <Empty>
             {kind === 'rehearsal' ? (
-              <>No rehearsals on the <a href="#/calendar">calendar</a> yet.</>
+              <>{t('No rehearsals on the')} <a href="#/calendar">{t('calendar')}</a> {t('yet.')}</>
             ) : (
-              <>No <a href="#/services">services</a> planned yet.</>
+              <>{t('No')} <a href="#/services">{t('services')}</a> {t('planned yet.')}</>
             )}
           </Empty>
         </div>
       ) : (
         <>
           <div className="row" style={{ marginBottom: '1rem' }}>
-            <select className="grow" value={session.id} onChange={(e) => setPicked(e.target.value)} aria-label="Which one">
+            <select className="grow" value={session.id} onChange={(e) => setPicked(e.target.value)} aria-label={t('Which one')}>
               {choices.map((s) => (
                 <option key={s.id} value={s.id}>
                   {fmtDate(s.date, { weekday: 'short', month: 'short', day: 'numeric' })} · {s.title}
@@ -80,23 +81,24 @@ export default function Attendance() {
               ))}
             </select>
             <button className="primary admin-only" disabled={!roster.length} onClick={() => mark(roster.filter((p) => !marks.has(p.id)).map((p) => p.id), 'present')}>
-              Mark the rest present
+              {t('Mark the rest present')}
             </button>
           </div>
 
           <div className="facts" style={{ marginTop: 0 }}>
             {STATUSES.map(([s, label]) => (
               <span key={s} className={`att-${s}`}>
-                {count(s)} {label.toLowerCase()}
+                {count(s)} {t(label).toLowerCase()}
               </span>
             ))}
-            <span>{roster.length - marks.size > 0 ? `${roster.filter((p) => !marks.has(p.id)).length} not marked` : 'All marked'}</span>
+            <span>{roster.length - marks.size > 0 ? t('{n} not marked', { n: roster.filter((p) => !marks.has(p.id)).length }) : t('All marked')}</span>
           </div>
 
           <div className="card">
             {roster.length === 0 ? (
               <Empty>
-                Add your choir members in <a href="#/people">People</a> first.
+                {t('Add your choir members in')} <a href="#/people">{t('People')}</a>
+                {t(' first.')}
               </Empty>
             ) : (
               <ul className="items sheet">
@@ -107,7 +109,7 @@ export default function Attendance() {
                       {fullName(p)}
                       {partOf(p) && <div className="muted small">{partOf(p)}</div>}
                     </div>
-                    <div className="seg small" role="radiogroup" aria-label={`Attendance for ${fullName(p)}`}>
+                    <div className="seg small" role="radiogroup" aria-label={t('Attendance for {name}', { name: fullName(p) })}>
                       {STATUSES.map(([s, label]) => (
                         <button
                           key={s}
@@ -115,12 +117,12 @@ export default function Attendance() {
                           aria-checked={marks.get(p.id) === s}
                           className={marks.get(p.id) === s ? `on att-${s}` : ''}
                           disabled={!admin}
-                          title={label}
+                          title={t(label)}
                           // Tapping the chosen one again clears it.
                           onClick={() => mark([p.id], marks.get(p.id) === s ? null : s)}
                         >
-                          <span className="long">{label}</span>
-                          <span className="short">{label[0]}</span>
+                          <span className="long">{t(label)}</span>
+                          <span className="short">{t(label)[0]}</span>
                         </button>
                       ))}
                     </div>

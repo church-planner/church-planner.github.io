@@ -1,11 +1,11 @@
-import { lang, locale, setLang } from './i18n'
+import { lang, locale, setLang, t } from './i18n'
 import { songTarget } from './logic/song'
 import { useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { useIsAdmin } from './auth'
 import { Icon } from './icons'
 import type { Person } from './types'
 
-export const fullName = (p?: Person) => (p ? `${p.firstName} ${p.lastName}`.trim() : 'Unknown')
+export const fullName = (p?: Person) => (p ? `${p.firstName} ${p.lastName}`.trim() : t('Unknown'))
 
 export const ymd = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -41,7 +41,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       <div className="modal" role="dialog" aria-label={title}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button className="ghost" onClick={onClose} aria-label="Close">
+          <button className="ghost" onClick={onClose} aria-label={t('Close')}>
             ✕
           </button>
         </div>
@@ -186,8 +186,8 @@ export function fmtTime(t?: string) {
 
 /** "9:00 AM – 11:00 AM · Call time 8:25 AM", or "Time to be confirmed" when the start is not set. */
 export function planTimes(p: { time: string; endTime?: string; callTime?: string }) {
-  const range = p.time ? fmtTime(p.time) + (p.endTime ? ` – ${fmtTime(p.endTime)}` : '') : 'Time to be confirmed'
-  return p.callTime ? `${range} · Call time ${fmtTime(p.callTime)}` : range
+  const range = p.time ? fmtTime(p.time) + (p.endTime ? ` – ${fmtTime(p.endTime)}` : '') : t('Time to be confirmed')
+  return p.callTime ? `${range} · ${t('Call time {time}', { time: fmtTime(p.callTime) })}` : range
 }
 
 /**
@@ -207,7 +207,7 @@ export function SongLink({ url }: { url?: string }) {
       href={u.href}
       target="_blank"
       rel="noopener noreferrer"
-      title={`Open in ${label}`}
+      title={t('Open in {name}', { name: t(label) })}
       onClick={(e) => {
         e.stopPropagation()
         // Android and computers hand these web links to the installed app by themselves.
@@ -220,14 +220,14 @@ export function SongLink({ url }: { url?: string }) {
         }, 1500)
       }}
     >
-      ▶ {label}
+      ▶ {t(label)}
     </a>
   )
 }
 
 export const VOICES = ['Soprano', 'Alto', 'Tenor', 'Bass']
 /** "Tenor · Guitar", or whichever of the two a person has. */
-export const partOf = (p?: { voice?: string; instrument?: string }) => [p?.voice, p?.instrument].filter(Boolean).join(' · ')
+export const partOf = (p?: { voice?: string; instrument?: string }) => [p?.voice && t(p.voice), p?.instrument].filter(Boolean).join(' · ')
 
 /** English / Français. The choice is remembered on this device. */
 export function LangSwitch() {

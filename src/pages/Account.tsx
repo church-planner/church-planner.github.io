@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth'
 import { supabase } from '../cloud'
+import { t } from '../i18n'
 import { Field, formData, toast } from '../ui'
 
 interface Enrollment {
@@ -47,65 +48,65 @@ export default function Account() {
     setBusy(true)
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: enrolling.id, code: code.replace(/\s/g, '') })
     setBusy(false)
-    if (error) return setError('That code did not match. Enter the newest code from your app.')
+    if (error) return setError(t('That code did not match. Enter the newest code from your app.'))
     setEnrolling(null)
     setError('')
-    toast('Two-step verification is on.')
+    toast(t('Two-step verification is on.'))
     await load()
   }
 
   const turnOff = async () => {
-    if (!factorId || !confirm('Turn off two-step verification? Your account will be protected by your password only.')) return
+    if (!factorId || !confirm(t('Turn off two-step verification? Your account will be protected by your password only.'))) return
     const { error } = await supabase.auth.mfa.unenroll({ factorId })
     if (error) return toast(error.message)
     await supabase.auth.refreshSession()
-    toast('Two-step verification is off.')
+    toast(t('Two-step verification is off.'))
     await load()
   }
 
   return (
     <div className="card">
-      <h2>My account</h2>
-      <p className="muted small">Signed in as {auth.email}</p>
+      <h2>{t('My account')}</h2>
+      <p className="muted small">{t('Signed in as {email}', { email: auth.email })}</p>
 
-      <h3 style={{ marginTop: '1.4rem' }}>Two-step verification</h3>
+      <h3 style={{ marginTop: '1.4rem' }}>{t('Two-step verification')}</h3>
       {factorId ? (
         <>
-          <p className="notice good">On. You enter a 6-digit code each time you sign in.</p>
+          <p className="notice good">{t('On. You enter a 6-digit code each time you sign in.')}</p>
           <button className="danger" style={{ marginTop: '.6rem' }} onClick={() => void turnOff()}>
-            Turn off
+            {t('Turn off')}
           </button>
         </>
       ) : enrolling ? (
         <form className="stack" style={{ gap: '.7rem', marginTop: '.5rem' }} onSubmit={(e) => void confirmEnroll(formData(e).code)}>
           <p className="small">
-            1. Open an authenticator app (Google Authenticator, Microsoft Authenticator, Authy) and scan this code.
+            {t('1. Open an authenticator app (Google Authenticator, Microsoft Authenticator, Authy) and scan this code.')}
           </p>
-          <img className="qr" src={enrolling.qr} alt="QR code to scan with your authenticator app" width={180} height={180} />
+          <img className="qr" src={enrolling.qr} alt={t('QR code to scan with your authenticator app')} width={180} height={180} />
           <p className="muted small">
-            Can't scan? Enter this key by hand: <span className="code">{enrolling.secret}</span>
+            {t("Can't scan? Enter this key by hand:")} <span className="code">{enrolling.secret}</span>
           </p>
-          <Field label="2. Enter the 6-digit code the app shows">
+          <Field label={t('2. Enter the 6-digit code the app shows')}>
             <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" required autoFocus />
           </Field>
           {error && <p className="notice bad">{error}</p>}
           <div className="row">
             <button className="primary" disabled={busy}>
-              Turn on
+              {t('Turn on')}
             </button>
             <button type="button" onClick={() => setEnrolling(null)}>
-              Cancel
+              {t('Cancel')}
             </button>
           </div>
         </form>
       ) : (
         <>
           <p className="muted small">
-            Asks for a 6-digit code from an authenticator app each time you sign in.
+            {t('Asks for a 6-digit code from an authenticator app each time you sign in.')}
           </p>
           {error && <p className="notice bad">{error}</p>}
           <button className="primary" style={{ marginTop: '.6rem' }} disabled={busy} onClick={() => void startEnroll()}>
-            Set up two-step verification
+            {t('Set up two-step verification')}
           </button>
         </>
       )}

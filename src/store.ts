@@ -50,7 +50,8 @@ export const emptyDB = (): DB => ({
 function load(): DB {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return { ...emptyDB(), ...JSON.parse(raw) }
+    // Copies written by older versions may still hold individual cotisations: never load them.
+    if (raw) return { ...emptyDB(), ...JSON.parse(raw), [PRIVATE]: [] }
   } catch {
     // corrupted or unavailable storage: start empty
   }
@@ -60,7 +61,7 @@ function load(): DB {
 function loadPending(): [string, Row][] {
   try {
     const rows = JSON.parse(localStorage.getItem(PENDING_KEY) ?? '[]') as Row[]
-    return rows.map((r) => [`${r.collection}/${r.id}`, r])
+    return rows.filter((r) => r.collection !== PRIVATE).map((r) => [`${r.collection}/${r.id}`, r])
   } catch {
     return []
   }
@@ -76,6 +77,8 @@ let active = false
 /** Standard (view-only) members never queue or upload changes. */
 let canWrite = false
 let flushing = false
+/** Counts edits the server refused because someone else changed the record first. */
+let conflicts = 0
 let flushTimer: ReturnType<typeof setTimeout> | undefined
 let channel: RealtimeChannel | null = null
 let lastRefresh = 0
@@ -197,6 +200,7 @@ async function flush() {
     else if (current) current.base = res.version
   }
   if (lost.length) {
+    conflicts += lost.length
     const next = structuredClone(db)
     for (const row of lost) applyRow(next, row)
     setLocal(next)
@@ -336,11 +340,14 @@ export const unsavedCount = () => pending.size
  * Sends queued changes now and reports whether the server confirmed all of them.
  * Screens use this to say "Saved" only once it is true.
  */
-export async function flushNow(): Promise<boolean> {
+export async function flushNow(): Promise<'saved' | 'conflict' | 'unsent'> {
+  const before = conflicts
   clearTimeout(flushTimer)
   for (let i = 0; flushing && i < 100; i++) await new Promise((r) => setTimeout(r, 100))
   await flush()
-  return pending.size === 0 && status !== 'offline'
+  // A refused edit leaves the queue too, so an empty queue alone does not mean it was saved.
+  if (conflicts !== before) return 'conflict'
+  return pending.size === 0 && status !== 'offline' ? 'saved' : 'unsent'
 }
 
 /** Pulls the latest data right now (used after server-side actions such as accepting a request). */

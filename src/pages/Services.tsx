@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { locale, t } from '../i18n'
 import { remove, save, uid, update, useDB } from '../store'
 import type { Plan, Team } from '../types'
 import { Empty, Field, Header, Modal, fmtTime, formData, today } from '../ui'
@@ -12,19 +13,19 @@ function PlanList({ plans }: { plans: Plan[] }) {
         return (
           <a key={p.id} className="plan-row" href={`#/services/${p.id}`}>
             <span className="date-tile">
-              <small>{d.toLocaleDateString(undefined, { month: 'short' })}</small>
+              <small>{d.toLocaleDateString(locale(), { month: 'short' })}</small>
               <strong>{d.getDate()}</strong>
             </span>
             <span className="grow">
               <strong>{p.title}</strong>
               <span className="muted small">
-                {d.toLocaleDateString(undefined, { weekday: 'long' })} · {p.time ? fmtTime(p.time) : 'Time to be confirmed'}
+                {d.toLocaleDateString(locale(), { weekday: 'long' })} · {p.time ? fmtTime(p.time) : t('Time to be confirmed')}
               </span>
             </span>
             {pending > 0 ? (
-              <span className="badge pending">{pending} pending</span>
+              <span className="badge pending">{t('{n} pending', { n: pending })}</span>
             ) : (
-              p.assignments.length > 0 && <span className="muted small">{p.assignments.length} serving</span>
+              p.assignments.length > 0 && <span className="muted small">{t('{n} serving', { n: p.assignments.length })}</span>
             )}
           </a>
         )
@@ -47,25 +48,25 @@ export default function Services() {
 
   return (
     <>
-      <Header title="Services">
+      <Header title={t('Services')}>
         <button className="primary admin-only" onClick={() => setAdding(true)}>
-          New plan
+          {t('New plan')}
         </button>
       </Header>
 
       <div className="stack">
         <section>
-          <h2>Upcoming</h2>
+          <h2>{t('Upcoming')}</h2>
           {upcoming.length ? (
             <PlanList plans={showAll ? upcoming : upcoming.slice(0, 6)} />
           ) : (
             <div className="card">
-              <Empty>No upcoming services.</Empty>
+              <Empty>{t('No upcoming services.')}</Empty>
             </div>
           )}
           {upcoming.length > 6 && (
             <button className="ghost" style={{ marginTop: '.5rem' }} onClick={() => setShowAll(!showAll)}>
-              {showAll ? 'Show fewer' : `Show all ${upcoming.length}`}
+              {showAll ? t('Show fewer') : t('Show all {n}', { n: upcoming.length })}
             </button>
           )}
         </section>
@@ -73,7 +74,7 @@ export default function Services() {
         {past.length > 0 && (
           <section>
             <button className="ghost" onClick={() => setShowPast(!showPast)}>
-              {showPast ? 'Hide past services' : `Past services (${past.length})`}
+              {showPast ? t('Hide past services') : t('Past services ({n})', { n: past.length })}
             </button>
             {showPast && <PlanList plans={past} />}
           </section>
@@ -81,20 +82,20 @@ export default function Services() {
 
         <section>
           <div className="spread" style={{ marginBottom: '.75rem' }}>
-            <h2 style={{ margin: 0 }}>Teams</h2>
+            <h2 style={{ margin: 0 }}>{t('Teams')}</h2>
             <button className="admin-only" onClick={() => setTeam({ id: uid(), name: '', positions: [] })}>
-              Add team
+              {t('Add team')}
             </button>
           </div>
           <div className="card table-wrap">
             {db.teams.length === 0 ? (
-              <Empty>No teams yet.</Empty>
+              <Empty>{t('No teams yet.')}</Empty>
             ) : (
               <table>
                 <thead>
                   <tr>
-                    <th>Team</th>
-                    <th>Positions</th>
+                    <th>{t('Team')}</th>
+                    <th>{t('Positions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -114,7 +115,7 @@ export default function Services() {
       </div>
 
       {adding && (
-        <Modal title="New service plan" onClose={() => setAdding(false)}>
+        <Modal title={t('New service plan')} onClose={() => setAdding(false)}>
           <form
             className="form"
             onSubmit={(e) => {
@@ -125,37 +126,37 @@ export default function Services() {
             }}
           >
             <div className="full">
-              <Field label="Title">
-                <input name="title" defaultValue="Sunday Worship" required autoFocus />
+              <Field label={t('Title')}>
+                <input name="title" defaultValue={t('Sunday Worship')} required autoFocus />
               </Field>
             </div>
-            <Field label="Date">
+            <Field label={t('Date')}>
               <input name="date" type="date" defaultValue={today()} required />
             </Field>
-            <Field label="Starts (leave empty if not decided)">
+            <Field label={t('Starts (leave empty if not decided)')}>
               <input name="time" type="time" defaultValue="09:00" />
             </Field>
-            <Field label="Ends (optional)">
+            <Field label={t('Ends (optional)')}>
               <input name="endTime" type="time" />
             </Field>
-            <Field label="Call time for the team (optional)">
+            <Field label={t('Call time for the team (optional)')}>
               <input name="callTime" type="time" />
             </Field>
             <div className="full">
-              <Field label="Series (optional)">
+              <Field label={t('Series (optional)')}>
                 <input name="series" />
               </Field>
             </div>
             <div className="form-actions">
               <span />
-              <button className="primary">Create plan</button>
+              <button className="primary">{t('Create plan')}</button>
             </div>
           </form>
         </Modal>
       )}
 
       {team && (
-        <Modal title={isNewTeam ? 'Add team' : 'Edit team'} onClose={() => setTeam(null)}>
+        <Modal title={isNewTeam ? t('Add team') : t('Edit team')} onClose={() => setTeam(null)}>
           <form
             className="form"
             onSubmit={(e) => {
@@ -166,13 +167,13 @@ export default function Services() {
             }}
           >
             <div className="full">
-              <Field label="Team name">
+              <Field label={t('Team name')}>
                 <input name="name" defaultValue={team.name} required autoFocus />
               </Field>
             </div>
             <div className="full">
-              <Field label="Positions (separate with commas)">
-                <input name="positions" defaultValue={team.positions.join(', ')} placeholder="Leader, Vocals, Keys" />
+              <Field label={t('Positions (separate with commas)')}>
+                <input name="positions" defaultValue={team.positions.join(', ')} placeholder={t('Leader, Vocals, Keys')} />
               </Field>
             </div>
             <div className="form-actions">
@@ -183,17 +184,17 @@ export default function Services() {
                   type="button"
                   className="danger"
                   onClick={() => {
-                    if (confirm(`Delete the ${team.name} team? Its scheduled assignments are removed from all plans.`)) {
+                    if (confirm(t('Delete the {name} team? Its scheduled assignments are removed from all plans.', { name: team.name }))) {
                       update((d) => d.plans.forEach((p) => (p.assignments = p.assignments.filter((a) => a.teamId !== team.id))))
                       remove('teams', team.id)
                       setTeam(null)
                     }
                   }}
                 >
-                  Delete
+                  {t('Delete')}
                 </button>
               )}
-              <button className="primary">Save</button>
+              <button className="primary">{t('Save')}</button>
             </div>
           </form>
         </Modal>

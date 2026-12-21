@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../i18n'
 import { remove, save, uid, useDB } from '../store'
 import type { Song } from '../types'
 import { Empty, Field, Header, Modal, SongLink, fmtDate, formData, fullName } from '../ui'
@@ -27,28 +28,28 @@ export default function Songs() {
 
   return (
     <>
-      <Header title="Songs">
+      <Header title={t('Songs')}>
         <button className="primary admin-only" onClick={() => setEditing(blank())}>
-          Add song
+          {t('Add song')}
         </button>
       </Header>
       <div className="row" style={{ marginBottom: '1rem' }}>
-        <input className="grow" placeholder="Search title or author" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="grow" placeholder={t('Search title or author')} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <div className="card table-wrap">
         {list.length === 0 ? (
-          <Empty>{db.songs.length ? 'No matches.' : 'No songs yet.'}</Empty>
+          <Empty>{db.songs.length ? t('No matches.') : t('No songs yet.')}</Empty>
         ) : (
           <table>
             <thead>
               <tr>
-                <th>Title</th>
-                <th>Author</th>
-                <th>Key</th>
-                <th>BPM</th>
-                <th>Lead</th>
-                <th>Listen</th>
-                <th>Last scheduled</th>
+                <th>{t('Title')}</th>
+                <th>{t('Author')}</th>
+                <th>{t('Key')}</th>
+                <th>{t('BPM')}</th>
+                <th>{t('Lead')}</th>
+                <th>{t('Listen')}</th>
+                <th>{t('Last scheduled')}</th>
               </tr>
             </thead>
             <tbody>
@@ -73,7 +74,7 @@ export default function Songs() {
       </div>
 
       {editing && (
-        <Modal title={isNew ? 'Add song' : 'Edit song'} onClose={() => setEditing(null)}>
+        <Modal title={isNew ? t('Add song') : t('Edit song')} onClose={() => setEditing(null)}>
           <form
             className="form"
             onSubmit={(e) => {
@@ -82,22 +83,22 @@ export default function Songs() {
             }}
           >
             <div className="full">
-              <Field label="Title">
+              <Field label={t('Title')}>
                 <input name="title" defaultValue={editing.title} required autoFocus />
               </Field>
             </div>
             <div className="full">
-              <Field label="Author">
+              <Field label={t('Author')}>
                 <input name="author" defaultValue={editing.author} />
               </Field>
             </div>
-            <Field label="Key we sing it in">
+            <Field label={t('Key we sing it in')}>
               <input name="key" defaultValue={editing.key} />
             </Field>
-            <Field label="Tempo (BPM)">
+            <Field label={t('Tempo (BPM)')}>
               <input name="bpm" inputMode="numeric" defaultValue={editing.bpm} />
             </Field>
-            <Field label="Lead singer">
+            <Field label={t('Lead singer')}>
               <input name="lead" list="lead-names" defaultValue={editing.lead ?? ''} />
               <datalist id="lead-names">
                 {db.people.filter((p) => p.status !== 'inactive').map((p) => (
@@ -105,21 +106,21 @@ export default function Songs() {
                 ))}
               </datalist>
             </Field>
-            <Field label="Time signature">
+            <Field label={t('Time signature')}>
               <input name="timeSignature" placeholder="4/4" defaultValue={editing.timeSignature ?? ''} />
             </Field>
             <div className="full">
-              <Field label="Link to listen (Spotify, Apple Music or YouTube)">
+              <Field label={t('Link to listen (Spotify, Apple Music or YouTube)')}>
                 <input name="link" type="url" inputMode="url" placeholder="https://…" defaultValue={editing.link ?? ''} />
               </Field>
             </div>
             <div className="full">
-              <Field label="CCLI number">
+              <Field label={t('CCLI number')}>
                 <input name="ccli" defaultValue={editing.ccli} />
               </Field>
             </div>
             <div className="full">
-              <Field label="Rehearsal notes (arrangement, parts, what to watch for)">
+              <Field label={t('Rehearsal notes (arrangement, parts, what to watch for)')}>
                 <textarea name="notes" rows={3} defaultValue={editing.notes} />
               </Field>
             </div>
@@ -131,16 +132,16 @@ export default function Songs() {
                   type="button"
                   className="danger"
                   onClick={() => {
-                    if (confirm(`Delete "${editing.title}"? Past plans keep the song title.`)) {
+                    if (confirm(t('Delete "{title}"? Past plans keep the song title.', { title: editing.title }))) {
                       remove('songs', editing.id)
                       setEditing(null)
                     }
                   }}
                 >
-                  Delete
+                  {t('Delete')}
                 </button>
               )}
-              <button className="primary">Save</button>
+              <button className="primary">{t('Save')}</button>
             </div>
           </form>
         </Modal>
