@@ -954,3 +954,31 @@ strong, .item-title { font-weight:650; }
 }
 @media (prefers-reduced-motion: reduce) { .app, .slides.backdrop span { animation:none; } }
 @media print { .app { animation:none; } }
+
+/* ---------- Sign-in uses the same twelve photos ---------- */
+.slides span { animation:slide12 84s linear infinite both; }
+
+/* ---------- The photos stay in the background: softened, muted, behind an even veil ---------- */
+.slides.backdrop { inset:-28px; filter:blur(9px) saturate(.7); }
+.slides.backdrop::after { background:rgba(23,19,15,.5); }
+
+/* ---------- The type style carries through controls, menus, names and labels ---------- */
+button, .btn, .seg button, .library-switch a, .phone-tabs :is(a, button), .badge, .pick, .listen, .chip {
+  font-stretch:82%; text-transform:uppercase; letter-spacing:.05em; font-weight:700; font-size:.84rem;
+}
+button.sm, .badge, .pick, .listen { font-size:.74rem; }
+.chip { font-size:.7rem; letter-spacing:.03em; }
+.phone-tabs :is(a, button) { font-size:.68rem; letter-spacing:.06em; }
+.nav-links a { font-stretch:82%; text-transform:uppercase; letter-spacing:.07em; font-weight:650; font-size:.9rem; }
+.nav-links a.active { font-weight:800; }
+.track-title, .song-results button, .mobile-songs button, .song-create, button.badge, .show-password { text-transform:none; letter-spacing:0; }
+.who strong, .item-title, .track-title, .plan-row .grow > :first-child, .items li > .grow, .agenda-list > * > span,
+.rehearsal-strip span:first-of-type, .roster-slot .role, td:first-child, .kv dd, .service-role b, .mobile-songs button, .song-results strong {
+  font-stretch:86%; font-weight:700; font-size:1.06rem; letter-spacing:.005em;
+}
+:is(.items li > .grow, .plan-row .grow, .agenda-list, .rehearsal-strip, td, .mobile-songs, .track-title) :is(.muted, small, .small, .item-meta) {
+  font-stretch:100%; font-weight:450; font-size:.86rem; letter-spacing:0;
+}
+.field > span, .kv dt, .service-role, th { font-stretch:86%; text-transform:uppercase; letter-spacing:.09em; font-size:.74rem; font-weight:700; }
+.muted, p { font-weight:450; }
+input, select, textarea { font-weight:500; }
