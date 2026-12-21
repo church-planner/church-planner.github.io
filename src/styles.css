@@ -834,3 +834,39 @@ button:hover, .btn:hover { border-color:#cfc6b8; }
   .page-head::before, .card.hero::before { display:none; }
   .page-head h1, .hero h1, .page-head .muted { color:#000; text-shadow:none; }
 }
+
+/* ---------- The photo fills the whole app behind the pages, as on the sign-in screen ---------- */
+.app::before {
+  content:''; position:fixed; inset:0; z-index:-1; background-color:var(--navy);
+  background-image:linear-gradient(180deg, rgba(23,19,15,.5) 0%, rgba(23,19,15,.72) 45%, rgba(23,19,15,.88) 100%), var(--photo);
+  background-size:cover; background-position:center 30%;
+}
+/* Anything sitting straight on the photo is light; anything on its own surface goes back to dark ink. */
+main { --on:#f8f4ec; --muted:rgba(248,244,236,.8); color:var(--on); }
+main :is(.card, .seg, .library-switch, .date-picker, .cal, .notice, .rehearsal-strip, .team-jump, .agenda-list > *, dialog), .overlay, .toasts {
+  --on:var(--ink); --muted:#6a6157; color:var(--ink);
+}
+main .notice { color:var(--warn); } main .notice.bad { color:var(--bad); } main .notice.info { color:var(--accent-strong); } main .notice.good { color:var(--good); }
+main .rehearsal-strip { color:var(--navy); } main .team-jump { color:#0b6b52; } main dialog.practice { color:#fff; }
+button.ghost { color:var(--on, var(--ink)); }
+main > .page > button.ghost:hover, main .row > button.ghost:hover { background:rgba(127,127,127,.18); }
+main h2, main h3 { color:inherit; }
+.card { border-color:transparent; box-shadow:0 14px 34px -20px rgba(0,0,0,.7); }
+.sidebar { background:rgba(23,19,15,.55); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); border-right:1px solid rgba(255,255,255,.08); }
+/* Titles sit directly on the photo: no separate banner box. */
+.page-head, .card.hero { background:none; overflow:visible; border-radius:0; padding:.6rem 0 .2rem; min-height:0; box-shadow:none; }
+.page-head::before, .card.hero::before { display:none; }
+.card.hero { --on:#f8f4ec; --muted:rgba(248,244,236,.86); color:var(--on); padding:1.6rem 0 .4rem; }
+@media (min-width:1000px) { .hero + .compose-only { margin-top:-4.1rem; padding-right:0; margin-bottom:1.45rem!important; } }
+@media screen and (max-width:860px) {
+  .sidebar, .sidebar.open { background:rgba(23,19,15,.82); }
+  .page-head, .card.hero, .page-head:not(:first-child) { margin:0 0 1rem; padding:.3rem 0 0; min-height:0; border-radius:0; }
+  .card.hero:not(.x) { padding:1.2rem 0 .2rem; min-height:0; }
+  .date-picker { background:#fff; }
+}
+@media print {
+  .app::before { display:none; }
+  main { --on:#000; --muted:#444; color:#000; }
+}
+
+main .facts span { color:var(--ink); }

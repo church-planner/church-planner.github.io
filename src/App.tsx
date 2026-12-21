@@ -121,7 +121,7 @@ export default function App() {
   else page = <Dashboard />
 
   return (
-    <div className={admin ? 'app' : 'app view-only'}>
+    <div className={admin ? 'app' : 'app view-only'} style={photo(section)}>
       <nav id="site-menu" className={menuOpen ? 'sidebar open' : 'sidebar'} style={photo('menu')}>
         <div className="brand">
           <ChoirMark />
