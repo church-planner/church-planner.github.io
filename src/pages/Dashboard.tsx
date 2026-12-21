@@ -299,6 +299,7 @@ function Attention({ plans }: { plans: Plan[] }) {
   const groups = ids.map((id) => lines.filter((l) => l.plan.id === id)).map((list) => ({
     plan: list[0].plan,
     urgent: list.some((l) => l.tone === 'red'),
+    next: list[0].plan.id === plans[0]?.id,
     href: `#/services/${list[0].plan.id}${list.some((l) => l.edit) ? '/edit' : ''}`,
     needs: list.map((l) => l.text),
   }))
@@ -330,13 +331,13 @@ function Attention({ plans }: { plans: Plan[] }) {
           {groups.slice(0, 4).map((g) => {
             const d = new Date(g.plan.date + 'T12:00')
             return (
-              <a key={g.plan.id} className={g.urgent ? 'plan-row urgent' : 'plan-row'} href={g.href}>
+              <a key={g.plan.id} className={g.next ? 'plan-row urgent next' : g.urgent ? 'plan-row urgent' : 'plan-row'} href={g.href}>
                 <span className="date-tile">
                   <small>{fmtDate(g.plan.date, { month: 'short' })}</small>
                   <strong>{d.getDate()}</strong>
                 </span>
                 <span className="grow">
-                  <span>{g.plan.title}</span>
+                  <span>{g.plan.title}{g.next && <em className="next-flag">{t('Next service')}</em>}</span>
                   <small className="muted">{g.needs.join(' · ')}</small>
                 </span>
                 <span aria-hidden="true">›</span>

@@ -1,12 +1,15 @@
-import { useState } from 'react'
-import { isAdminNow } from '../auth'
+import { useEffect, useState } from 'react'
+import { useIsAdmin } from '../auth'
+import { SUPABASE_URL, supabase } from '../cloud'
 import { locale, t } from '../i18n'
+import { calendarItems, type CalItem } from '../logic/calendar'
 import { remove, save, uid, useDB } from '../store'
 import { useMe } from './Mine'
 import type { ChurchEvent } from '../types'
 import { Field, Header, Modal, formData, toast, fmtDate, today, ymd, fmtTime } from '../ui'
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const KINDS = [['service', 'Service'], ['rehearsal', 'Rehearsal'], ['event', 'Event'], ['birthday', 'Birthday'], ['away', 'Unavailable']] as const
 
 /** Two events clash when they share a room on the same day and their times overlap. */
 function findConflict(ev: ChurchEvent, all: ChurchEvent[]) {
@@ -23,33 +26,88 @@ function findConflict(ev: ChurchEvent, all: ChurchEvent[]) {
   )
 }
 
+const label = (i: CalItem) =>
+  i.kind === 'birthday' ? t('Birthday: {name}', { name: i.title })
+    : i.kind === 'away' ? (i.mine ? t('You are unavailable') : t('Away: {names}', { names: i.title }))
+      : i.title
+const detail = (i: CalItem) =>
+  [i.kind === 'service' && !i.time ? t('Time to be confirmed') : fmtTime(i.time), i.room, i.role && t('You: {role}', { role: i.role }), i.pending && t('Please answer')]
+    .filter(Boolean).join(' · ')
+
+/** Lets a member add the choir schedule to their phone's calendar, where it then stays up to date. */
+function Subscribe({ onClose }: { onClose: () => void }) {
+  const [token, setToken] = useState('')
+  const [failed, setFailed] = useState(false)
+  const load = async (reset = false) => {
+    const { data, error } = await supabase.rpc('my_calendar_token', { reset })
+    if (error || typeof data !== 'string') return setFailed(true)
+    setToken(data)
+    if (reset) toast(t('New link created. The old one no longer works.'))
+  }
+  useEffect(() => { void load() }, [])
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    addEventListener('keydown', esc)
+    return () => removeEventListener('keydown', esc)
+  }, [onClose])
+  const url = token ? `${SUPABASE_URL}/functions/v1/calendar-feed?t=${token}` : ''
+  const webcal = url.replace(/^https:/, 'webcal:')
+  return (
+    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal subscribe" role="dialog" aria-label={t('Subscribe to the calendar')}>
+        <div className="modal-head">
+          <h2>{t('Subscribe to the calendar')}</h2>
+          <button className="ghost" onClick={onClose} aria-label={t('Close')}>✕</button>
+        </div>
+        <p>{t('Services, rehearsals and events appear in your phone’s calendar and stay up to date. Your role is shown on the services you are on.')}</p>
+        {failed ? <p className="notice bad">{t('The link could not be created. Check your connection and try again.')}</p> : !url ? <p className="muted">{t('Loading…')}</p> : (
+          <>
+            <div className="subscribe-actions">
+              <a className="btn primary" href={webcal}>{t('Add to Apple Calendar')}</a>
+              <a className="btn" href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noopener noreferrer">{t('Add to Google Calendar')}</a>
+              <button onClick={() => void navigator.clipboard.writeText(url).then(() => toast(t('Link copied.')), () => toast(t('Could not copy. Select the link and copy it.')))}>{t('Copy link')}</button>
+            </div>
+            <input readOnly value={url} aria-label={t('Calendar link')} onFocus={(e) => e.currentTarget.select()} />
+            <p className="muted small">{t('This link is private to you: anyone who has it can see the schedule. Calendar apps check for changes every few hours.')}</p>
+            <button className="ghost sm" onClick={() => { if (confirm(t('Create a new link? Calendars using the old one will stop updating.'))) void load(true) }}>{t('Reset my link')}</button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export default function Calendar({ requestedDay = '' }: { requestedDay?: string }) {
   const initialDay = /^\d{4}-\d{2}-\d{2}$/.test(requestedDay) &&
     ymd(new Date(requestedDay + 'T12:00:00')) === requestedDay ? requestedDay : ''
   const db = useDB()
+  const admin = useIsAdmin()
+  const me = useMe()
   const [month, setMonth] = useState(() => {
     const d = initialDay ? new Date(initialDay + 'T12:00:00') : new Date()
     return new Date(d.getFullYear(), d.getMonth(), 1)
   })
   const [editing, setEditing] = useState<ChurchEvent | null>(null)
-  const me = useMe()
-  /** The position I accepted in a plan, so my serving dates stand out on the calendar. */
-  const myRole = (planId: string) =>
-    me && db.plans.find((p) => p.id === planId)?.assignments.find((a) => a.personId === me.id && a.status === 'confirmed')?.position
-  const isNew = editing ? !db.events.some((e) => e.id === editing.id) : false
-
+  const [subscribing, setSubscribing] = useState(false)
+  const [mineOnly, setMineOnly] = useState(false)
   const [showMonth, setShowMonth] = useState(false)
   const [day, setDay] = useState(initialDay)
+  const isNew = editing ? !db.events.some((e) => e.id === editing.id) : false
+
+  const key = ymd(month).slice(0, 7)
   const shift = (n: number) => {
     setDay('')
     setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
   }
-  const agenda = [
-    ...db.plans.map(p => ({ ...p, event: null, role: myRole(p.id) })),
-    ...db.events.map(e => ({ ...e, time: e.start, event: e, role: '' })),
-  ].filter(item => item.date.startsWith(ymd(month).slice(0, 7)))
-    .sort((a,b) => (a.date + a.time).localeCompare(b.date + b.time))
-  const entries = agenda.filter(item => !day || item.date === day)
+  const goToday = () => {
+    const d = new Date()
+    setMonth(new Date(d.getFullYear(), d.getMonth(), 1))
+    setDay(today())
+  }
+  const items = calendarItems(db, key, me?.id, admin).filter((i) => !mineOnly || i.mine)
+  const on = (date: string) => items.filter((i) => i.date === date)
+  // The day whose details are shown beside the month: the one picked, else today, else the next thing happening.
+  const focus = day || (today().startsWith(key) ? today() : items.find((i) => i.kind !== 'birthday' && i.kind !== 'away')?.date ?? `${key}-01`)
 
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   const cells: (string | null)[] = [
@@ -59,6 +117,18 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
   while (cells.length % 7) cells.push(null)
 
   const newEvent = (date: string): ChurchEvent => ({ id: uid(), title: '', date, start: '18:00', end: '19:00', room: '', description: '' })
+
+  const row = (i: CalItem, withDate: boolean) => {
+    const content = <>
+      {withDate && <time dateTime={i.date}><small>{fmtDate(i.date, { weekday: 'short' })}</small>{Number(i.date.slice(8))}</time>}
+      <span><strong>{label(i)}</strong>{detail(i) && <small>{detail(i)}</small>}</span>
+      {(i.planId || i.event) && <b aria-hidden="true">›</b>}
+    </>
+    const cls = `k-${i.kind}${i.role ? ' mine' : ''}`
+    return i.planId ? <a key={i.key} className={cls} href={`#/services/${i.planId}`}>{content}</a>
+      : i.event ? <button key={i.key} className={cls} onClick={() => setEditing(i.event!)}>{content}</button>
+        : <div key={i.key} className={cls}>{content}</div>
+  }
 
   return (
     <>
@@ -72,10 +142,22 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
         <button onClick={() => shift(1)} aria-label={t('Next month')}>
           →
         </button>
-        <button className="primary admin-only" onClick={() => setEditing(newEvent(day || (today().startsWith(ymd(month).slice(0,7)) ? today() : ymd(month))))}>
+        <button onClick={goToday}>{t('Today')}</button>
+        <button className="primary admin-only" onClick={() => setEditing(newEvent(day || (today().startsWith(key) ? today() : ymd(month))))}>
           {t('New event')}
         </button>
       </Header>
+
+      <div className="cal-tools">
+        <div className="seg">
+          <button className={!mineOnly ? 'on' : ''} aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>{t('Everything')}</button>
+          <button className={mineOnly ? 'on' : ''} aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>{t('Mine only')}</button>
+        </div>
+        <button onClick={() => setSubscribing(true)}>{t('Subscribe')}</button>
+        <ul className="legend" aria-label={t('Colours')}>
+          {KINDS.map(([kind, name]) => <li key={kind} className={`k-${kind}`}><i />{t(name)}</li>)}
+        </ul>
+      </div>
 
       <div className="phone-calendar">
         <div className="seg">
@@ -88,71 +170,55 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
             <button key={date} aria-label={fmtDate(date)} aria-pressed={day === date}
               aria-current={date === today() ? 'date' : undefined} onClick={() => setDay(day === date ? '' : date)}>
               {Number(date.slice(8))}
-              {agenda.some(item => item.date === date) && <i />}
+              <span className="dots">{[...new Set(on(date).map((x) => x.kind))].slice(0, 4).map((k) => <i key={k} className={`k-${k}`} />)}</span>
             </button>
           ) : <span key={i}/>)}
         </div>}
         {day && <button className="clear-day" onClick={() => setDay('')}>{t('All dates')} ×</button>}
         <div className="agenda-list" aria-live="polite">
-          {!entries.length && <p>{t('No events scheduled.')}</p>}
-          {entries.map(item => {
-            const content = <>
-              <time dateTime={item.date}><small>{fmtDate(item.date, {weekday:'short'})}</small>{Number(item.date.slice(8))}</time>
-              <span><strong>{item.title}</strong><small>{[fmtTime(item.time), item.event?.room, item.role].filter(Boolean).join(' · ')}</small></span>
-              <b aria-hidden="true">›</b>
-            </>
-            return item.event
-              ? <button key={'event'+item.id} onClick={() => setEditing(item.event)}>{content}</button>
-              : <a key={'plan'+item.id} href={`#/services/${item.id}`}>{content}</a>
-          })}
+          {!(day ? on(day) : items).length && <p>{mineOnly ? t('Nothing for you this month.') : t('No events scheduled.')}</p>}
+          {(day ? on(day) : items).map((i) => row(i, true))}
         </div>
-      </div>
-      <div className="cal">
-        {DOW.map((d) => (
-          <div key={d} className="dow">
-            {t(d)}
-          </div>
-        ))}
-        {cells.map((date, i) =>
-          date === null ? (
-            <div key={i} className="day out" />
-          ) : (
-            <div key={i} className={`day ${date === today() ? 'today' : ''} ${day === date ? 'linked-day' : ''}`} onClick={() => isAdminNow() && setEditing(newEvent(date))}>
-              <span className="n">{Number(date.slice(8))}</span>
-              {db.plans
-                .filter((p) => p.date === date)
-                .map((p) => (
-                  <a
-                    key={p.id}
-                    className={myRole(p.id) ? 'chip plan mine' : 'chip plan'}
-                    href={`#/services/${p.id}`}
-                    title={myRole(p.id) ? t('You are serving: {role}', { role: myRole(p.id) ?? '' }) : p.title}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {fmtTime(p.time)} {p.title}
-                    {myRole(p.id) && ` · ${t('You: {role}', { role: myRole(p.id) ?? '' })}`}
-                  </a>
-                ))}
-              {db.events
-                .filter((e) => e.date === date)
-                .sort((a, b) => a.start.localeCompare(b.start))
-                .map((ev) => (
-                  <button
-                    key={ev.id}
-                    className="chip"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setEditing(ev)
-                    }}
-                  >
-                    {ev.start} {ev.title}
-                  </button>
-                ))}
-            </div>
-          ),
-        )}
+        {day && <button className="admin-only" onClick={() => setEditing(newEvent(day))}>{t('Add event on this day')}</button>}
       </div>
 
+      <div className="cal-wrap">
+        <div className="cal">
+          {DOW.map((d) => (
+            <div key={d} className="dow">
+              {t(d)}
+            </div>
+          ))}
+          {cells.map((date, i) => {
+            if (date === null) return <div key={i} className="day out" />
+            const list = on(date)
+            return (
+              <div key={i} role="button" tabIndex={0} aria-label={fmtDate(date)} aria-pressed={focus === date}
+                className={`day ${date === today() ? 'today' : ''} ${focus === date ? 'linked-day' : ''} ${date < today() ? 'past' : ''}`}
+                onClick={() => setDay(date)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDay(date) } }}>
+                <span className="n">{Number(date.slice(8))}</span>
+                {list.slice(0, 3).map((x) => (
+                  <span key={x.key} className={`chip k-${x.kind}${x.role ? ' mine' : ''}`} title={label(x)}>
+                    {x.time && <b>{fmtTime(x.time)}</b>} {label(x)}
+                  </span>
+                ))}
+                {list.length > 3 && <span className="more">{t('+{n} more', { n: list.length - 3 })}</span>}
+              </div>
+            )
+          })}
+        </div>
+        <aside className="day-panel" aria-live="polite">
+          <div className="label">{focus === today() ? t('Today') : fmtDate(focus, { weekday: 'long' })}</div>
+          <h2>{fmtDate(focus, { month: 'long', day: 'numeric' })}</h2>
+          <div className="agenda-list">
+            {!on(focus).length && <p className="muted">{t('Nothing on this day.')}</p>}
+            {on(focus).map((i) => row(i, false))}
+          </div>
+          <button className="admin-only" onClick={() => setEditing(newEvent(focus))}>{t('Add event on this day')}</button>
+        </aside>
+      </div>
+
+      {subscribing && <Subscribe onClose={() => setSubscribing(false)} />}
       {editing && (
         <Modal title={isNew ? t('New event') : t('Edit event')} onClose={() => setEditing(null)}>
           <form
