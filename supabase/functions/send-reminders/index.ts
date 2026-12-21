@@ -4,6 +4,7 @@ import nodemailer from 'npm:nodemailer@6'
 // Sends the two serving emails. Runs every hour (pg_cron) and right after an admin schedules someone.
 //   1. Request:  "you've been asked to serve", once, as soon as a person is put on a plan.
 //   2. Reminder: once, 24 hours before the service, to everyone who has not declined.
+//   3. Practice: once, 24 hours before each rehearsal on the calendar, to every active person.
 // Emails go to the address on the person's entry in People.
 //
 // Secrets (Supabase dashboard -> Edge Functions -> Secrets):
@@ -145,7 +146,7 @@ Deno.serve(async (req: Request) => {
         details: [['Service', 'Sunday Service'], ['When', 'Sunday, January 3 at 9:00 AM'], ['Call time', '8:25 AM (please arrive by then)'], ['Your role', 'Choir · Soprano']],
         button: 'Accept or decline',
         url: appUrl,
-        note: `Reminders follow automatically 24 hours before each service (time zone: ${tz}).`,
+        note: `Reminders follow automatically 24 hours before each service and each practice (time zone: ${tz}).`,
       })
       await mailer.sendMail({ from, to: caller.email, subject: `Sample: you've been asked to serve at ${church}`, ...sample })
     } catch (e) {
@@ -154,23 +155,25 @@ Deno.serve(async (req: Request) => {
     return json({ status: 'sent', to: caller.email })
   }
 
-  if (settings.reminders === false) return json({ status: 'off' })
+  if (settings.reminders === false && settings.practiceReminders === false) return json({ status: 'off' })
   if (!mailer) return json({ status: 'no-mailer' })
 
-  const [{ data: plans }, { data: people }, { data: teams }, { data: sentRows }] = await Promise.all([
+  const [{ data: plans }, { data: people }, { data: teams }, { data: sentRows }, { data: events }] = await Promise.all([
     admin.from('records').select('data').eq('collection', 'plans').eq('deleted', false),
     admin.from('records').select('data').eq('collection', 'people').eq('deleted', false),
     admin.from('records').select('data').eq('collection', 'teams').eq('deleted', false),
     admin.from('reminders_sent').select('assignment_id, plan_start'),
+    admin.from('records').select('data').eq('collection', 'events').eq('deleted', false),
   ])
   const byId = new Map((people ?? []).map((r) => [(r.data as Rec).id as string, r.data as Rec]))
   const teamName = new Map((teams ?? []).map((r) => [(r.data as Rec).id as string, String((r.data as Rec).name ?? '')]))
   const sent = new Set((sentRows ?? []).map((r) => `${r.assignment_id}|${r.plan_start}`))
 
   const now = Date.now()
-  const counts = { requests: 0, reminders: 0, noEmail: 0, failed: 0 }
+  const counts = { requests: 0, reminders: 0, practices: 0, noEmail: 0, failed: 0 }
+  const validEmail = (email: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && !/@(example\.(com|org|net)|.*\.(test|invalid))$/i.test(email)
 
-  for (const row of plans ?? []) {
+  for (const row of settings.reminders === false ? [] : plans ?? []) {
     const plan = row.data as Rec
     const date = String(plan.date ?? '')
     const hasTime = /^\d{2}:\d{2}$/.test(String(plan.time ?? ''))
@@ -194,7 +197,7 @@ Deno.serve(async (req: Request) => {
       const person = byId.get(String(a.personId))
       const email = String(person?.email ?? '').trim()
       // Skip missing addresses and the made-up ones in the sample church.
-      if (!person || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || /@(example\.(com|org|net)|.*\.(test|invalid))$/i.test(email)) {
+      if (!person || !validEmail(email)) {
         counts.noEmail++
         continue
       }
@@ -239,6 +242,58 @@ Deno.serve(async (req: Request) => {
       // A reminder covers the request too: no point asking again after reminding.
       if (kind === 'reminder') rowsToMark.push({ ...rowsToMark[0], plan_start: 'request' })
       await admin.from('reminders_sent').upsert(rowsToMark)
+    }
+  }
+
+  // Practices: every rehearsal on the calendar, 24 hours ahead, to everyone who is not inactive.
+  if (settings.practiceReminders !== false) {
+    for (const row of events ?? []) {
+      const ev = row.data as Rec
+      const title = String(ev.title ?? '')
+      const date = String(ev.date ?? '')
+      if (!/rehears|r[ée]p[ée]t|practi[cs]e/i.test(title) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue
+      const hasTime = /^\d{2}:\d{2}$/.test(String(ev.start ?? ''))
+      const time = hasTime ? String(ev.start) : '09:00'
+      const until = zonedToUtc(date, time, tz) - now
+      if (until <= 0 || until > 24 * 3600000) continue
+      const start = `${date} ${time}`
+      const day = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
+      const end = /^\d{2}:\d{2}$/.test(String(ev.end ?? '')) ? ` to ${clock(String(ev.end))}` : ''
+      const when = hasTime ? `${day} at ${clock(time)}${end}` : `${day}, time to be confirmed`
+      for (const person of byId.values()) {
+        if (person.status === 'inactive') continue
+        const mark = `event:${ev.id}:${person.id}`
+        if (sent.has(`${mark}|${start}`)) continue
+        // Someone who marked the day as unavailable is not expected.
+        if (Array.isArray(person.unavailable) && person.unavailable.includes(date)) continue
+        const email = String(person.email ?? '').trim()
+        if (!validEmail(email)) {
+          counts.noEmail++
+          continue
+        }
+        const first = String(person.firstName ?? '').trim() || 'there'
+        const details: [string, string][] = [['Practice', title], ['When', when]]
+        if (String(ev.room ?? '').trim()) details.push(['Where', String(ev.room).trim()])
+        if (String(ev.description ?? '').trim()) details.push(['Note', String(ev.description).trim().slice(0, 300)])
+        const mail = compose({
+          church,
+          heading: 'Practice tomorrow',
+          intro: `Hello ${first}, this is a friendly reminder that the choir practises within the next 24 hours. Please listen to the songs before you come.`,
+          details,
+          button: 'See the songs to practise',
+          url: `${appUrl}#/songs`,
+          note: 'If you cannot make it, please tell your leader.',
+        })
+        try {
+          await mailer.sendMail({ from, to: email, subject: `Reminder: ${title}, ${when}`, ...mail })
+        } catch (e) {
+          console.error('practice failed', mark, (e as Error).message)
+          counts.failed++
+          continue
+        }
+        counts.practices++
+        await admin.from('reminders_sent').upsert([{ assignment_id: mark, plan_id: String(ev.id), plan_start: start, channel: 'email' }])
+      }
     }
   }
   return json({ status: 'ok', ...counts })

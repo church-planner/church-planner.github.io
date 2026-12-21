@@ -1723,3 +1723,12 @@ a.song-main { text-decoration:none; color:inherit; }
 .announce-options span { display:grid; gap:.1rem; }
 .announce-options small { color:var(--muted); font-size:.82rem; }
 .announce-head .eyebrow { white-space:nowrap; } .announce-head button { white-space:nowrap; }
+
+/* ---------- Reminders (Settings) ---------- */
+.reminders h2 { margin:.1rem 0 .2rem; }
+.remind-list { padding:0; margin:.6rem 0 1rem; }
+.remind-list li { align-items:flex-start; }
+.remind-list li.off { opacity:.6; }
+.remind-list small.next { color:var(--accent-strong); font-weight:700; }
+.remind-foot { display:flex; flex-wrap:wrap; gap:.8rem; align-items:flex-end; margin-top:1rem; }
+.remind-foot .field { flex:1 1 14rem; margin:0; }

@@ -132,7 +132,8 @@ function queueDiff(prev: DB, next: DB) {
     prev.currency !== next.currency ||
     JSON.stringify(prev.socials ?? {}) !== JSON.stringify(next.socials ?? {}) ||
     prev.timezone !== next.timezone ||
-    prev.reminders !== next.reminders
+    prev.reminders !== next.reminders ||
+    prev.practiceReminders !== next.practiceReminders
   )
     queue({
       collection: 'meta',
@@ -143,6 +144,7 @@ function queueDiff(prev: DB, next: DB) {
         socials: next.socials ?? {},
         timezone: next.timezone,
         reminders: next.reminders,
+        practiceReminders: next.practiceReminders !== false,
         // Lets serving emails link back to the published app.
         appUrl: APP_URL,
       },
@@ -166,6 +168,7 @@ function applyRow(d: DB, row: Row) {
     }
     if (typeof s.timezone === 'string') d.timezone = s.timezone
     if (typeof s.reminders === 'boolean') d.reminders = s.reminders
+    if (typeof s.practiceReminders === 'boolean') d.practiceReminders = s.practiceReminders
     return
   }
   if (!(COLLS as readonly string[]).includes(row.collection)) return

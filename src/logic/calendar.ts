@@ -22,7 +22,7 @@ export interface CalItem {
 
 const ORDER: Record<CalKind, number> = { away: 0, birthday: 1, service: 2, rehearsal: 2, event: 2 }
 const name = (p: Person) => `${p.firstName} ${p.lastName}`.trim()
-export const isRehearsal = (title: string) => /rehears|r[ée]p[ée]t/i.test(title)
+export const isRehearsal = (title: string) => /rehears|r[ée]p[ée]t|practi[cs]e/i.test(title)
 
 /** Everything the calendar shows for one month ("YYYY-MM"), in day and time order. */
 export function calendarItems(db: { plans: Plan[]; events: ChurchEvent[]; people: Person[] }, month: string, meId: string | undefined, admin: boolean): CalItem[] {

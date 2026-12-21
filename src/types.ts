@@ -171,6 +171,8 @@ export interface DB {
   /** IANA zone, e.g. Africa/Kigali; reminders are timed against it. */
   timezone: string
   reminders: boolean
+  /** Email everyone 24 hours before each rehearsal. On unless set to false. */
+  practiceReminders?: boolean
   people: Person[]
   songs: Song[]
   teams: Team[]
