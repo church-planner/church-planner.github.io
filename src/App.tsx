@@ -7,6 +7,7 @@ import { ChoirMark, Icon, type IconName } from './icons'
 import { useSheetDraft, unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
 import { Toasts, toast } from './ui'
 import { ProfileMenu } from './ProfileMenu'
+import { Player } from './Player'
 import { useMe } from './pages/Mine'
 import Dashboard from './pages/Dashboard'
 
@@ -186,6 +187,7 @@ export default function App() {
       <ProfileMenu name={me ? `${me.firstName} ${me.lastName}`.trim() : ''} email={auth.email} role={admin ? t('Admin') : t('View only')}
         admin={admin} church={db.churchName} onSignOut={confirmSignOut} />
       </div>
+      <Player />
       <main inert={menuOpen}>
         {admin && draft && section !== 'finance' && section !== 'giving' && (
           <a className="notice draft-link" href="#/finance">{t('Unsaved cotisations')} · {draft.period} →</a>

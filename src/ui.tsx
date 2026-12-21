@@ -1,3 +1,5 @@
+import { embedFor } from './logic/embed'
+import { play, usePlaying } from './Player'
 import { lang, locale, setLang, t } from './i18n'
 import { songTarget } from './logic/song'
 import { useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
@@ -195,15 +197,25 @@ export function planTimes(p: { time: string; endTime?: string; callTime?: string
  * value can never run script), and on iPhone the matching app is opened directly when there is one.
  */
 export function SongLink({ url }: { url?: string }) {
+  const playing = usePlaying()
   const target = songTarget(url)
   if (!target) return null
   const { label, app } = target
   const u = { href: target.href }
 
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const embed = embedFor(target.href)
   return (
+    <span className="listen-group">
+    {embed && (
+      <button type="button" className={`listen ${embed.kind}`} title={t('Play here')}
+        onClick={(e) => { e.stopPropagation(); playing?.src === embed.src ? undefined : play(embed) }}>
+        ▶ {t('Play')}
+      </button>
+    )}
     <a
-      className={`listen ${label.split(' ')[0].toLowerCase()}`}
+      className={embed ? 'listen out' : `listen ${label.split(' ')[0].toLowerCase()}`}
+      aria-label={t('Open in {name}', { name: t(label) })}
       href={u.href}
       target="_blank"
       rel="noopener noreferrer"
@@ -220,8 +232,9 @@ export function SongLink({ url }: { url?: string }) {
         }, 1500)
       }}
     >
-      ▶ {t(label)}
+      {embed ? '↗' : <>▶ {t(label)}</>}
     </a>
+    </span>
   )
 }
 
