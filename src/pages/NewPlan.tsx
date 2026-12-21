@@ -7,7 +7,9 @@ import { Field, Modal, byName, fullName, toast, today } from '../ui'
 
 /** Roles every service needs that belong to no music team. They live in a team called "Service". */
 const SERVICE_TEAM = 'Service'
-const SERVICE_ROLES = ['Preacher', 'Prayer', 'Announcements']
+const SERVICE_ROLES = ['Preacher', 'Scripture Reading', 'Prayer', 'Announcements', 'Offering', 'Altar call', 'Closing']
+/** The role that leads each part of the usual order. The preacher is the one who shares the message. */
+const HINTS: Record<string, string> = { Preacher: 'Shares the message' }
 
 interface Row {
   key: string
@@ -31,9 +33,9 @@ const minutesBetween = (a: string, b: string) => {
  * The usual order of a service, sized to its length (two hours unless the times say otherwise).
  * The sermon takes up whatever a longer or shorter service adds or removes.
  */
-export function usualOrder(minutes: number, songs: Song[], who: Record<string, string>): PlanItem[] {
-  const mk = (type: PlanItem['type'], title: string, mins = 0, notes = '', songId?: string): PlanItem =>
-    ({ id: uid(), type, title, minutes: mins, notes, ...(songId ? { songId } : {}) })
+export function usualOrder(minutes: number, songs: { song: Song; leadId: string }[], who: Record<string, string>): PlanItem[] {
+  const mk = (type: PlanItem['type'], title: string, mins = 0, leadId = '', songId?: string): PlanItem =>
+    ({ id: uid(), type, title, minutes: mins, notes: '', ...(leadId ? { leadId } : {}), ...(songId ? { songId } : {}) })
   const worship = 30
   const perSong = songs.length ? Math.max(4, Math.round(worship / songs.length)) : 0
   const sung = perSong * songs.length
@@ -43,18 +45,18 @@ export function usualOrder(minutes: number, songs: Song[], who: Record<string, s
     mk('item', t('Countdown'), 5),
     mk('header', t('Worship')),
     mk('item', t('Call to Worship'), 5),
-    ...(songs.length ? songs.map((s) => mk('song', s.title, perSong, '', s.id)) : [mk('item', t('Praise and worship'), worship)]),
-    mk('item', t('Prayer'), 5, who.Prayer ?? ''),
+    ...(songs.length ? songs.map((s) => mk('song', s.song.title, perSong, s.leadId, s.song.id)) : [mk('item', t('Praise and worship'), worship)]),
+    mk('item', t('Prayer'), 5, who.Prayer),
     mk('header', t('Announcements')),
-    mk('item', t('Announcements'), 10, who.Announcements ?? ''),
-    mk('item', t('Offering'), 5),
+    mk('item', t('Announcements'), 10, who.Announcements),
+    mk('item', t('Offering'), 5, who.Offering),
     mk('header', t('Message')),
-    mk('item', t('Scripture Reading'), 5),
-    mk('item', t('Sermon'), Math.max(10, minutes - fixed), who.Preacher ?? ''),
+    mk('item', t('Scripture Reading'), 5, who['Scripture Reading']),
+    mk('item', t('Message'), Math.max(10, minutes - fixed), who.Preacher),
     mk('header', t('Response')),
-    mk('item', t('Altar call'), 10),
+    mk('item', t('Altar call'), 10, who['Altar call']),
     mk('header', t('Closing')),
-    mk('item', t('Benediction'), 5),
+    mk('item', t('Closing prayer'), 5, who.Closing),
   ]
 }
 
@@ -71,6 +73,7 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
   const [rehTime, setRehTime] = useState('')
   const [order, setOrder] = useState(true)
   const [songIds, setSongIds] = useState<string[]>([])
+  const [songLead, setSongLead] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const serviceTeam = db.teams.find((x) => x.name === SERVICE_TEAM)
   const [rows, setRows] = useState<Row[]>(() => [
@@ -84,32 +87,38 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
   const chosen = rows.filter((r) => r.personId && r.position.trim())
   const songs = songIds.map((id) => db.songs.find((s) => s.id === id)).filter((s): s is Song => !!s)
   const library = db.songs.filter((s) => !songIds.includes(s.id)).sort((a, b) => a.title.localeCompare(b.title))
-  const withEmail = new Set(chosen.filter((r) => db.people.find((p) => p.id === r.personId)?.email).map((r) => r.personId)).size
+  const asked = [...new Set([...chosen.map((r) => r.personId), ...songIds.map((id) => songLead[id]).filter(Boolean)])]
+  const withEmail = asked.filter((pid) => db.people.find((p) => p.id === pid)?.email).length
 
   const create = async () => {
     if (busy) return
     const id = uid()
-    const nameOf = (position: string) => fullName(db.people.find((p) => p.id === rows.find((r) => r.position === position && r.personId)?.personId))
     const who: Record<string, string> = {}
-    for (const role of SERVICE_ROLES) if (rows.some((r) => r.position === role && r.personId)) who[role] = nameOf(role)
+    for (const role of SERVICE_ROLES) who[role] = rows.find((r) => r.position === role && r.personId)?.personId ?? ''
+    const picked = songs.map((song) => ({ song, leadId: songLead[song.id] ?? '' }))
+    // Someone who only leads a song is asked to serve too, as "Song lead".
+    const songOnly = [...new Set(picked.map((s) => s.leadId).filter((pid) => pid && !chosen.some((r) => r.personId === pid)))]
     update((d) => {
       // The Service team holds Preacher, Prayer, Announcements and any role typed in here.
       let service = d.teams.find((x) => x.name === SERVICE_TEAM)
       const needed = [...new Set([...SERVICE_ROLES, ...chosen.filter((r) => !r.teamId).map((r) => r.position.trim())])]
+      const extra: Assignment[] = songOnly.map((personId) => ({ id: uid(), personId, teamId: '', position: 'Song lead', status: 'pending' }))
       if (!service) d.teams.push((service = { id: uid(), name: SERVICE_TEAM, positions: needed }))
       else service.positions = [...new Set([...service.positions, ...needed])]
       const assignments: Assignment[] = chosen.map((r) => ({ id: uid(), personId: r.personId, teamId: r.teamId || service!.id, position: r.position.trim(), status: 'pending' }))
       const plan: Plan = {
         id, date, time, endTime, callTime, title: title.trim(), series: '',
-        items: order ? usualOrder(minutesBetween(time, endTime), songs, who) : songs.map((s) => ({ id: uid(), type: 'song' as const, title: s.title, songId: s.id, minutes: 5, notes: '' })),
-        assignments,
+        items: order
+          ? usualOrder(minutesBetween(time, endTime), picked, who)
+          : picked.map((s) => ({ id: uid(), type: 'song' as const, title: s.song.title, songId: s.song.id, minutes: 5, notes: '', ...(s.leadId ? { leadId: s.leadId } : {}) })),
+        assignments: [...assignments, ...extra.map((a) => ({ ...a, teamId: service!.id }))],
         times: rehDate ? [{ id: uid(), label: t('Rehearsal'), date: rehDate, start: rehTime, end: '' }] : [],
       }
       d.plans.push(plan)
     })
     setBusy(true)
     const saved = (await flushNow()) === 'saved'
-    if (saved && chosen.length) {
+    if (saved && (chosen.length || songOnly.length)) {
       void supabase.functions.invoke('push', { body: { action: 'invite', planId: id } })
       const { data, error } = await supabase.functions.invoke('send-reminders', { body: {} })
       toast(
@@ -178,7 +187,7 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
                   {r.custom ? (
                     <input value={r.position} placeholder={t('Role')} aria-label={t('Role')} maxLength={40} onChange={(e) => set(r.key, { position: e.target.value })} />
                   ) : (
-                    <span className="role-name">{t(r.position)}</span>
+                    <span className="role-name">{t(r.position)}{HINTS[r.position] && <small>{t(HINTS[r.position])}</small>}</span>
                   )}
                   <select value={r.personId} aria-label={t('Person for {role}', { role: r.position })} onChange={(e) => set(r.key, { personId: e.target.value })}>
                     <option value="">{t('Nobody yet')}</option>
@@ -227,6 +236,10 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
               {songs.map((s) => (
                 <li key={s.id}>
                   <span className="grow">{s.title}{s.key && <small> · {t('Key {key}', { key: s.key })}</small>}</span>
+                  <select value={songLead[s.id] ?? ''} aria-label={t('Who leads {title}', { title: s.title })} onChange={(e) => setSongLead((m) => ({ ...m, [s.id]: e.target.value }))}>
+                    <option value="">{t('Who leads it?')}</option>
+                    {people.map((p) => <option key={p.id} value={p.id}>{fullName(p)}</option>)}
+                  </select>
                   <button type="button" className="ghost sm" aria-label={t('Remove')} onClick={() => setSongIds((ids) => ids.filter((x) => x !== s.id))}>✕</button>
                 </li>
               ))}
@@ -247,9 +260,9 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
 
         <div className="form-actions">
           <span className="muted small">
-            {chosen.length === 0 ? t('Nobody is asked yet.') : withEmail === 1 ? t('1 person will be emailed a request.') : t('{n} people will be emailed a request.', { n: withEmail })}
+            {asked.length === 0 ? t('Nobody is asked yet.') : withEmail === 0 ? t('Nobody chosen has an email yet, so no request can be sent.') : withEmail === 1 ? t('1 person will be emailed a request.') : t('{n} people will be emailed a request.', { n: withEmail })}
           </span>
-          <button className="primary" disabled={busy}>{busy ? t('Creating…') : chosen.length ? t('Create and send requests') : t('Create plan')}</button>
+          <button className="primary" disabled={busy}>{busy ? t('Creating…') : asked.length ? t('Create and send requests') : t('Create plan')}</button>
         </div>
       </form>
     </Modal>

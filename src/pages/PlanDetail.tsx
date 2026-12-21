@@ -15,7 +15,7 @@ import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullNam
 
 // Section names most churches use to break up a service; anything else can be typed in.
 const SECTIONS = ['Pre-Service', 'Worship', 'Welcome', 'Announcements', 'Offering', 'Message', 'Response', 'Communion', 'Closing', 'Post-Service']
-const ITEMS = ['Countdown', 'Call to Worship', 'Welcome', 'Announcements', 'Prayer', 'Scripture Reading', 'Offering', 'Sermon', 'Communion', 'Baptism', 'Testimony', 'Video', 'Benediction']
+const ITEMS = ['Countdown', 'Call to Worship', 'Welcome', 'Announcements', 'Prayer', 'Scripture Reading', 'Offering', 'Message', 'Altar call', 'Closing prayer', 'Communion', 'Baptism', 'Testimony', 'Video', 'Benediction']
 
 const NEXT_STATUS: Record<AssignmentStatus, AssignmentStatus> = {
   pending: 'confirmed',
@@ -247,9 +247,25 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                         ) : (
                           song?.key && <span className="key-chip">{t('Key {key}', { key: song.key })}</span>
                         )}
-                        {[song?.artist, song?.lead && t('Lead {name}', { name: song.lead }), item.notes].filter(Boolean).join(' · ')}
+                        {[song?.artist, !item.leadId && song?.lead && t('Lead {name}', { name: song.lead }), item.notes].filter(Boolean).join(' · ')}
                       </div>
                     )}
+                    {item.type !== 'header' &&
+                      (edit && admin ? (
+                        <select
+                          className="lead-pick no-print"
+                          value={item.leadId ?? ''}
+                          aria-label={t('Who leads {title}', { title: item.title })}
+                          onChange={(e) => mut((p) => (p.items[i].leadId = e.target.value || undefined))}
+                        >
+                          <option value="">{t('Who leads it?')}</option>
+                          {people.map((x) => <option key={x.id} value={x.id}>{fullName(x)}</option>)}
+                        </select>
+                      ) : (
+                        item.leadId && db.people.some((x) => x.id === item.leadId) && (
+                          <div className="item-lead">{t('Led by {name}', { name: fullName(db.people.find((x) => x.id === item.leadId)) })}</div>
+                        )
+                      ))}
                   </div>
                   {song && <span className="no-print song-listen"><SongLink url={song.link} /></span>}
                   {item.type !== 'header' && (

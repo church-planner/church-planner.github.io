@@ -52,6 +52,8 @@ export interface PlanItem {
   songId?: string
   minutes: number
   notes: string
+  /** The person who leads this song or this part of the service. */
+  leadId?: string
 }
 
 export type AssignmentStatus = 'pending' | 'confirmed' | 'declined'
