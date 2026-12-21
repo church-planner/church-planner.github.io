@@ -9,10 +9,9 @@ interface Enrollment {
   secret: string
 }
 
-/** Personal settings every signed-in person has: sign-in phone number and two-step verification. */
+/** Personal settings every signed-in person has: two-step verification. */
 export default function Account() {
   const auth = useAuth()
-  const [phone, setPhone] = useState('')
   const [factorId, setFactorId] = useState<string | null>(null)
   const [enrolling, setEnrolling] = useState<Enrollment | null>(null)
   const [error, setError] = useState('')
@@ -21,11 +20,7 @@ export default function Account() {
 
   const load = useCallback(async () => {
     if (!userId) return
-    const [{ data: member }, { data: factors }] = await Promise.all([
-      supabase.from('members').select('phone').eq('user_id', userId).maybeSingle(),
-      supabase.auth.mfa.listFactors(),
-    ])
-    setPhone((member?.phone as string | null) ?? '')
+    const { data: factors } = await supabase.auth.mfa.listFactors()
     setFactorId(factors?.totp[0]?.id ?? null)
   }, [userId])
 
@@ -34,13 +29,6 @@ export default function Account() {
   }, [load])
 
   if (auth.status !== 'member') return null
-
-  const savePhone = async (value: string) => {
-    const { data, error } = await supabase.rpc('set_my_phone', { new_phone: value })
-    if (error) return toast(error.message)
-    setPhone((data as string | null) ?? '')
-    toast(data ? 'Phone number saved. You can now sign in with it.' : 'Phone number removed.')
-  }
 
   const startEnroll = async () => {
     setBusy(true)
@@ -79,16 +67,6 @@ export default function Account() {
     <div className="card">
       <h2>My account</h2>
       <p className="muted small">Signed in as {auth.email}</p>
-
-      <h3 style={{ marginTop: '1.1rem' }}>Sign in with your phone number</h3>
-      <p className="muted small">
-        Add your number to sign in with either your email or your phone, using the same password. Include the country
-        code and type it the same way each time.
-      </p>
-      <form className="row" style={{ marginTop: '.5rem' }} onSubmit={(e) => void savePhone(formData(e).phone)}>
-        <input className="grow" name="phone" type="tel" inputMode="tel" defaultValue={phone} key={phone} placeholder="+250 788 123 456" aria-label="Phone number" />
-        <button>Save number</button>
-      </form>
 
       <h3 style={{ marginTop: '1.4rem' }}>Two-step verification</h3>
       {factorId ? (

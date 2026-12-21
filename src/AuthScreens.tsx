@@ -45,17 +45,8 @@ export function Login() {
     setError('')
     setInfo('')
     if (mode === 'in') {
-      const id = f.email.trim()
-      if (id.includes('@')) {
-        const { error } = await supabase.auth.signInWithPassword({ email: id, password: f.password })
-        if (error) setError(error.message)
-      } else {
-        // A phone number: the server finds the matching account and signs in.
-        const { data, error } = await supabase.functions.invoke('phone-login', { body: { phone: id, password: f.password } })
-        const tokens = data as { access_token: string; refresh_token: string } | null
-        if (error || !tokens) setError('Wrong phone number or password.')
-        else await supabase.auth.setSession(tokens)
-      }
+      const { error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.password })
+      if (error) setError(error.message)
     } else if (mode === 'up') {
       const { data, error } = await supabase.auth.signUp({
         email: f.email,
@@ -78,8 +69,8 @@ export function Login() {
   return (
     <Shell title={mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create your account' : 'Reset your password'}>
       <form className="stack" style={{ gap: '.8rem' }} onSubmit={(e) => void submit(formData(e))}>
-        <Field label={mode === 'in' ? 'Email or phone number' : 'Email'}>
-          <input name="email" type={mode === 'in' ? 'text' : 'email'} autoComplete="username" required autoFocus key={mode} />
+        <Field label="Email">
+          <input name="email" type="email" autoComplete="email" required autoFocus />
         </Field>
         {mode !== 'forgot' && (
           <Field label={mode === 'up' ? 'Password (at least 8 characters)' : 'Password'}>

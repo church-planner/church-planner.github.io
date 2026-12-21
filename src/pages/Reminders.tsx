@@ -26,20 +26,15 @@ export default function Reminders() {
       const detail = await (error as { context?: Response }).context?.json().catch(() => null)
       return setResult({ ok: false, text: detail?.error ?? error.message })
     }
-    const r = data as { to: string; textMessages: boolean }
-    setResult({
-      ok: true,
-      text: `Test email sent to ${r.to}. Text messages are ${r.textMessages ? 'also set up.' : 'not set up, so people with only a phone number are skipped.'}`,
-    })
+    setResult({ ok: true, text: `Test email sent to ${(data as { to: string }).to}. Reminders are working.` })
   }
 
   return (
     <div className="card">
       <h2>Automatic reminders</h2>
       <p className="muted small">
-        Everyone scheduled on a service plan gets one reminder 24 hours before it starts, unless they declined. People
-        with an email in the People directory get an email. People with only a phone number get a text message, if a
-        text message provider is connected.
+        Everyone scheduled on a service plan gets one email 24 hours before it starts, unless they declined. It goes to
+        the email on their entry in People, so make sure each person has one.
       </p>
       <label className="row" style={{ margin: '.8rem 0', gap: '.6rem' }}>
         <input type="checkbox" checked={db.reminders} onChange={(e) => update((d) => (d.reminders = e.target.checked))} />
