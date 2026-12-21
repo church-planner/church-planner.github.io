@@ -279,11 +279,10 @@ export default function Dashboard() {
 /** What an administrator should deal with first, nearest service first. */
 function Attention({ plans }: { plans: Plan[] }) {
   const db = useDB()
-  const when = (d: string) => fmtDate(d, { weekday: 'short', month: 'short', day: 'numeric' })
   const lines = attentionLines(plans, db.people, today()).map((l) => ({
-    key: l.key,
+    plan: l.plan,
     tone: l.tone,
-    href: `#/services/${l.plan.id}${l.edit ? '/edit' : ''}`,
+    edit: l.edit,
     text:
       (l.kind === 'declined'
         ? l.count === 1 ? t('1 person declined') : t('{n} people declined', { n: l.count })
@@ -293,7 +292,15 @@ function Attention({ plans }: { plans: Plan[] }) {
             ? t('Scheduled but unavailable: {names}', { names: l.names })
             : l.kind === 'empty'
               ? t('No one scheduled')
-              : t('No songs chosen')) + ` · ${l.plan.title}, ${when(l.plan.date)}`,
+              : t('No songs chosen')),
+  }))
+  // One row per service, with everything that service still needs.
+  const ids = [...new Set(lines.map((l) => l.plan.id))]
+  const groups = ids.map((id) => lines.filter((l) => l.plan.id === id)).map((list) => ({
+    plan: list[0].plan,
+    urgent: list.some((l) => l.tone === 'red'),
+    href: `#/services/${list[0].plan.id}${list.some((l) => l.edit) ? '/edit' : ''}`,
+    needs: list.map((l) => l.text),
   }))
   const nextPlan = plans[0]
   const confirmed = nextPlan?.assignments.filter((a) => a.status === 'confirmed').length ?? 0
@@ -319,17 +326,25 @@ function Attention({ plans }: { plans: Plan[] }) {
       {lines.length === 0 ? (
         <p className="muted">{t('All clear for the next two weeks.')}</p>
       ) : (
-        <ul className="attention">
-          {lines.slice(0, 6).map((l) => (
-            <li key={l.key}>
-              <a href={l.href}>
-                <i className={l.tone} />
-                {l.text}
+        <div className="needs">
+          {groups.slice(0, 4).map((g) => {
+            const d = new Date(g.plan.date + 'T12:00')
+            return (
+              <a key={g.plan.id} className={g.urgent ? 'plan-row urgent' : 'plan-row'} href={g.href}>
+                <span className="date-tile">
+                  <small>{fmtDate(g.plan.date, { month: 'short' })}</small>
+                  <strong>{d.getDate()}</strong>
+                </span>
+                <span className="grow">
+                  <span>{g.plan.title}</span>
+                  <small className="muted">{g.needs.join(' · ')}</small>
+                </span>
+                <span aria-hidden="true">›</span>
               </a>
-            </li>
-          ))}
-          {lines.length > 6 && <li className="muted small">{t('and {n} more', { n: lines.length - 6 })}</li>}
-        </ul>
+            )
+          })}
+          {groups.length > 4 && <p className="muted small">{t('and {n} more', { n: groups.length - 4 })}</p>}
+        </div>
       )}
     </div>
   )
