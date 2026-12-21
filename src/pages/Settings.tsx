@@ -1,4 +1,5 @@
 import { SOCIALS, socialUrl, type Social } from '../logic/socials'
+import { NotificationSettings } from './Notifications'
 import { useRef } from 'react'
 import { sampleDB } from '../seed'
 import { useIsAdmin } from '../auth'
@@ -46,6 +47,7 @@ export default function Settings() {
         <div className="stack" style={{ maxWidth: 640 }}>
           {language}
           <Account />
+          <NotificationSettings />
           <Install />
         </div>
       </>
@@ -91,6 +93,8 @@ export default function Settings() {
         </div>
 
         <Account />
+
+        <NotificationSettings />
 
         <Install />
 

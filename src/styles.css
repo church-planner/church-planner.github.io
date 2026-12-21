@@ -1175,3 +1175,5 @@ button.listen { border:0; cursor:pointer; min-height:0; font-family:inherit; }
 .cal .chip { -webkit-line-clamp:3; }
 .cal .chip b { display:block; font-size:.68rem; opacity:.85; }
 @media screen and (max-width:1100px) { .cal-wrap { grid-template-columns:minmax(0,1fr); } }
+.notify-prompt { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; padding:.8rem 1rem; margin-bottom:1.1rem; }
+.notify-prompt span { flex:1; min-width:12rem; font-weight:600; }

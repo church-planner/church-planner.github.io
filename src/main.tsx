@@ -6,6 +6,18 @@ import { watchForUpdates } from './update'
 import '@fontsource-variable/archivo/wdth.css'
 import './styles.css'
 
+// A tapped notification asks the open app to show a page. Only this app's own pages are accepted.
+if ('serviceWorker' in navigator)
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    const d = e.data as { type?: string; url?: string } | null
+    if (d?.type !== 'open' || typeof d.url !== 'string') return
+    try {
+      const u = new URL(d.url, location.href)
+      if (u.origin === location.origin && u.pathname === location.pathname) location.hash = u.hash
+    } catch {
+      /* ignore */
+    }
+  })
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => {}) // optional: only needed for the install prompt
 if (import.meta.env.PROD) watchForUpdates()
 

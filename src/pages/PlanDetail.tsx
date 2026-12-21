@@ -379,7 +379,10 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                 )
                 // Once the change has reached the server, have the "asked to serve" email go out now
                 // rather than at the next hourly run.
-                setTimeout(() => void supabase.functions.invoke('send-reminders', { body: {} }), 5000)
+                setTimeout(() => {
+                  void supabase.functions.invoke('send-reminders', { body: {} })
+                  void supabase.functions.invoke('push', { body: { action: 'invite', planId: plan.id } })
+                }, 5000)
                 const who = db.people.find((x) => x.id === f.personId)
                 toast(
                   who?.email

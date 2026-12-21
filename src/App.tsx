@@ -8,6 +8,7 @@ import { useSheetDraft, unsavedCount, unsavedPrivateCount, update, useDB, useSyn
 import { Toasts, toast } from './ui'
 import { ProfileMenu } from './ProfileMenu'
 import { Player } from './Player'
+import { refreshPush } from './push'
 import { useMe } from './pages/Mine'
 import Dashboard from './pages/Dashboard'
 
@@ -106,6 +107,9 @@ export default function App() {
     addEventListener('cp-conflict', onConflict)
     return () => removeEventListener('cp-conflict', onConflict)
   }, [])
+
+  const signedIn = auth.status === 'member' ? auth.userId : ''
+  useEffect(() => { if (signedIn) void refreshPush().catch(() => {}) }, [signedIn])
 
   // Reminders are timed in the church's time zone; the first admin's own zone is the starting value.
   const needsZone = auth.status === 'member' && auth.role === 'admin' && sync === 'saved' && !db.timezone

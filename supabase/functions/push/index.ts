@@ -1,0 +1,153 @@
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import webpush from 'npm:web-push@3.6.7'
+
+// Phone and browser notifications (Web Push). Every action needs a signed-in member.
+//   { action: 'key' }                          the public key a device needs to subscribe
+//   { action: 'subscribe', endpoint, p256dh, auth }   remembers this device for the caller
+//   { action: 'unsubscribe', endpoint }        forgets it
+//   { action: 'test' }                         sends the caller a sample notification
+//   { action: 'invite', planId }               admin: notifies people newly asked to serve on that plan, once each
+// The signing keys are created on first use and kept in app_secrets, which only the server can read.
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+
+type Admin = ReturnType<typeof createClient>
+type Rec = Record<string, unknown>
+const DEFAULT_APP_URL = 'https://church-planner.github.io/'
+// Notifications are only ever sent to the real push services, never to an address a caller made up.
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/
+
+async function keys(admin: Admin) {
+  const { data } = await admin.from('app_secrets').select('name, value').in('name', ['vapid_public', 'vapid_private'])
+  let pub = data?.find((r) => r.name === 'vapid_public')?.value as string | undefined
+  let priv = data?.find((r) => r.name === 'vapid_private')?.value as string | undefined
+  if (!pub || !priv) {
+    const made = webpush.generateVAPIDKeys()
+    pub = made.publicKey
+    priv = made.privateKey
+    await admin.from('app_secrets').upsert([{ name: 'vapid_public', value: pub }, { name: 'vapid_private', value: priv }])
+  }
+  return { pub, priv }
+}
+
+/** Sends one notification to every device of a user. Returns how many devices accepted it. */
+async function notify(admin: Admin, vapid: { pub: string; priv: string }, userId: string, payload: { title: string; body: string; url: string; tag?: string }) {
+  const { data: subs } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', userId)
+  let ok = 0
+  for (const s of subs ?? []) {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), {
+        vapidDetails: { subject: DEFAULT_APP_URL, publicKey: vapid.pub, privateKey: vapid.priv },
+        TTL: 86400,
+        urgency: 'high',
+      })
+      ok++
+    } catch (e) {
+      const status = (e as { statusCode?: number }).statusCode
+      // The device unsubscribed or the app was removed: forget it.
+      if (status === 404 || status === 410) await admin.from('push_subscriptions').delete().eq('endpoint', s.endpoint)
+      else console.error('push failed', status, (e as Error).message)
+    }
+  }
+  return ok
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
+
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+  const { data: caller } = await admin.auth.getUser(token)
+  if (!caller?.user) return json({ error: 'Please sign in again.' }, 401)
+  const { data: me } = await admin.from('members').select('role').eq('user_id', caller.user.id).maybeSingle()
+  if (me?.role !== 'admin' && me?.role !== 'staff') return json({ error: 'Not allowed.' }, 403)
+
+  const body = (await req.json().catch(() => ({}))) as Rec
+  const vapid = await keys(admin)
+
+  if (body.action === 'key') return json({ key: vapid.pub })
+
+  if (body.action === 'subscribe') {
+    const endpoint = typeof body.endpoint === 'string' ? body.endpoint : ''
+    const p256dh = typeof body.p256dh === 'string' ? body.p256dh : ''
+    const auth = typeof body.auth === 'string' ? body.auth : ''
+    let host = ''
+    try {
+      const u = new URL(endpoint)
+      if (u.protocol === 'https:') host = u.hostname
+    } catch { /* not a URL */ }
+    if (!PUSH_HOSTS.test(host) || endpoint.length > 1000 || !/^[\w-]{20,200}=*$/.test(p256dh) || !/^[\w-]{10,100}=*$/.test(auth))
+      return json({ error: 'This device cannot receive notifications.' }, 400)
+    const { count } = await admin.from('push_subscriptions').select('endpoint', { count: 'exact', head: true }).eq('user_id', caller.user.id)
+    if ((count ?? 0) >= 10) await admin.from('push_subscriptions').delete().eq('user_id', caller.user.id)
+    const { error } = await admin.from('push_subscriptions').upsert({ endpoint, user_id: caller.user.id, p256dh, auth })
+    if (error) return json({ error: error.message }, 500)
+    return json({ status: 'subscribed' })
+  }
+
+  if (body.action === 'unsubscribe') {
+    await admin.from('push_subscriptions').delete().eq('endpoint', String(body.endpoint ?? '')).eq('user_id', caller.user.id)
+    return json({ status: 'unsubscribed' })
+  }
+
+  const { data: meta } = await admin.from('records').select('data').eq('collection', 'meta').eq('id', 'settings').maybeSingle()
+  const settings = (meta?.data ?? {}) as Rec
+  const church = typeof settings.churchName === 'string' && settings.churchName ? settings.churchName : 'Choir'
+  const appUrl = typeof settings.appUrl === 'string' && /^https:\/\//.test(settings.appUrl) ? settings.appUrl : DEFAULT_APP_URL
+
+  if (body.action === 'test') {
+    const sent = await notify(admin, vapid, caller.user.id, { title: church, body: 'Notifications are working on this device.', url: appUrl, tag: 'test' })
+    return json({ status: sent ? 'sent' : 'none', sent })
+  }
+
+  if (body.action === 'invite') {
+    if (me.role !== 'admin') return json({ error: 'Only an administrator can do this.' }, 403)
+    const planId = typeof body.planId === 'string' ? body.planId : ''
+    const { data: row } = await admin.from('records').select('data, deleted').eq('collection', 'plans').eq('id', planId).maybeSingle()
+    if (!row || row.deleted) return json({ error: 'That service was not found.' }, 404)
+    const plan = row.data as Rec
+    const date = String(plan.date ?? '')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date(Date.now() - 86400000).toISOString().slice(0, 10)) return json({ status: 'ok', sent: 0 })
+    const pending = ((plan.assignments ?? []) as Rec[]).filter((a) => a.status === 'pending')
+    if (!pending.length) return json({ status: 'ok', sent: 0 })
+
+    const [{ data: done }, { data: people }, { data: members }] = await Promise.all([
+      admin.from('reminders_sent').select('assignment_id').eq('plan_id', planId).eq('plan_start', 'push'),
+      admin.from('records').select('data').eq('collection', 'people').eq('deleted', false),
+      admin.from('members').select('user_id, email').in('role', ['admin', 'staff']),
+    ])
+    const already = new Set((done ?? []).map((r) => r.assignment_id))
+    const emailOf = new Map((people ?? []).map((r) => [String((r.data as Rec).id), String((r.data as Rec).email ?? '').trim().toLowerCase()]))
+    const userOf = new Map((members ?? []).map((m) => [String(m.email ?? '').trim().toLowerCase(), m.user_id as string]))
+    const day = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
+
+    let sent = 0
+    for (const a of pending) {
+      if (already.has(String(a.id))) continue
+      const email = emailOf.get(String(a.personId))
+      const userId = email ? userOf.get(email) : undefined
+      if (!userId) continue
+      const delivered = await notify(admin, vapid, userId, {
+        title: "You've been asked to serve",
+        body: `${String(plan.title ?? 'Service')}, ${day}${a.position ? ` · ${a.position}` : ''}. Tap to accept or decline.`,
+        url: `${appUrl}#/services/${planId}`,
+        tag: `invite-${a.id}`,
+      })
+      if (!delivered) continue
+      sent++
+      await admin.from('reminders_sent').upsert({ assignment_id: String(a.id), plan_id: planId, plan_start: 'push', channel: 'push' })
+    }
+    return json({ status: 'ok', sent })
+  }
+
+  return json({ error: 'Unknown action.' }, 400)
+})

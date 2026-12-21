@@ -7,6 +7,7 @@ import type { Plan } from '../types'
 import { t } from '../i18n'
 import { attentionLines } from '../logic/attention'
 import { Announcements } from './Announcements'
+import { NotificationPrompt } from './Notifications'
 import { Availability, Birthdays, Respond, useMe } from './Mine'
 import { SongLink, fmtDate, fmtTime, money, today } from '../ui'
 
@@ -75,6 +76,8 @@ export default function Dashboard() {
           {me?.firstName ? `, ${me.firstName}` : ''}
         </h1>
       </div>
+
+      <NotificationPrompt />
 
       <Announcements />
 
