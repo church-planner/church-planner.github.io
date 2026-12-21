@@ -49,6 +49,8 @@ export const fr: Record<string, string> = {
   'No songs yet. Type a title or paste a link to add one.': "Aucun chant pour le moment. Saisissez un titre ou collez un lien pour en ajouter un.",
   'Import songs from a Spotify playlist': "Importer des chants depuis une playlist Spotify",
   'From your library, a typed title or a link': "Depuis votre bibliothèque, un titre saisi ou un lien",
+  'Key for {title}': "Tonalité de {title}",
+  'The key your team sings it in. Saved for this song everywhere.': "La tonalité dans laquelle votre équipe le chante. Enregistrée pour ce chant partout.",
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',

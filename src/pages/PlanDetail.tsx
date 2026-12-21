@@ -140,9 +140,28 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                   {item.type === 'item' && <span className="item-dot" aria-hidden="true" />}
                   <div className="grow">
                     <div className="item-title">{item.title}</div>
-                    {(song?.key || song?.artist || song?.lead || item.notes) && (
+                    {(song?.key || song?.artist || song?.lead || item.notes || (song && edit && admin)) && (
                       <div className="muted small item-meta">
-                        {song?.key && <span className="key-chip">{t('Key {key}', { key: song.key })}</span>}
+                        {song && edit && admin ? (
+                          <label className="key-edit no-print">
+                            {t('Key')}
+                            <input
+                              value={song.key}
+                              maxLength={8}
+                              placeholder="—"
+                              aria-label={t('Key for {title}', { title: item.title })}
+                              title={t('The key your team sings it in. Saved for this song everywhere.')}
+                              onChange={(e) =>
+                                update((d) => {
+                                  const target = d.songs.find((x) => x.id === song.id)
+                                  if (target) target.key = e.target.value.trimStart()
+                                })
+                              }
+                            />
+                          </label>
+                        ) : (
+                          song?.key && <span className="key-chip">{t('Key {key}', { key: song.key })}</span>
+                        )}
                         {[song?.artist, song?.lead && t('Lead {name}', { name: song.lead }), item.notes].filter(Boolean).join(' · ')}
                       </div>
                     )}

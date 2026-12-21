@@ -726,3 +726,6 @@ main > a.draft-link { display:block; margin-bottom:1rem; padding:.85rem 1rem; ma
   .items li.song-row > .mins { margin-left:auto; }
   .items li.song-row > .admin-only { margin-left:auto; }
 }
+.item-meta:has(.key-edit) { display:block; overflow:visible; }
+.key-edit { display:inline-flex; align-items:center; gap:.35rem; margin-right:.6rem; padding:.1rem .15rem .1rem .55rem; border-radius:9px; background:var(--mint-soft); color:#0b6b52; font-size:.78rem; font-weight:700; }
+.key-edit input { width:4.2rem; min-height:34px!important; padding:.15rem .4rem; text-align:center; font-weight:700; color:#0b6b52; border-color:transparent; background:#fff; }
