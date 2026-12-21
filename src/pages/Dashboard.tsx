@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Sunrise, Icon } from '../icons'
+import { Icon } from '../icons'
 import { useIsAdmin } from '../auth'
 import { useCotisationTotals } from '../cotisations'
 import { useDB } from '../store'
@@ -28,6 +28,9 @@ export default function Dashboard() {
   const mine = me ? upcoming.flatMap((plan) => plan.assignments.filter((a) => a.personId === me.id).map((a) => ({ plan, a }))) : []
   const next = mine.find((m) => m.a.status !== 'declined') ?? mine[0]
   const plan = next?.plan ?? upcoming[0]
+  const status = next?.a.status ?? 'unassigned'
+  const arrival = (status === 'confirmed' || status === 'pending') && plan?.callTime
+  const mainTime = arrival || plan?.time
   const later = mine.filter((m) => m !== next).slice(0, 4)
 
   const rehearsal = db.events
@@ -62,48 +65,46 @@ export default function Dashboard() {
 
       <div className="two-col overview">
         <div className="stack">
-          <div className="card featured-service">
-            {plan && <Sunrise id="service-art" />}
-            <div className="label">{next ? t('Your next service') : t('Next service')}</div>
+          <section className={`card featured-service ${status}`}>
+            <div className="service-heading">
+              <span className="label">{next ? t('Your next service') : t('Next service')}</span>
+              {plan && (
+                <span className={`badge ${status}`}>
+                  {status === 'confirmed' ? t('Confirmed') : status === 'pending' ? t('Reply needed') :
+                    status === 'declined' ? t('Declined') : t('Not scheduled')}
+                </span>
+              )}
+            </div>
             {plan ? (
               <>
                 <a className="next-title" href={`#/services/${plan.id}`}>
-                  {plan.title}
+                  {plan.title} <span aria-hidden="true">›</span>
                 </a>
-                <div className="facts">
-                  <span>{shortDate(plan.date)}</span>
-                  <span>{plan.time ? fmtTime(plan.time) : t('Time to be confirmed')}</span>
+                <div className="service-when">
+                  <time className="service-date" dateTime={plan.date} aria-label={fmtDate(plan.date)}>
+                    <span>{fmtDate(plan.date, { month: 'short' })}</span>
+                    <b>{fmtDate(plan.date, { day: 'numeric' })}</b>
+                    <span>{fmtDate(plan.date, { weekday: 'short' })}</span>
+                  </time>
+                  <div className="service-time">
+                    <span>{arrival ? t('Arrive by') : t('Service starts')}</span>
+                    {mainTime ? <strong>{fmtTime(mainTime)}</strong> : <b>{t('Time to be confirmed')}</b>}
+                    {arrival && <small>{plan.time ? t('Service starts at {time}', {time: fmtTime(plan.time).replaceAll(' ', '\u00a0')}) : t('Service time to be confirmed')}</small>}
+                  </div>
                 </div>
-                {next ? (
+                {next && (
                   <>
-                    <dl className="kv">
-                      <dt>{t('Your role')}</dt>
-                      <dd>{next.a.position || (me?.voice && t(me.voice)) || t('To be confirmed')}</dd>
-                      {plan.callTime && (
-                        <>
-                          <dt>{t('Arrive by')}</dt>
-                          <dd className="call">{fmtTime(plan.callTime)}</dd>
-                        </>
-                      )}
-                    </dl>
-                    <Respond plan={plan} a={next.a} />
-                  </>
-                ) : (
-                  <>
-                    {plan.callTime && (
-                      <dl className="kv">
-                        <dt>{t('Call time')}</dt>
-                        <dd className="call">{fmtTime(plan.callTime)}</dd>
-                      </dl>
+                    {status !== 'declined' && (
+                      <div className="service-role">{t('Your role')} <b>{next.a.position || (me?.voice && t(me.voice)) || t('To be confirmed')}</b></div>
                     )}
-                    <p className="muted small">{t('You are not scheduled for this one.')}</p>
+                    <Respond plan={plan} a={next.a} showBadge={false} />
                   </>
                 )}
               </>
             ) : (
               <p className="muted">{t('Nothing planned yet.')}</p>
             )}
-          </div>
+          </section>
 
           {rehearsal && (
             <a href="#/calendar" className="rehearsal-strip">

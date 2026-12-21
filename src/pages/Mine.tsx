@@ -32,7 +32,7 @@ const calendarFile = (plan: Plan, a: Assignment, church: string) =>
  * Accept / Decline for one of the signed-in person's own serving requests. Both answers stay
  * one click away at all times, so changing your mind after accepting is as easy as accepting.
  */
-export function Respond({ plan, a }: { plan: Plan; a: Assignment }) {
+export function Respond({ plan, a, showBadge = true }: { plan: Plan; a: Assignment; showBadge?: boolean }) {
   const db = useDB()
   const [busy, setBusy] = useState(false)
 
@@ -53,7 +53,7 @@ export function Respond({ plan, a }: { plan: Plan; a: Assignment }) {
 
   return (
     <span className="row respond no-print">
-      {a.status !== 'pending' && <span className={`badge ${a.status}`}>{a.status === 'confirmed' ? t('Accepted') : t('Declined')}</span>}
+      {showBadge && a.status !== 'pending' && <span className={`badge ${a.status}`}>{a.status === 'confirmed' ? t('Accepted') : t('Declined')}</span>}
       {a.status !== 'confirmed' && (
         <button className="primary sm" disabled={busy} onClick={() => void respond('confirmed')}>
           {t('Accept')}

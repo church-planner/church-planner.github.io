@@ -33,39 +33,6 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   )
 }
 
-/** A rising sun behind five lines of music. Each instance has its own clip. */
-export function Sunrise({ id }: { id: string }) {
-  return (
-    <svg className="sunrise" viewBox="0 0 280 240" aria-hidden="true">
-      <defs>
-        <clipPath id={id}>
-          <path d="M36 240V126a102 102 0 0 1 204 0v114Z" />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#${id})`}>
-        <rect width="280" height="240" fill="#5074dc" />
-        <circle cx="133" cy="117" r="80" fill="#8da8ff" />
-        <circle cx="133" cy="117" r="53" fill="#ffffff" />
-        <path d="M0 182Q108 33 280 166V240H0Z" fill="#2f55d4" />
-        <path d="M0 194Q86 191 150 125T280 81V240H0Z" fill="#e6ecfd" />
-        <path d="M0 109C145 120 132 200 280 123V240H0Z" fill="#6382e0" />
-        <path d="M0 221C80 135 130 237 280 104V240H0Z" fill="#1e3a9f" />
-        <path d="M18 206Q156 127 285 217V260H0Z" fill="#152943" />
-      </g>
-      <g stroke="#d4eaff" fill="none" strokeWidth="1.2">
-        <path d="M26 213V126a112 112 0 0 1 224 0v65" opacity=".5"/>
-        {[0,1,2,3,4].map(i => <path key={i} opacity=".72" d="M1 207C88 85 133 293 280 124" transform={`translate(0 ${i*7-18})`} />)}
-      </g>
-      <g fill="#ffffff">
-        <path d="M82 58v-29l28-8v27h-3V28l-22 6v24Z" transform="translate(38 128)"/>
-        <ellipse cx="116" cy="186" rx="7" ry="5" transform="rotate(-25 116 186)" />
-        <ellipse cx="143" cy="176" rx="7" ry="5" transform="rotate(-25 143 176)" />
-        <path d="M24 36l3 10 10 3-10 3-3 10-3-10-10-3 10-3zm206-26 2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>
-      </g>
-    </svg>
-  )
-}
-
 export function ChoirMark() {
   return <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" className="choir-mark">
     <path fill="currentColor" d="M2 32V18a16 16 0 0 1 32 0v14Z"/>
