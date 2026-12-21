@@ -1855,3 +1855,20 @@ a.song-main { text-decoration:none; color:inherit; }
 .audition-text { margin:0; white-space:pre-wrap; line-height:1.5; max-width:70ch; overflow-wrap:anywhere; }
 .audition-actions { flex-wrap:wrap; margin-top:.2rem; }
 @media screen and (max-width:420px) { .audition-two { grid-template-columns:1fr; } }
+
+/* Contributions: one top card (month total + year bars), clearer rows */
+.dues-top .sheet-summary { margin-bottom:1.1rem; }
+.dues-top .eyebrow { display:block; margin-bottom:.15rem; }
+.dues-hint { margin:.5rem 0 0; text-align:center; }
+.dues-name { display:flex; flex-direction:column; min-width:0; font-weight:600; }
+.dues-name small { font-weight:500; font-size:.8rem; color:var(--muted); }
+.amount-box { display:flex; align-items:center; gap:.35rem; flex:none; }
+.amount-box i { font-style:normal; font-weight:700; color:var(--muted); }
+.amount-box input.amount { width:6.2rem; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+.sheet li.changed .amount-box input { border-color:var(--accent); }
+.change-time { align-self:flex-start; margin-top:.2rem; }
+@media screen and (max-width:640px) {
+  .dues-paid { display:none; }
+  .amount-box input.amount { width:5.4rem; min-height:44px; font-size:1rem; }
+  .sheet li:has(.amount-box) { padding-block:.6rem; }
+}

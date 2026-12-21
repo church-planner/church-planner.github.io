@@ -138,6 +138,11 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             <span><small>{t('Songs')}</small><strong>{songCount}</strong></span>
             <span><small>{t('Length')}</small><strong>{t('{n} min', { n: total })}</strong></span>
           </div>
+          {admin && (
+            <button className="sm no-print change-time" onClick={() => setEditing(true)}>
+              {t('Change date and time')}
+            </button>
+          )}
           {sum.total > 0 && (
             <span className="staff-meter tall" aria-hidden="true">
               {sum.confirmed > 0 && <i className="ok" style={{ flexGrow: sum.confirmed }} />}

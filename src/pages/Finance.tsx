@@ -150,6 +150,10 @@ function AdminCotisations() {
   const contributed = roster.filter((p) => (parse(shown(p.id)) ?? 0) > 0).length
   const yearTotal = db.donations.filter((d) => d.date.startsWith(year)).reduce((s, d) => s + d.amount, 0)
 
+  const perYear = new Map<string, number>()
+  for (const d of db.donations) if (d.date.startsWith(year) && d.personId) perYear.set(d.personId, (perYear.get(d.personId) ?? 0) + d.amount)
+  const symbol = fmt(0).replace(/[\d.,\s]/g, '') || '$'
+
   const needle = q.trim().toLowerCase()
   const notYet = roster.filter((p) => !((saved.get(p.id) ?? 0) > 0))
   const visible = (missing ? notYet : roster).filter((p) => !needle || fullName(p).toLowerCase().includes(needle))
@@ -216,11 +220,12 @@ function AdminCotisations() {
         </button>
       </Header>
 
-      <div className="card sheet-summary">
+      <div className="card dues-top">
+       <div className="sheet-summary">
         <div>
-          <div className="label">
+          <span className="eyebrow">
             {t(MONTHS[Number(month) - 1])} {year}
-          </div>
+          </span>
           <div className="big-total">{fmt(newTotal)}</div>
           {changes.length > 0 && <div className="muted small">{t('after saving')}</div>}
         </div>
@@ -239,10 +244,9 @@ function AdminCotisations() {
             {t('{year} so far: {total}', { year, total: fmt(yearTotal) })}
           </div>
         </div>
-      </div>
-
-      <div className="card year-card">
+       </div>
         <YearBars totals={byMonth} month={month} onPick={(mm) => mm !== month && switchTo(() => setMonth(mm))} fmt={fmt} />
+        <p className="muted small dues-hint">{t('Tap a month to open it.')}</p>
       </div>
 
       <div className="card" style={{ marginTop: '1rem' }}>
@@ -272,22 +276,31 @@ function AdminCotisations() {
                 return (
                   <li key={p.id} className={changed ? 'changed' : ''}>
                     <Avatar name={fullName(p)} photo={p.photo} />
-                    <label className="grow" htmlFor={`amt-${p.id}`}>
+                    <label className="grow dues-name" htmlFor={`amt-${p.id}`}>
                       {fullName(p)}
+                      {(perYear.get(p.id) ?? 0) > 0 && <small>{t('{total} in {year}', { total: fmt(perYear.get(p.id)!), year })}</small>}
                     </label>
-                    <span className={`sheet-mark${(value ?? 0) > 0 ? ' paid' : ''}`} aria-hidden="true">
-                      {value !== null && !Number.isNaN(value) ? '✓' : '—'}
+                    {(value ?? 0) > 0 && <span className="fact ok dues-paid">{t('Paid')}</span>}
+                    <span className="amount-box">
+                      <i aria-hidden="true">{symbol}</i>
+                      <input
+                        id={`amt-${p.id}`}
+                        className={Number.isNaN(value) ? 'amount bad' : 'amount'}
+                        inputMode="decimal"
+                        enterKeyHint="next"
+                        placeholder="—"
+                        value={shown(p.id)}
+                        onBlur={() => setInput(null)}
+                        onChange={(e) => edit(p.id, e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter') return
+                          // Enter jumps to the next person, so a whole sheet can be typed without the mouse.
+                          const boxes = [...document.querySelectorAll<HTMLInputElement>('.sheet input.amount')]
+                          boxes[boxes.indexOf(e.currentTarget) + 1]?.focus()
+                        }}
+                        aria-invalid={Number.isNaN(value)}
+                      />
                     </span>
-                    <input
-                      id={`amt-${p.id}`}
-                      className={Number.isNaN(value) ? 'amount bad' : 'amount'}
-                      inputMode="decimal"
-                      placeholder="—"
-                      value={shown(p.id)}
-                      onBlur={() => setInput(null)}
-                      onChange={(e) => edit(p.id, e.target.value)}
-                      aria-invalid={Number.isNaN(value)}
-                    />
                   </li>
                 )
               })}
