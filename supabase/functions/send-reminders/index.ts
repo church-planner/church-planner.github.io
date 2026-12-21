@@ -21,7 +21,7 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
-const DEFAULT_APP_URL = 'https://deosgracius.github.io/church-planner/'
+const DEFAULT_APP_URL = 'https://church-planner.github.io/'
 type Rec = Record<string, unknown>
 
 /** Milliseconds since epoch for a wall-clock date and time in the given time zone. */

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
-import { supabase } from './cloud'
+import { APP_URL, supabase } from './cloud'
 import type { DB } from './types'
 
 // The browser keeps a full copy (so the app opens instantly and works offline);
@@ -117,8 +117,8 @@ function queueDiff(prev: DB, next: DB) {
         currency: next.currency,
         timezone: next.timezone,
         reminders: next.reminders,
-        // Lets reminder messages link back to the app (never a developer's localhost).
-        ...(/^(localhost|127\.)/.test(location.hostname) ? {} : { appUrl: location.origin + location.pathname }),
+        // Lets serving emails link back to the published app.
+        appUrl: APP_URL,
       },
       deleted: false,
     })

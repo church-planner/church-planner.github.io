@@ -18,7 +18,7 @@ export const linkError = arrival.get('error_description') ?? ''
 /** Where email links should bring people back to: wherever the app is hosted. */
 /** Where email links should land. Links sent while testing on a developer's computer still point at the published app. */
 export const APP_URL = /^(localhost|127\.)/.test(location.hostname)
-  ? 'https://deosgracius.github.io/church-planner/'
+  ? 'https://church-planner.github.io/'
   : location.origin + location.pathname
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
