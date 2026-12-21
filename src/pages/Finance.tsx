@@ -60,7 +60,7 @@ export default function Finance() {
 
   return (
     <>
-      <Header title="Finance" sub={admin ? 'Log member contributions (cotisations). Everyone can view them; only administrators can change them.' : 'Member contributions (cotisations). Recorded by your administrators.'}>
+      <Header title="Finance">
         <select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month">
           <option value="">Whole year</option>
           {MONTHS.map((m, i) => (
@@ -87,7 +87,7 @@ export default function Finance() {
 
       <div className="grid" style={{ marginBottom: '1.1rem' }}>
         <div className="card stat-card tint">
-          <div className="muted small">Collected in {period}</div>
+          <div className="muted small">{period}</div>
           <div className="stat">{fmt(total)}</div>
           <div className="muted small">
             {list.length} {list.length === 1 ? 'contribution' : 'contributions'}
@@ -104,7 +104,7 @@ export default function Finance() {
       <div className="two-col">
         <div className="card table-wrap">
           {list.length === 0 ? (
-            <Empty>No contributions recorded for {period}.</Empty>
+            <Empty>Nothing recorded for {period}.</Empty>
           ) : (
             <table>
               <thead>
@@ -133,9 +133,9 @@ export default function Finance() {
 
         <div className="stack">
           <div className="card">
-            <h2>Not yet contributed, {period}</h2>
+            <h2>Not yet contributed</h2>
             {notYet.length === 0 ? (
-              <p className="muted">{db.people.length ? 'Every member has contributed.' : 'Add members in People first.'}</p>
+              <p className="muted">{db.people.length ? 'Everyone has contributed.' : 'Add people first.'}</p>
             ) : (
               <ul className="items">
                 {notYet.map((p) => (
@@ -152,7 +152,7 @@ export default function Finance() {
           </div>
 
           <div className="card table-wrap">
-            <h2 style={{ padding: '1.1rem 1.25rem 0' }}>Member totals, {period}</h2>
+            <h2 style={{ padding: '1.1rem 1.25rem 0' }}>Member totals</h2>
             {byMember.length === 0 ? (
               <Empty>Nothing to total yet.</Empty>
             ) : (
@@ -250,9 +250,6 @@ export default function Finance() {
 
       {managing && (
         <Modal title="Categories" onClose={() => setManaging(false)}>
-          <p className="muted small" style={{ marginBottom: '.6rem' }}>
-            What a contribution is for, such as monthly dues, uniforms or a trip.
-          </p>
           <ul className="items">
             {db.funds.map((f) => {
               const used = db.donations.some((d) => d.fundId === f.id)

@@ -47,7 +47,7 @@ export default function Calendar() {
 
   return (
     <>
-      <Header title="Calendar" sub="Events, room bookings and service plans. Services you accepted to serve at are highlighted.">
+      <Header title="Calendar">
         <button onClick={() => shift(-1)} aria-label="Previous month">
           ←
         </button>

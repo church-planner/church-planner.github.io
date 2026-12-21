@@ -71,7 +71,7 @@ export default function Account() {
       <h3 style={{ marginTop: '1.4rem' }}>Two-step verification</h3>
       {factorId ? (
         <>
-          <p className="notice good">On. You are asked for a 6-digit code from your authenticator app each time you sign in.</p>
+          <p className="notice good">On. You enter a 6-digit code each time you sign in.</p>
           <button className="danger" style={{ marginTop: '.6rem' }} onClick={() => void turnOff()}>
             Turn off
           </button>
@@ -101,8 +101,7 @@ export default function Account() {
       ) : (
         <>
           <p className="muted small">
-            Adds a second check when you sign in: a 6-digit code from an authenticator app on your phone. Strongly
-            recommended for administrators.
+            Asks for a 6-digit code from an authenticator app each time you sign in.
           </p>
           {error && <p className="notice bad">{error}</p>}
           <button className="primary" style={{ marginTop: '.6rem' }} disabled={busy} onClick={() => void startEnroll()}>

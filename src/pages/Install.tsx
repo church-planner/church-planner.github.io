@@ -28,7 +28,7 @@ export default function Install() {
   return (
     <div className="card">
       <h2>Install the app</h2>
-      <p className="muted small">Put Church Planner on your home screen so it opens like any other app. It is free and takes a few seconds.</p>
+      <p className="muted small">Add it to your home screen so it opens like any other app.</p>
       {saved && (
         <button
           className="primary"

@@ -27,7 +27,7 @@ export default function Songs() {
 
   return (
     <>
-      <Header title="Songs" sub="Your song library for service planning">
+      <Header title="Songs">
         <button className="primary admin-only" onClick={() => setEditing(blank())}>
           Add song
         </button>
@@ -37,7 +37,7 @@ export default function Songs() {
       </div>
       <div className="card table-wrap">
         {list.length === 0 ? (
-          <Empty>{db.songs.length ? 'No songs match that search.' : 'No songs yet.'}</Empty>
+          <Empty>{db.songs.length ? 'No matches.' : 'No songs yet.'}</Empty>
         ) : (
           <table>
             <thead>

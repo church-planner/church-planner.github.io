@@ -70,7 +70,7 @@ export default function People() {
 
       <div className="card table-wrap">
         {list.length === 0 ? (
-          <Empty>{db.people.length ? 'No one matches that search.' : 'No people yet. Add your first person.'}</Empty>
+          <Empty>{db.people.length ? 'No matches.' : 'No people yet.'}</Empty>
         ) : (
           <table>
             <thead>

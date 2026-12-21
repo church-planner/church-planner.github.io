@@ -72,7 +72,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
     <div className={edit ? 'plan-edit' : 'view-only'}>
       <Header
         title={plan.title}
-        sub={`${fmtDate(plan.date)} · ${planTimes(plan)}${plan.series ? ' · ' + plan.series : ''}`}
+        sub={`${fmtDate(plan.date, { weekday: 'short', month: 'short', day: 'numeric' })} · ${planTimes(plan)}${plan.series ? ' · ' + plan.series : ''}`}
       >
         <a className="btn no-print" href="#/services">
           ← All plans
@@ -99,7 +99,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
       </Header>
       {edit && (
         <p className="notice info no-print" style={{ marginBottom: '1rem' }}>
-          You're editing this plan. Changes save automatically. Press Done to see it the way everyone else does.
+          Editing. Changes save automatically.
         </p>
       )}
 
@@ -111,7 +111,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
           </div>
 
           {plan.items.length === 0 ? (
-            <Empty>Nothing in this plan yet. Add songs and items below.</Empty>
+            <Empty>Nothing added yet.</Empty>
           ) : (
             <ul className="items" style={{ marginTop: '.75rem' }}>
               {plan.items.map((item, i) => (

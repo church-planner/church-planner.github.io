@@ -360,3 +360,13 @@ fieldset.plain:disabled input, fieldset.plain:disabled select, fieldset.plain:di
 .glance strong { font-family: var(--display); font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .glance span { font-size: .8rem; color: var(--muted); }
 .hero { padding: 1.5rem 1.8rem; }
+
+/* ---------- Compact service rows ---------- */
+.rows { padding: .35rem; }
+.plan-row { display: flex; align-items: center; gap: .9rem; padding: .6rem .7rem; border-radius: 12px; text-decoration: none; color: inherit; transition: background .15s; }
+.plan-row:hover { background: var(--sunken); }
+.plan-row + .plan-row { border-top: 1px solid var(--line); border-top-left-radius: 0; border-top-right-radius: 0; }
+.plan-row .grow { display: flex; flex-direction: column; }
+.date-tile { flex-shrink: 0; width: 46px; height: 46px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-strong); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.date-tile small { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.date-tile strong { font-family: var(--display); font-size: 1.15rem; font-weight: 700; }

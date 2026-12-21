@@ -91,9 +91,7 @@ export default function Team() {
       ) : (
         <>
           <p className="muted small" style={{ marginTop: '.5rem' }}>
-            Invite someone by email and they get view-only access as soon as they open the link. Make someone an admin
-            to let them edit, record finance and change settings. Anyone who creates an account on their own appears here
-            as pending, and sees nothing until you approve them.
+            Invited people can view everything. Make someone an admin to let them edit.
           </p>
           <form
             className="row"

@@ -33,15 +33,14 @@ export default function Reminders() {
     <div className="card">
       <h2>Serving emails</h2>
       <p className="muted small">
-        When you schedule someone on a service plan they get an email asking them to accept or decline, and a reminder
-        24 hours before the service unless they declined. Both go to the email on their entry in People, so make sure
-        each person has one.
+        People get an email when you schedule them and a reminder 24 hours before. It goes to the email on their
+        entry in People.
       </p>
       <label className="row" style={{ margin: '.8rem 0', gap: '.6rem' }}>
         <input type="checkbox" checked={db.reminders} onChange={(e) => update((d) => (d.reminders = e.target.checked))} />
         <span>Send serving emails automatically</span>
       </label>
-      <Field label="Church time zone (used to work out when 24 hours before is)">
+      <Field label="Church time zone">
         <select value={db.timezone} onChange={(e) => update((d) => (d.timezone = e.target.value))}>
           {!ZONES.includes(db.timezone) && <option value={db.timezone}>{db.timezone || 'Choose…'}</option>}
           {ZONES.map((z) => (

@@ -1,24 +1,31 @@
 import { useState } from 'react'
 import { remove, save, uid, update, useDB } from '../store'
 import type { Plan, Team } from '../types'
-import { Empty, Field, Header, Modal, fmtDate, formData, today, planTimes } from '../ui'
+import { Empty, Field, Header, Modal, fmtTime, formData, today } from '../ui'
 
 function PlanList({ plans }: { plans: Plan[] }) {
   return (
-    <div className="grid">
+    <div className="card rows">
       {plans.map((p) => {
+        const d = new Date(p.date + 'T00:00')
         const pending = p.assignments.filter((a) => a.status === 'pending').length
         return (
-          <a key={p.id} className="card" href={`#/services/${p.id}`}>
-            <div className="muted small">
-              {fmtDate(p.date)} · {planTimes(p)}
-            </div>
-            <h2 style={{ margin: '.2rem 0' }}>{p.title}</h2>
-            {p.series && <div className="small muted">Series: {p.series}</div>}
-            <div className="small" style={{ marginTop: '.5rem' }}>
-              {p.items.filter((i) => i.type !== 'header').length} items · {p.assignments.length} scheduled
-              {pending > 0 && <span className="badge pending" style={{ marginLeft: '.4rem' }}>{pending} pending</span>}
-            </div>
+          <a key={p.id} className="plan-row" href={`#/services/${p.id}`}>
+            <span className="date-tile">
+              <small>{d.toLocaleDateString(undefined, { month: 'short' })}</small>
+              <strong>{d.getDate()}</strong>
+            </span>
+            <span className="grow">
+              <strong>{p.title}</strong>
+              <span className="muted small">
+                {d.toLocaleDateString(undefined, { weekday: 'long' })} · {p.time ? fmtTime(p.time) : 'Time to be confirmed'}
+              </span>
+            </span>
+            {pending > 0 ? (
+              <span className="badge pending">{pending} pending</span>
+            ) : (
+              p.assignments.length > 0 && <span className="muted small">{p.assignments.length} serving</span>
+            )}
           </a>
         )
       })}
@@ -30,6 +37,8 @@ export default function Services() {
   const db = useDB()
   const [adding, setAdding] = useState(false)
   const [team, setTeam] = useState<Team | null>(null)
+  const [showAll, setShowAll] = useState(false)
+  const [showPast, setShowPast] = useState(false)
   const isNewTeam = team ? !db.teams.some((t) => t.id === team.id) : false
 
   const sorted = [...db.plans].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
@@ -38,7 +47,7 @@ export default function Services() {
 
   return (
     <>
-      <Header title="Services" sub="Plan each service and schedule your teams">
+      <Header title="Services">
         <button className="primary admin-only" onClick={() => setAdding(true)}>
           New plan
         </button>
@@ -47,13 +56,26 @@ export default function Services() {
       <div className="stack">
         <section>
           <h2>Upcoming</h2>
-          {upcoming.length ? <PlanList plans={upcoming} /> : <div className="card"><Empty>No upcoming plans. Create one to get started.</Empty></div>}
+          {upcoming.length ? (
+            <PlanList plans={showAll ? upcoming : upcoming.slice(0, 6)} />
+          ) : (
+            <div className="card">
+              <Empty>No upcoming services.</Empty>
+            </div>
+          )}
+          {upcoming.length > 6 && (
+            <button className="ghost" style={{ marginTop: '.5rem' }} onClick={() => setShowAll(!showAll)}>
+              {showAll ? 'Show fewer' : `Show all ${upcoming.length}`}
+            </button>
+          )}
         </section>
 
         {past.length > 0 && (
           <section>
-            <h2>Past</h2>
-            <PlanList plans={past} />
+            <button className="ghost" onClick={() => setShowPast(!showPast)}>
+              {showPast ? 'Hide past services' : `Past services (${past.length})`}
+            </button>
+            {showPast && <PlanList plans={past} />}
           </section>
         )}
 
@@ -66,7 +88,7 @@ export default function Services() {
           </div>
           <div className="card table-wrap">
             {db.teams.length === 0 ? (
-              <Empty>No teams yet. Add teams like Worship, Tech or Hospitality, each with its positions.</Empty>
+              <Empty>No teams yet.</Empty>
             ) : (
               <table>
                 <thead>

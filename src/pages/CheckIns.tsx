@@ -44,7 +44,7 @@ export default function CheckIns() {
 
   return (
     <>
-      <Header title="Check-Ins" sub="Check people in to a service or event, with a security code for pickup" />
+      <Header title="Check-Ins" />
 
       <div className="row" style={{ marginBottom: '1rem' }}>
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" />
@@ -70,7 +70,7 @@ export default function CheckIns() {
             <span className="muted small">{stillIn} still here</span>
           </div>
           {session.length === 0 ? (
-            <Empty>No one checked in yet for this event.</Empty>
+            <Empty>No one checked in yet.</Empty>
           ) : (
             <ul className="items" style={{ marginTop: '.5rem' }}>
               {[...session].reverse().map((c) => (
@@ -111,9 +111,9 @@ export default function CheckIns() {
           <h2>Find a person</h2>
           <input placeholder="Search by name or household" value={q} onChange={(e) => setQ(e.target.value)} />
           {!eventName.trim() ? (
-            <p className="notice" style={{ marginTop: '.75rem' }}>Enter an event name to start checking people in.</p>
+            <p className="notice" style={{ marginTop: '.75rem' }}>Enter an event name to start.</p>
           ) : matches.length === 0 ? (
-            <Empty>{db.people.length ? 'No one left to check in matches.' : 'Add people first on the People page.'}</Empty>
+            <Empty>{db.people.length ? 'No matches.' : 'Add people first.'}</Empty>
           ) : (
             <ul className="items" style={{ marginTop: '.5rem' }}>
               {matches.map((p) => (

@@ -105,5 +105,6 @@ export async function recheck() {
 export async function signOut() {
   stopSync(true)
   localStorage.removeItem(ROLE_KEY)
-  await supabase.auth.signOut()
+  // Only this device: signing out on a phone must not sign the same person out everywhere else.
+  await supabase.auth.signOut({ scope: 'local' })
 }

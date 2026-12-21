@@ -55,7 +55,7 @@ export default function GroupDetail({ id }: { id: string }) {
             </button>
           </div>
           {sessions.length === 0 ? (
-            <Empty>No meetings recorded. Add a meeting date to take attendance.</Empty>
+            <Empty>No meetings yet.</Empty>
           ) : (
             <div className="stack">
               {sessions.map((s) => (
@@ -93,7 +93,7 @@ export default function GroupDetail({ id }: { id: string }) {
                         {fullName(p)}
                       </label>
                     ))}
-                    {members.length === 0 && <span className="muted small">Add members to take attendance.</span>}
+                    {members.length === 0 && <span className="muted small">Add members first.</span>}
                   </div>
                 </div>
               ))}

@@ -31,7 +31,7 @@ export default function Settings() {
   if (!admin)
     return (
       <>
-        <Header title="Account" sub="You have view-only access. An administrator manages the church's data." />
+        <Header title="Account" />
         <div className="stack" style={{ maxWidth: 640 }}>
           <Account />
           <Install />
@@ -70,8 +70,7 @@ export default function Settings() {
         <div className="card">
           <h2>Backup and restore</h2>
           <p className="muted small">
-            Your data is saved to your church's shared database and synced to everyone on the team. A downloaded
-            backup is an extra copy you keep yourself. Restoring replaces the shared data for everyone.
+            Keep an extra copy of your data. Restoring replaces it for everyone.
           </p>
           <div className="row" style={{ marginTop: '.75rem' }}>
             <button
@@ -97,7 +96,7 @@ export default function Settings() {
 
         <div className="card">
           <h2>Sample data</h2>
-          <p className="muted small">Load an example church to explore every module, or clear everything to start fresh.</p>
+          <p className="muted small">Try an example church, or clear everything.</p>
           <div className="row" style={{ marginTop: '.75rem' }}>
             <button
               onClick={() => {
