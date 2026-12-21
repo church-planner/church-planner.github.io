@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../icons'
 import { useIsAdmin } from '../auth'
 import { useCotisationTotals } from '../cotisations'
@@ -24,6 +24,8 @@ export default function Dashboard() {
   const admin = useIsAdmin()
   const me = useMe()
   const now = today()
+  // Remembered on this device so the sign-in screen can greet people with the church's name.
+  useEffect(() => { if (db.churchName) localStorage.setItem('cp-church-name', db.churchName) }, [db.churchName])
 
   const upcoming = db.plans.filter((p) => p.date >= now).sort(byStart)
   // Everything I am on, soonest first; the main card shows the first one I have not declined.

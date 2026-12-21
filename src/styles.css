@@ -1545,3 +1545,40 @@ a.card.chat-teaser { display:grid; gap:.15rem; min-width:0; }
 .screen-step label {flex:1; display:flex; align-items:center; gap:.7rem; min-height:44px; font-weight:550; font-size:.95rem; color:var(--ink)}
 .screen-step input[type=checkbox] {flex:none; width:21px; height:21px; margin:0; accent-color:var(--accent)}
 .screen-step a {display:flex; align-items:center; min-height:44px; font-size:.82rem; color:var(--accent); font-weight:650}
+
+/* ---------- Sign-in: photo behind everything, form on a card ---------- */
+.auth-photo { position:relative; grid-template-columns:minmax(0,1fr) minmax(22rem, 30rem); gap:2rem; padding:2.5rem clamp(1.5rem,5vw,5rem); align-items:center; background:var(--navy); isolation:isolate; }
+.auth-photo .auth-aside { position:static; overflow:visible; background:none; padding:0; align-self:stretch; gap:2rem; }
+.auth-photo .slides { position:absolute; inset:0; z-index:-1; overflow:hidden; }
+.auth-photo .slides::after { background:linear-gradient(90deg, rgba(23,19,15,.82) 0%, rgba(23,19,15,.5) 55%, rgba(23,19,15,.72) 100%); }
+.auth-photo .brand { display:flex; align-items:center; gap:.7rem; font-size:1.15rem; line-height:1.05; max-width:16rem; }
+.auth-photo .brand svg { flex:none; }
+.auth-photo .auth-quote { font-size:clamp(2.6rem,5.2vw,4.6rem); max-width:11ch; }
+.auth-photo .auth-points { gap:.9rem; max-width:24rem; }
+.auth-photo .auth-points li { display:grid; gap:.1rem; padding-left:.9rem; border-left:2px solid rgba(255,255,255,.45); font-size:.92rem; color:rgba(255,255,255,.85); }
+.auth-photo .auth-points b { color:#fff; font-size:.72rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+.auth-photo .auth-main { padding:0; }
+.auth-photo .auth-card { max-width:none; padding:2.2rem 2.2rem 1.6rem; border-radius:22px; background:var(--surface, #fff); box-shadow:0 30px 80px rgba(0,0,0,.45); }
+.auth-photo .auth-card h1 { margin-bottom:.4rem; font-size:2.3rem; }
+.auth-sub { margin:0 0 1.4rem; color:var(--muted); font-size:.95rem; }
+.auth-photo .auth-card form input { min-height:48px; }
+.auth-photo .auth-card form button.primary { min-height:50px; font-size:.9rem; margin-top:.3rem; }
+.pw { position:relative; display:block; }
+.pw input { width:100%; padding-right:4.6rem; }
+.pw-toggle { all:unset; position:absolute; right:.4rem; top:50%; transform:translateY(-50%); padding:.45rem .6rem; border-radius:8px; cursor:pointer; font-size:.72rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--accent-strong); }
+.pw-toggle:hover { background:var(--sunken); }
+.pw-toggle:focus-visible { outline:2px solid var(--accent); }
+.auth-card .forgot { all:unset; justify-self:end; margin-top:-.3rem; cursor:pointer; font-size:.84rem; font-weight:600; color:var(--accent-strong); }
+.auth-card .forgot:hover { text-decoration:underline; }
+.auth-card .forgot:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.auth-photo .auth-links { justify-content:flex-start; align-items:center; gap:.4rem; margin:1.2rem 0 0; padding-top:1.1rem; border-top:1px solid var(--line); }
+.auth-foot { margin-top:1.3rem; display:flex; justify-content:center; }
+@media screen and (max-width:860px) {
+  .auth-photo { grid-template-columns:1fr; grid-template-rows:auto 1fr; gap:1.4rem; padding:1.3rem 1rem 1.5rem; align-items:start; }
+  .auth-photo .auth-aside { min-height:0; gap:1.6rem; padding:.3rem .3rem 0; }
+  .auth-photo .auth-quote { font-size:2.4rem; max-width:none; }
+  .auth-photo .auth-points { display:none; }
+  .auth-photo .slides::after { background:linear-gradient(180deg, rgba(23,19,15,.7) 0%, rgba(23,19,15,.45) 35%, rgba(23,19,15,.8) 100%); }
+  .auth-photo .auth-card { padding:1.5rem 1.2rem 1.2rem; border-radius:20px; }
+  .auth-photo .auth-card h1 { font-size:1.9rem; }
+}

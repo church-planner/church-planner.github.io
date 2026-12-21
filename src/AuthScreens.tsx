@@ -5,9 +5,10 @@ import { APP_URL, linkError, supabase } from './cloud'
 import { t } from './i18n'
 import { Field, LangSwitch, formData } from './ui'
 
-function Shell({ title, children }: { title: string; children: ReactNode }) {
+function Shell({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
+  const church = localStorage.getItem('cp-church-name') || 'Church Planner'
   return (
-    <div className="auth">
+    <div className="auth auth-photo">
       <aside className="auth-aside">
         {/* Worship photos that drift and fade into one another (free-to-use photos from Unsplash). */}
         <div className="slides" aria-hidden="true">
@@ -17,20 +18,21 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
         </div>
         <div className="brand">
           <ChoirMark />
-          Church Planner
+          <span>{church}</span>
         </div>
         <p className="auth-quote">{t('One choir. One voice.')}</p>
         <ul className="auth-points">
-          <li>{t('Services, songs and volunteer schedules')}</li>
-          <li>{t('Groups, events and check-ins')}</li>
-          <li>{t('Contributions logged in one place')}</li>
+          <li><b>{t('Your schedule')}</b>{t('See when you serve and answer in one tap.')}</li>
+          <li><b>{t('The songs')}</b>{t('Listen and practise before the service.')}</li>
+          <li><b>{t('The choir')}</b>{t('Chat, announcements and rehearsals in one place.')}</li>
         </ul>
       </aside>
       <div className="auth-main">
         <div className="auth-card">
           <h1>{title}</h1>
+          {sub && <p className="auth-sub">{sub}</p>}
           {children}
-          <div style={{ marginTop: '1.4rem' }}>
+          <div className="auth-foot">
             <LangSwitch />
           </div>
         </div>
@@ -80,23 +82,31 @@ export function Login() {
   }
 
   return (
-    <Shell title={mode === 'in' ? t('Sign in') : mode === 'up' ? t('Create your account') : t('Reset your password')}>
+    <Shell
+      title={mode === 'in' ? t('Sign in') : mode === 'up' ? t('Create your account') : t('Reset your password')}
+      sub={mode === 'in' ? t('Welcome back. Use the email your leader invited.') : mode === 'up' ? t('Use the email your leader has for you.') : t('We will email you a link to choose a new password.')}
+    >
       <form className="stack" style={{ gap: '.8rem' }} onSubmit={(e) => void submit(formData(e))}>
         <Field label={t('Email')}>
           <input name="email" type="email" autoComplete="email" required autoFocus />
         </Field>
         {mode !== 'forgot' && (
           <Field label={mode === 'up' ? t('Password (at least 8 characters)') : t('Password')}>
-            <input
-              name="password"
-              type={reveal ? 'text' : 'password'}
-              minLength={mode === 'up' ? 8 : undefined}
-              autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
-              required
-            />
+            <span className="pw">
+              <input
+                name="password"
+                type={reveal ? 'text' : 'password'}
+                minLength={mode === 'up' ? 8 : undefined}
+                autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
+                required
+              />
+              <button className="pw-toggle" type="button" aria-pressed={reveal} aria-label={reveal ? t('Hide password') : t('Show password')} onClick={() => setReveal(!reveal)}>
+                {reveal ? t('Hide') : t('Show')}
+              </button>
+            </span>
           </Field>
         )}
-        {mode !== 'forgot' && <button className="show-password" type="button" onClick={() => setReveal(!reveal)}>{reveal ? t('Hide password') : t('Show password')}</button>}
+        {mode === 'in' && <button className="forgot" type="button" onClick={() => switchTo('forgot')}>{t('Forgot password?')}</button>}
         {error && <p className="notice bad">{error}</p>}
         {info && <p className="notice good">{info}</p>}
         <button className="primary" disabled={busy}>
@@ -111,11 +121,9 @@ export function Login() {
         )}
         {mode === 'in' && (
           <>
+            <span className="muted">{t('New here?')}</span>
             <button className="ghost" onClick={() => switchTo('up')}>
               {t('Create an account')}
-            </button>
-            <button className="ghost" onClick={() => switchTo('forgot')}>
-              {t('Forgot password?')}
             </button>
           </>
         )}
