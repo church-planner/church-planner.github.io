@@ -72,7 +72,15 @@ Deno.serve(async (req: Request) => {
     if (!caller?.user) return json({ error: 'Please sign in again.' }, 401)
     const { data: me } = await admin.from('members').select('role').eq('user_id', caller.user.id).maybeSingle()
     if (me?.role !== 'admin') return json({ error: 'Only an administrator can do this.' }, 403)
-    if (!mailer) return json({ error: 'Email sending is not set up yet: add SMTP_USER and SMTP_PASS to the Edge Function secrets in Supabase.' }, 400)
+    if (!mailer) {
+      // Say exactly which secret is missing, and list near-miss names (never values) so a typo is easy to spot.
+      const missing = [!smtpUser && 'SMTP_USER', !smtpPass && 'SMTP_PASS'].filter(Boolean).join(' and ')
+      const similar = Object.keys(Deno.env.toObject()).filter((k) => /smtp|mail|gmail|pass|user/i.test(k) && k !== 'SMTP_USER' && k !== 'SMTP_PASS')
+      const hint = similar.length
+        ? ` Secrets with similar names exist (${similar.join(', ')}): the names must be exactly SMTP_USER and SMTP_PASS, in capitals.`
+        : ' No similar secrets were found, so nothing has been saved under Edge Functions > Secrets yet. (The SMTP settings under Authentication are a different place and do not count.)'
+      return json({ error: `Email sending is not set up yet. Missing secret: ${missing}.${hint}` }, 400)
+    }
     try {
       await mailer.sendMail({
         from,
