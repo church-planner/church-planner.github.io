@@ -1117,3 +1117,4 @@ button.listen { border:0; cursor:pointer; min-height:0; font-family:inherit; }
 .spotify-picker .row > * { width:100%; min-height:44px; }
 .spotify-picker .song-results:empty { display:none; }
 .page:has(.song-picker) { animation:none; }
+.player-head a { margin-left:auto; color:#fff; opacity:.85; font-size:.72rem; text-decoration:underline; text-underline-offset:3px; padding:.5rem .4rem; }

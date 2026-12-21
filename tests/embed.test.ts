@@ -3,7 +3,7 @@ import { embedFor } from '../src/logic/embed'
 
 describe('in-app player', () => {
   it('plays YouTube and Spotify links inside the app', () => {
-    expect(embedFor('https://youtu.be/TE7ksbmovgo?si=abc')?.src).toBe('https://www.youtube-nocookie.com/embed/TE7ksbmovgo?autoplay=1&playsinline=1&rel=0')
+    expect(embedFor('https://youtu.be/TE7ksbmovgo?si=abc')?.src).toBe('https://www.youtube.com/embed/TE7ksbmovgo?autoplay=1&playsinline=1&rel=0')
     expect(embedFor('https://www.youtube.com/watch?v=UZ_Hvth9xjU&list=RD')?.src).toContain('/embed/UZ_Hvth9xjU?')
     expect(embedFor('https://open.spotify.com/track/1kskzesYx4rKABh3cDANGq')?.src).toBe('https://open.spotify.com/embed/track/1kskzesYx4rKABh3cDANGq')
   })

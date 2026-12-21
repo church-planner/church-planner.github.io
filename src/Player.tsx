@@ -16,9 +16,10 @@ export function Player() {
     <aside className={`player ${now.kind} no-print`} aria-label={t('Player')}>
       <div className="player-head">
         <span>{t('Now playing')}</span>
+        <a href={now.href} target="_blank" rel="noopener noreferrer">{now.kind === 'spotify' ? t('Full song in Spotify') : t('Open in YouTube')} ↗</a>
         <button className="ghost sm" onClick={() => set(null)} aria-label={t('Close player')}>✕</button>
       </div>
-      <iframe key={now.src} src={now.src} title={t('Player')} loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
+      <iframe key={now.src} src={now.kind === 'youtube' ? `${now.src}&origin=${encodeURIComponent(location.origin)}` : now.src} title={t('Player')} referrerPolicy="strict-origin-when-cross-origin"
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
     </aside>
   )

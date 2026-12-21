@@ -114,6 +114,8 @@ export const fr: Record<string, string> = {
   'Search Spotify': 'Rechercher sur Spotify',
   'My Spotify playlists': 'Mes playlists Spotify',
   'Next results': 'Résultats suivants',
+  'Full song in Spotify': 'Titre complet dans Spotify',
+  'Open in YouTube': 'Ouvrir dans YouTube',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',

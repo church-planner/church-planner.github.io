@@ -1,4 +1,4 @@
-export type Embed = { src: string; kind: 'youtube' | 'spotify' }
+export type Embed = { src: string; kind: 'youtube' | 'spotify'; href: string }
 
 /** The in-app player address for a song link, or null when the link cannot be played inside the app. */
 export function embedFor(link: string | undefined): Embed | null {
@@ -13,12 +13,12 @@ export function embedFor(link: string | undefined): Embed | null {
   if (host === 'youtube.com' || host === 'youtu.be') {
     const id = host === 'youtu.be' ? url.pathname.slice(1) : url.pathname === '/watch' ? url.searchParams.get('v') ?? '' : (url.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1] ?? '')
     if (!/^[\w-]{11}$/.test(id)) return null
-    return { kind: 'youtube', src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0` }
+    return { kind: 'youtube', href: `https://www.youtube.com/watch?v=${id}`, src: `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0` }
   }
   if (host === 'open.spotify.com') {
     const m = url.pathname.match(/^\/(?:intl-[a-z]+\/)?(track|album|playlist)\/([A-Za-z0-9]{22})$/)
     if (!m) return null
-    return { kind: 'spotify', src: `https://open.spotify.com/embed/${m[1]}/${m[2]}` }
+    return { kind: 'spotify', href: url.href, src: `https://open.spotify.com/embed/${m[1]}/${m[2]}` }
   }
   return null
 }
