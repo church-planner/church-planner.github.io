@@ -3,7 +3,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
 import { t, locale } from './i18n'
 import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
-import Auditions, { AuditionForm } from './pages/Audition'
+import Auditions, { AuditionForm, useNewAuditions } from './pages/Audition'
 import { ChoirMark, Icon, type IconName } from './icons'
 import { useSheetDraft, unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
 import { LangSwitch, Toasts, fmtTime, toast, today } from './ui'
@@ -112,6 +112,8 @@ export default function App() {
   }, [])
 
   const signedIn = auth.status === 'member' ? auth.userId : ''
+  // Admins see waiting audition requests on the bell; looked up again on each page change.
+  const newAuditions = useNewAuditions(auth.status === 'member' && auth.role === 'admin', section)
   useEffect(() => { if (signedIn) void refreshPush().catch(() => {}) }, [signedIn])
 
   // Reminders are timed in the church's time zone; the first admin's own zone is the starting value.
@@ -146,6 +148,11 @@ export default function App() {
   else page = <Dashboard />
 
   const seen = localStorage.getItem('cp-chat-seen') ?? ''
+  const bell = notices(db, { personId: me?.id, userId: auth.userId, seen, today: today(), inChat: section === 'chat' })
+  if (newAuditions > 0) {
+    bell.list.unshift({ kind: 'audition', key: 'auditions', count: newAuditions })
+    bell.count += newAuditions
+  }
   const footNext = db.plans.filter((p) => p.date >= today()).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time))[0]
   const unreadCount = section === 'chat' ? 0 : (db.messages ?? []).filter((m) => m.uid !== auth.userId && m.at > seen).length
   const unread = unreadCount > 0
@@ -190,7 +197,7 @@ export default function App() {
         </button>
       </nav>
       <div className="top-actions no-print">
-      <Bell {...notices(db, { personId: me?.id, userId: auth.userId, seen, today: today(), inChat: section === 'chat' })} />
+      <Bell {...bell} />
       <ProfileMenu name={me ? `${me.firstName} ${me.lastName}`.trim() : ''} email={auth.email} role={admin ? t('Admin') : t('View only')}
         admin={admin} church={db.churchName} onSignOut={confirmSignOut} />
       </div>

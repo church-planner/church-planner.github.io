@@ -5,6 +5,7 @@ export type Notice =
   | { kind: 'soon'; key: string; planId: string; title: string; date: string; time: string; role: string; days: number }
   | { kind: 'chat'; key: string; count: number; by: string; text: string }
   | { kind: 'news'; key: string; title: string; date: string }
+  | { kind: 'audition'; key: string; count: number }
 
 const dayNumber = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) / 86400000
 

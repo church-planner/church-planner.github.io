@@ -35,7 +35,11 @@ export function AuditionForm() {
           })
           setBusy(false)
           if (error) setError(/fetch|network/i.test(error.message) ? t('Could not send. Check your connection and try again.') : error.message)
-          else setSent(true)
+          else {
+            setSent(true)
+            // Tell the administrators by email; the request is already saved if this fails.
+            void supabase.functions.invoke('audition-notify', { body: {} }).catch(() => {})
+          }
         }}
       >
         <div className="audition-two">
@@ -97,13 +101,13 @@ interface Audition {
 const LINK = `${location.origin}${location.pathname}#/audition`
 
 /** How many audition requests are still waiting for an answer (admins only; 0 for everyone else). */
-export function useNewAuditions(admin: boolean) {
+export function useNewAuditions(admin: boolean, refresh = '') {
   const [n, setN] = useState(0)
   useEffect(() => {
     if (!admin) return
     void supabase.from('auditions').select('id', { count: 'exact', head: true }).eq('status', 'new').then(({ count }) => setN(count ?? 0))
-  }, [admin])
-  return n
+  }, [admin, refresh])
+  return admin ? n : 0
 }
 
 /** Admin-only list of the requests the public form collected. */

@@ -44,6 +44,13 @@ export function Bell({ list, count }: { list: Notice[]; count: number }) {
           </span>
         </a>
       )
+    if (n.kind === 'audition')
+      return (
+        <a key={n.key} className="notice-row urgent" href="#/auditions" onClick={close}>
+          <span className="notice-icon"><Icon name="people" size={18} /></span>
+          <span><b>{t('Answer needed')}</b><strong>{n.count === 1 ? t('1 audition request') : t('{n} audition requests', { n: n.count })}</strong><small>{t('Someone asked to join the choir')}</small></span>
+        </a>
+      )
     if (n.kind === 'chat')
       return (
         <a key={n.key} className="notice-row urgent" href="#/chat" onClick={close}>
