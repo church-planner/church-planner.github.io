@@ -6,7 +6,7 @@ import type { AttendanceStatus, CheckIn } from '../types'
 import { Avatar, Empty, Header, byName, fmtDate, fmtTime, fullName, partOf, today } from '../ui'
 
 const STATUSES: [AttendanceStatus, string][] = [
-  ['present', 'Present'],
+  ['present', 'On time'],
   ['late', 'Late'],
   ['absent', 'Absent'],
   ['excused', 'Excused'],
@@ -110,7 +110,7 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
             </select>
             <button className="att-step" aria-label={t('Later one')} title={t('Later one')} disabled={at <= 0} onClick={() => step(-1)}>›</button>
             {roster.length > 0 && !query.trim() && admin && expected.some((p) => !marks.has(p.id)) && <button className="primary admin-only" onClick={() => mark(expected.filter((p) => !marks.has(p.id)).map((p) => p.id), 'present')}>
-              {roleOf.size ? t('Mark the scheduled present') : t('Mark the rest present')}
+              {roleOf.size ? t('Mark the scheduled on time') : t('Mark the rest on time')}
             </button>}
           </div>
 
@@ -122,7 +122,7 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
                   {here}
                   <small>/{expected.length}</small>
                 </div>
-                <div className="muted small">{t('present or late')}</div>
+                <div className="muted small">{t('on time or late')}</div>
               </div>
               <div className="grow">
                 <span className="staff-meter tall" aria-hidden="true">

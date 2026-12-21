@@ -609,7 +609,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             <p>{days > 0 ? t('Take it on the day. Each service keeps its own attendance.') : t('Not taken yet for this service.')}</p>
           ) : (
             <span className="facts-line">
-              <span className="fact ok">{t('{n} present', { n: attCount('present') })}</span>
+              <span className="fact ok">{t('{n} on time', { n: attCount('present') })}</span>
               {attCount('late') > 0 && <span className="fact wait">{t('{n} late', { n: attCount('late') })}</span>}
               {attCount('absent') > 0 && <span className="fact bad">{t('{n} absent', { n: attCount('absent') })}</span>}
               {attCount('excused') > 0 && <span className="fact">{t('{n} excused', { n: attCount('excused') })}</span>}
