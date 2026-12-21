@@ -4,9 +4,10 @@ import nodemailer from 'npm:nodemailer@6'
 // Admin-only actions that need the service key:
 //   { action: 'invite', email, redirectTo }  emails an invitation and pre-approves the person;
 //                                            someone who already has a login is approved and
-//                                            emailed a note with the sign-in link instead; an
-//                                            address invited before gets a fresh link to choose
-//                                            a password, never a bare sign-in page
+//                                            emailed a note with the sign-in link instead.
+//                                            Invitations are sent by this function itself, with a
+//                                            link straight to the app (?token_hash=…), so they do
+//                                            not depend on the Site URL / redirect list in Supabase.
 //   { action: 'reset-mfa', userId }          removes someone's two-step verification
 // JWT verification is done here (verify_jwt = false at the gateway).
 
@@ -22,10 +23,11 @@ const json = (body: unknown, status = 200) =>
 const DEFAULT_APP_URL = 'https://church-planner.github.io/'
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
-// Tells someone who already has a login that they can now open the app. With `setPassword` the
-// button is a one-time link that opens the "choose a password" step instead of the sign-in page.
+// Emails the person. With a `token` the button opens the app's "choose a password" step (a one-time
+// link); without one it is the plain sign-in page, for someone who already chose a password.
 // Returns false when email sending is not set up or the message was refused.
-async function sendAccessEmail(admin: ReturnType<typeof createClient>, to: string, redirectTo?: string, setPassword = false): Promise<boolean> {
+async function sendAccessEmail(admin: ReturnType<typeof createClient>, to: string, redirectTo?: string, token?: { hash: string; type: 'invite' | 'recovery' }): Promise<boolean> {
+  const setPassword = !!token
   const user = Deno.env.get('SMTP_USER')
   const pass = Deno.env.get('SMTP_PASS')
   if (!user || !pass) return false
@@ -35,17 +37,18 @@ async function sendAccessEmail(admin: ReturnType<typeof createClient>, to: strin
     const church = typeof settings.churchName === 'string' && settings.churchName ? settings.churchName : 'Your church'
     const url = redirectTo ?? (typeof settings.appUrl === 'string' && settings.appUrl ? settings.appUrl : DEFAULT_APP_URL)
     let link = url
-    if (setPassword) {
-      const { data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email: to, options: { redirectTo: url } })
-      if (error || !data?.properties?.action_link) return false
-      link = data.properties.action_link
+    if (token) {
+      const target = new URL(url)
+      target.hash = ''
+      target.search = `?token_hash=${encodeURIComponent(token.hash)}&type=${token.type}`
+      link = target.toString()
     }
     const heading = setPassword ? "You're invited to the choir planner" : 'You now have access'
     const intro = setPassword
       ? `You have been invited to join the ${church} choir planner. Tap the button, choose a password, and you are in.`
       : `You have been given access to the ${church} choir planner. Sign in with this email address and the password you chose earlier.`
     const note = setPassword
-      ? 'This link works once and expires after 1 hour. If it has expired, ask your choir leader to invite you again. If you were not expecting this message, you can ignore it.'
+      ? 'This link works once and expires soon, so please use it today. If it has expired, ask your choir leader to invite you again. If you were not expecting this message, you can ignore it.'
       : 'Forgot your password? Choose "Forgot password" on the sign-in page to set a new one. If you were not expecting this message, you can ignore it.'
     const button = setPassword ? 'Choose a password' : 'Sign in'
     const html = `<div style="margin:0;padding:12px 8px;background:#f3efe9;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#17130f;">
@@ -127,21 +130,27 @@ Deno.serve(async (req: Request) => {
     return json({ status: 'approved', emailed: await sendAccessEmail(admin, email, redirectTo) })
   }
 
-  const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo })
-  let userId = invited?.user?.id
+  // A new address: create the account and get its one-time invitation token (Supabase sends no email itself).
+  let type: 'invite' | 'recovery' = 'invite'
   let status = 'invited'
-
-  if (inviteError || !userId) {
-    // The address may already have an account that never opened the app: approve it.
-    const { data: list } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
-    const found = list?.users.find((u) => (u.email ?? '').toLowerCase() === email)
-    if (!found) return json({ error: inviteError?.message ?? 'Could not send the invitation.' }, 400)
-    userId = found.id
-    // Invited before (or removed and invited again): send a fresh link to choose a password.
+  let userId = ''
+  let hash = ''
+  const fresh = await admin.auth.admin.generateLink({ type: 'invite', email })
+  if (!fresh.error && fresh.data?.user?.id && fresh.data.properties?.hashed_token) {
+    userId = fresh.data.user.id
+    hash = fresh.data.properties.hashed_token
+  } else {
+    // Invited before (or removed and invited again): the account exists, so send a fresh link to choose a password.
+    const again = await admin.auth.admin.generateLink({ type: 'recovery', email })
+    if (again.error || !again.data?.user?.id || !again.data.properties?.hashed_token)
+      return json({ error: again.error?.message ?? fresh.error?.message ?? 'Could not send the invitation.' }, 400)
+    type = 'recovery'
     status = 'reinvited'
+    userId = again.data.user.id
+    hash = again.data.properties.hashed_token
   }
 
   const { error: memberError } = await admin.from('members').upsert({ user_id: userId, email, role: 'staff' })
   if (memberError) return json({ error: memberError.message }, 500)
-  return json({ status, emailed: status === 'reinvited' ? await sendAccessEmail(admin, email, redirectTo, true) : true })
+  return json({ status, emailed: await sendAccessEmail(admin, email, redirectTo, { hash, type }) })
 })

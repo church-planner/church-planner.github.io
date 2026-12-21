@@ -55,8 +55,10 @@ export default function Team() {
     } else {
       const { status, emailed } = data as { status: string; emailed?: boolean }
       setNotice(
-        status === 'invited'
+        status === 'invited' && emailed !== false
           ? t('Invitation emailed to {email}. They get access as soon as they open the link and set a password.', { email })
+          : status === 'invited'
+            ? t('{email} now has access, but the email could not be sent. Ask them to use "Forgot password?" on the sign-in page.', { email })
           : status === 'reinvited'
             ? emailed
               ? t('Invitation emailed to {email}. The link lets them choose a password and opens the app.', { email })

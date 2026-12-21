@@ -14,6 +14,18 @@ const arrival = new URLSearchParams(location.hash.replace(/^#/, ''))
 /** True when this page load came from clicking an invitation email. */
 export const arrivedByInvite = arrival.get('type') === 'invite'
 
+// The app's own invitation and password links carry a one-time token in the address
+// (?token_hash=…&type=invite|recovery). They do not depend on the redirect settings in Supabase.
+const query = new URLSearchParams(location.search)
+const linkType = query.get('type')
+/** The one-time token from an invitation or password link, if this page load came from one. */
+export const emailLink =
+  query.get('token_hash') && (linkType === 'invite' || linkType === 'recovery')
+    ? { token: query.get('token_hash')!, type: linkType as 'invite' | 'recovery' }
+    : null
+// Take the token out of the address bar so it is not bookmarked, shared or sent again on reload.
+if (emailLink) history.replaceState(null, '', location.pathname + location.hash)
+
 /** Human-readable reason an email link failed (for example, it expired), or ''. */
 export const linkError = arrival.get('error_description') ?? ''
 

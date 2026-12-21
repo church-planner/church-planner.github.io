@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { arrivedByInvite, supabase } from './cloud'
+import { arrivedByInvite, emailLink, supabase } from './cloud'
 import { disconnectSpotify } from './spotify'
 import { startSync, stopSync } from './store'
 
@@ -20,6 +20,8 @@ const ROLE_KEY = 'church-planner-role-v1'
 
 let state: Auth = { status: 'loading' }
 let inviteHandled = false
+/** True while the token of an invitation or password link is being checked. */
+let openingLink = !!emailLink
 const listeners = new Set<() => void>()
 
 function set(next: Auth) {
@@ -88,6 +90,8 @@ async function resolve(session: Session | null) {
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === 'TOKEN_REFRESHED') return
   if (event === 'PASSWORD_RECOVERY') return set({ status: 'recovery', invite: false })
+  // The app's own email link is being opened: openEmailLink() below decides what to show.
+  if (openingLink) return
   // An invited person arrives signed in but has no password yet: ask for one first.
   if (arrivedByInvite && session && !inviteHandled) {
     inviteHandled = true
@@ -97,6 +101,16 @@ supabase.auth.onAuthStateChange((event, session) => {
   // Supabase forbids calling its own API from inside this callback, so defer.
   setTimeout(() => void resolve(session), 0)
 })
+
+// An invitation or password link: trade its one-time token for a session, then ask for a password.
+if (emailLink) {
+  void supabase.auth.verifyOtp({ token_hash: emailLink.token, type: emailLink.type }).then(({ data, error }) => {
+    openingLink = false
+    if (error || !data.session)
+      return set({ status: 'error', message: 'This link has expired or was already used. Ask your choir leader to invite you again, or use "Forgot password?" on the sign-in page.' })
+    set({ status: 'recovery', invite: true })
+  })
+}
 
 /** Re-checks the signed-in user's role (used by "Check again", after a password reset, after a code). */
 /** Looks up the person's access again. `quiet` keeps the current screen up while it looks. */
