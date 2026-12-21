@@ -9,10 +9,14 @@ import { t } from '../i18n'
 import { remove, save, uid, useDB } from '../store'
 import type { Song } from '../types'
 import { Empty, Field, Header, Modal, SongLink, fmtDate, formData, fullName, today } from '../ui'
+import { embedFor } from '../logic/embed'
+import { songTarget } from '../logic/song'
+import { play, usePlaying } from '../Player'
 
 const blank = (): Song => ({ id: uid(), title: '', author: '', key: '', bpm: '', ccli: '', notes: '', link: '', lead: '', timeSignature: '' })
 
-export default function Songs({ playlists }: { playlists: boolean }) {
+export default function Songs({ playlists, id }: { playlists: boolean; id?: string }) {
+  if (id && !playlists) return <SongDetail id={id} />
   return (
     <>
       <nav className="library-switch" aria-label={t('Songs')}>
@@ -30,9 +34,7 @@ function SongLibrary() {
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<'all' | 'soon' | 'nokey'>('all')
   const [showAll, setShowAll] = useState(false)
-  const [loadingTrack, setLoadingTrack] = useState(false)
   const [editing, setEditing] = useState<Song | null>(null)
-  const isNew = editing ? !db.songs.some((s) => s.id === editing.id) : false
 
   const usage = songUsage(db.plans, today())
   const set = nextSetlist(db.plans, db.songs, today())
@@ -69,7 +71,7 @@ function SongLibrary() {
           </div>
           <ol className="song-rows">
             {set.songs.map((s, i) => (
-              <SongRow key={s.id + i} song={s} n={i + 1} open={() => setEditing(s)} />
+              <SongRow key={s.id + i} song={s} n={i + 1} />
             ))}
           </ol>
         </section>
@@ -98,7 +100,7 @@ function SongLibrary() {
         ) : (
           <ul className="song-rows two">
             {shown.map((s) => (
-              <SongRow key={s.id} song={s} usage={usage.get(s.id)} open={() => setEditing(s)} />
+              <SongRow key={s.id} song={s} usage={usage.get(s.id)} />
             ))}
           </ul>
         )}
@@ -109,7 +111,19 @@ function SongLibrary() {
         </button>
       )}
 
-      {editing && (
+      {editing && <SongEditor song={editing} onClose={() => setEditing(null)} />}
+    </>
+  )
+}
+
+/** The add / edit form, shared by the library and the song page. */
+function SongEditor({ song: editing, onClose, onDelete }: { song: Song; onClose: () => void; onDelete?: () => void }) {
+  const db = useDB()
+  const [loadingTrack, setLoadingTrack] = useState(false)
+  const isNew = !db.songs.some((s) => s.id === editing.id)
+  const setEditing = (_: null) => onClose()
+  return (
+    <>
         <Modal title={isNew ? t('Add song') : t('Edit song')} onClose={() => setEditing(null)}>
           <form
             className="form"
@@ -154,6 +168,7 @@ function SongLibrary() {
                     if (confirm(t('Delete "{title}"? Past plans keep the song title.', { title: editing.title }))) {
                       remove('songs', editing.id)
                       setEditing(null)
+                      onDelete?.()
                     }
                   }}
                 >
@@ -164,7 +179,93 @@ function SongLibrary() {
             </div>
           </form>
         </Modal>
-      )}
+    </>
+  )
+}
+
+const dayNumber = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) / 86400000
+
+/** One song on its own page: what to know before singing it, where to hear it, and when it is sung. */
+function SongDetail({ id }: { id: string }) {
+  const db = useDB()
+  const playing = usePlaying()
+  const [editing, setEditing] = useState(false)
+  const s = db.songs.find((x) => x.id === id)
+  if (!s)
+    return (
+      <Empty>
+        {t('Song not found.')} <a href="#/songs">{t('Back to songs')}</a>
+      </Empty>
+    )
+  const now = today()
+  const uses = db.plans.filter((p) => p.items.some((i) => i.songId === s.id)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+  const ahead = uses.filter((p) => p.date >= now)
+  const past = uses.filter((p) => p.date < now).reverse()
+  const next = ahead[0]
+  const days = next ? dayNumber(next.date) - dayNumber(now) : 0
+  const target = songTarget(s.link)
+  const embed = target ? embedFor(target.href) : null
+  const facts: [string, string][] = [
+    [t('Key'), s.key],
+    [t('BPM'), s.bpm],
+    [t('Time'), s.timeSignature ?? ''],
+    [t('Lead'), s.lead ?? ''],
+  ]
+  const useRow = (p: (typeof uses)[number]) => (
+    <a key={p.id} className="use-row" href={`#/services/${p.id}`}>
+      <span className="next-date sm"><small>{fmtDate(p.date, { month: 'short' })}</small><b>{fmtDate(p.date, { day: 'numeric' })}</b></span>
+      <span><strong>{p.title}</strong><small>{fmtDate(p.date, { weekday: 'long' })}</small></span>
+    </a>
+  )
+  return (
+    <>
+      <Header title={s.title} sub={s.artist || s.author}>
+        <a className="btn" href="#/songs">← {t('All songs')}</a>
+        <button className="admin-only" onClick={() => setEditing(true)}>{t('Edit song')}</button>
+      </Header>
+
+      <div className="card song-hero">
+        <SongCover url={s.cover} link={s.link} title={s.title} />
+        <div className="grow">
+          <span className="eyebrow">
+            {next ? (days === 0 ? t('Sung today') : days === 1 ? t('Sung tomorrow') : t('Sung in {n} days', { n: days })) : past[0] ? t('Last sung {date}', { date: fmtDate(past[0].date, { month: 'short', day: 'numeric' }) }) : t('Not sung yet')}
+          </span>
+          <div className="plan-times">
+            {facts.map(([label, value]) => (
+              <span key={label} className={value ? undefined : 'unset'}><small>{label}</small><strong>{value || '—'}</strong></span>
+            ))}
+          </div>
+          <div className="song-actions">
+            {embed && (
+              <button className="primary" onClick={() => playing?.src !== embed.src && play(embed)}>▶ {t('Play here')}</button>
+            )}
+            {target && (
+              <a className="btn" href={target.href} target="_blank" rel="noopener noreferrer">{t('Open in {name}', { name: t(target.label) })}</a>
+            )}
+            {!target && <span className="fact wait">{t('No link to listen yet')}</span>}
+          </div>
+        </div>
+      </div>
+
+      <div className="two-col">
+        <div className="card">
+          <h2>{t('Rehearsal notes')}</h2>
+          {s.notes ? <p className="song-notes">{s.notes}</p> : <p className="muted">{t('No notes for this song yet.')}</p>}
+          {(s.author || s.ccli) && (
+            <dl className="kv song-credits">
+              {s.author && (<><dt>{t('Author')}</dt><dd>{s.author}</dd></>)}
+              {s.ccli && (<><dt>CCLI</dt><dd>{s.ccli}</dd></>)}
+            </dl>
+          )}
+        </div>
+        <div className="card">
+          <h2>{t('On the schedule')}</h2>
+          {uses.length === 0 && <p className="muted">{t('Not on any service yet.')}</p>}
+          {ahead.length > 0 && (<><span className="label">{t('Coming up')}</span>{ahead.slice(0, 4).map(useRow)}</>)}
+          {past.length > 0 && (<><span className="label">{t('Sung before ({n})', { n: past.length })}</span>{past.slice(0, 3).map(useRow)}</>)}
+        </div>
+      </div>
+      {editing && <SongEditor song={s} onClose={() => setEditing(false)} onDelete={() => (location.hash = '#/songs')} />}
     </>
   )
 }
@@ -172,7 +273,7 @@ function SongLibrary() {
 const FIRST = 20
 
 /** One song: picture, title, artist, what we know about it, and the play button. */
-function SongRow({ song: s, n, usage, open }: { song: Song; n?: number; usage?: Usage; open: () => void }) {
+function SongRow({ song: s, n, usage }: { song: Song; n?: number; usage?: Usage }) {
   const when = usage?.next
     ? t('On {date}', { date: fmtDate(usage.next, { month: 'short', day: 'numeric' }) })
     : usage?.last
@@ -181,7 +282,7 @@ function SongRow({ song: s, n, usage, open }: { song: Song; n?: number; usage?: 
   const facts = [s.bpm && `${s.bpm} ${t('BPM')}`, s.lead, when].filter(Boolean).join(' · ')
   return (
     <li className={usage?.next ? 'soon' : undefined}>
-      <button type="button" className="song-main" onClick={open}>
+      <a className="song-main" href={`#/songs/${s.id}`}>
         {n && <span className="num">{n}</span>}
         <SongCover url={s.cover} link={s.link} title={s.title} />
         <span className="song-text">
@@ -189,7 +290,7 @@ function SongRow({ song: s, n, usage, open }: { song: Song; n?: number; usage?: 
           <small>{s.artist || s.author || '\u00a0'}</small>
           {facts && <small className="facts">{facts}</small>}
         </span>
-      </button>
+      </a>
       {s.key && <b className="key">{s.key}</b>}
       <SongLink url={s.link} />
     </li>
