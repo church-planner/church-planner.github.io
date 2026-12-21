@@ -1,5 +1,8 @@
 import Playlists from './Playlists'
-import { useState } from 'react'
+import { useIsAdmin } from '../auth'
+import { lookupTrack, trackId, trackLink, type Recording } from '../logic/recording'
+import { spotifyCover } from '../logic/song'
+import { useEffect, useState } from 'react'
 import { t } from '../i18n'
 import { remove, save, uid, useDB } from '../store'
 import type { Song } from '../types'
@@ -22,6 +25,7 @@ export default function Songs({ playlists }: { playlists: boolean }) {
 function SongLibrary() {
   const db = useDB()
   const [q, setQ] = useState('')
+  const [loadingTrack, setLoadingTrack] = useState(false)
   const [editing, setEditing] = useState<Song | null>(null)
   const isNew = editing ? !db.songs.some((s) => s.id === editing.id) : false
 
@@ -36,7 +40,7 @@ function SongLibrary() {
 
   const needle = q.trim().toLowerCase()
   const list = db.songs
-    .filter((s) => !needle || `${s.title} ${s.author}`.toLowerCase().includes(needle))
+    .filter((s) => !needle || `${s.title} ${s.artist ?? ''} ${s.author}`.toLowerCase().includes(needle))
     .sort((a, b) => a.title.localeCompare(b.title))
 
   return (
@@ -47,7 +51,7 @@ function SongLibrary() {
         </button>
       </Header>
       <div className="row" style={{ marginBottom: '1rem' }}>
-        <input className="grow" placeholder={t('Search title or author')} value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="grow" placeholder={t('Search title, artist or author')} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <div className="card table-wrap song-library">
         {list.length === 0 ? (
@@ -58,8 +62,9 @@ function SongLibrary() {
             {list.map(s => (
               <li key={s.id}>
                 <button onClick={() => setEditing(s)}>
+                  <SongCover url={s.cover} />
                   <strong>{s.title}</strong>
-                  <small>{[s.author, s.bpm && s.bpm + ' ' + t('BPM'), s.lead].filter(Boolean).join(' · ')}</small>
+                  <small>{[s.artist || s.author, s.bpm && s.bpm + ' ' + t('BPM'), s.lead].filter(Boolean).join(' · ')}</small>
                 </button>
                 {s.key && <b>{s.key}</b>}
                 <SongLink url={s.link} />
@@ -70,7 +75,7 @@ function SongLibrary() {
             <thead>
               <tr>
                 <th>{t('Title')}</th>
-                <th>{t('Author')}</th>
+                <th>{t('Artist / author')}</th>
                 <th>{t('Key')}</th>
                 <th>{t('BPM')}</th>
                 <th>{t('Lead')}</th>
@@ -82,9 +87,10 @@ function SongLibrary() {
               {list.map((s) => (
                 <tr key={s.id} className="click" onClick={() => setEditing(s)}>
                   <td>
+                    <SongCover url={s.cover} />
                     <strong>{s.title}</strong>
                   </td>
-                  <td>{s.author}</td>
+                  <td>{s.artist || s.author}</td>
                   <td>{s.key}</td>
                   <td>{s.bpm}</td>
                   <td>{s.lead}</td>
@@ -104,26 +110,14 @@ function SongLibrary() {
           <form
             className="form"
             onSubmit={(e) => {
-              save('songs', { ...editing, ...formData(e) })
+              const fields = formData(e)
+              const id = trackId(fields.link)
+              if (id) fields.link = trackLink(id)
+              save('songs', { ...editing, ...fields })
               setEditing(null)
             }}
           >
-            <div className="full">
-              <Field label={t('Title')}>
-                <input name="title" defaultValue={editing.title} required autoFocus />
-              </Field>
-            </div>
-            <div className="full">
-              <Field label={t('Author')}>
-                <input name="author" defaultValue={editing.author} />
-              </Field>
-            </div>
-            <Field label={t('Key we sing it in')}>
-              <input name="key" defaultValue={editing.key} />
-            </Field>
-            <Field label={t('Tempo (BPM)')}>
-              <input name="bpm" inputMode="numeric" defaultValue={editing.bpm} />
-            </Field>
+            <RecordingFields key={editing.id} song={editing} setBusy={setLoadingTrack} busy={loadingTrack} />
             <Field label={t('Lead singer')}>
               <input name="lead" list="lead-names" defaultValue={editing.lead ?? ''} />
               <datalist id="lead-names">
@@ -135,11 +129,6 @@ function SongLibrary() {
             <Field label={t('Time signature')}>
               <input name="timeSignature" placeholder="4/4" defaultValue={editing.timeSignature ?? ''} />
             </Field>
-            <div className="full">
-              <Field label={t('Link to listen (Spotify, Apple Music or YouTube)')}>
-                <input name="link" type="url" inputMode="url" placeholder="https://…" defaultValue={editing.link ?? ''} />
-              </Field>
-            </div>
             <div className="full">
               <Field label={t('CCLI number')}>
                 <input name="ccli" defaultValue={editing.ccli} />
@@ -167,11 +156,96 @@ function SongLibrary() {
                   {t('Delete')}
                 </button>
               )}
-              <button className="primary">{t('Save')}</button>
+              <button disabled={loadingTrack} className="primary">{t('Save')}</button>
             </div>
           </form>
         </Modal>
       )}
+    </>
+  )
+}
+
+function SongCover({ url }: { url?: string }) {
+  const [missing, setMissing] = useState('')
+  const src = spotifyCover(url)
+  return src && src !== missing ? (
+    <img className="song-cover" src={src} referrerPolicy="no-referrer" alt="" loading="lazy" onError={() => setMissing(src)} />
+  ) : null
+}
+
+function RecordingFields({ song, busy, setBusy }: { song: Song; busy: boolean; setBusy: (value: boolean) => void }) {
+  const admin = useIsAdmin()
+  const [url, setUrl] = useState(song.link ?? '')
+  const [manual, setManual] = useState<Recording>({})
+  const [result, setResult] = useState<Recording>({})
+
+  const id = trackId(url)
+  const original = trackId(song.link ?? '')
+  const same = id === original
+  const cover = result.cover || (same ? spotifyCover(song.cover) : '')
+
+  useEffect(() => {
+    if (!admin || !id) return
+    const ctl = new AbortController()
+    let active = true
+    setBusy(true)
+    const timer = window.setTimeout(() => ctl.abort(), 8000)
+    void lookupTrack(id, ctl.signal, data => {
+      if (active) setResult(old => ({ ...old, ...data, title: old.title || data.title }))
+    }).finally(() => {
+      window.clearTimeout(timer)
+      if (active) setBusy(false)
+    })
+    return () => {
+      active = false
+      setBusy(false)
+      ctl.abort()
+      window.clearTimeout(timer)
+    }
+  }, [id, admin, setBusy])
+
+  const field = (name: 'title' | 'artist' | 'key' | 'bpm') => ({
+    name,
+    value: manual[name] ?? ((name === 'artist' && !same ? '' : song[name]) || result[name] || ''),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const text = e.target.value
+      setManual(current => ({ ...current, [name]: text }))
+    },
+  })
+
+  return (
+    <>
+      <div className="full">
+        <Field label={t('Link to listen (Spotify, Apple Music or YouTube)')}>
+          <input name="link" type="url" inputMode="url" placeholder="https://…" autoFocus={admin} value={url}
+            onChange={e => {
+              const value = e.target.value
+              if (id !== trackId(value)) {
+                setResult({})
+                setBusy(false)
+              }
+              setUrl(value)
+            }} />
+        </Field>
+      </div>
+      <input type="hidden" name="cover" value={cover || ''} />
+      <div className="full recording-info">
+        <SongCover url={cover} />
+        <div>
+          <Field label={t('Title')}><input {...field('title')} required /></Field>
+          <Field label={t('Artist')}><input {...field('artist')} /></Field>
+        </div>
+      </div>
+      <Field label={t('Key we sing it in')}><input {...field('key')} /></Field>
+      <Field label={t('Tempo (BPM)')}><input {...field('bpm')} inputMode="numeric" /></Field>
+      {admin && id && <div role="status" className="full muted small">
+        {busy ? t('Looking up this recording…') :
+          result.key && result.bpm ? t('Recording key and BPM from ReccoBeats. Adjust for your choir.') :
+          t('Some details are unavailable. You can fill them in manually.')}
+      </div>}
+      <div className="full">
+        <Field label={t('Author')}><input name="author" defaultValue={song.author} /></Field>
+      </div>
     </>
   )
 }

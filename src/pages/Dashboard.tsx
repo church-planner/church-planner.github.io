@@ -128,7 +128,7 @@ export default function Dashboard() {
                       <span className="num">{String(i + 1).padStart(2, '0')}</span>
                       <button className="track-title" onClick={() => practice(i)}>
                         <strong>{item.title}</strong>
-                        <small>{[song?.lead || song?.author, song?.bpm && song.bpm + ' ' + t('BPM')].filter(Boolean).join(' · ')}</small>
+                        <small>{[song?.lead || song?.artist || song?.author, song?.bpm && song.bpm + ' ' + t('BPM')].filter(Boolean).join(' · ')}</small>
                         {song?.notes && <small>{song.notes}</small>}
                       </button>
                       {song?.key && <span className="key">{song.key}</span>}
@@ -144,7 +144,7 @@ export default function Dashboard() {
                 </div>
                 <section key={item?.id} aria-live="polite">
                   <h2>{item?.title || t('Songs')}</h2>
-                  <p>{track?.author}</p>
+                  <p>{track?.artist || track?.author}</p>
                   <div className="metrics">
                     {track?.key && <b>{track.key}</b>}
                     {track?.bpm && <b>{track.bpm} {t('BPM')}</b>}

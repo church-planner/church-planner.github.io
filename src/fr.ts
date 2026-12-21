@@ -521,6 +521,12 @@ export const fr: Record<string, string> = {
   // Songs
   'Search title or author': 'Rechercher un titre ou un auteur',
   'No songs yet.': "Aucun chant pour l'instant.",
+  Artist: 'Artiste',
+  'Artist / author': 'Artiste / auteur',
+  'Search title, artist or author': 'Rechercher un titre, un artiste ou un auteur',
+  'Looking up this recording…': 'Recherche de cet enregistrement…',
+  'Some details are unavailable. You can fill them in manually.': 'Certaines informations manquent. Vous pouvez les saisir manuellement.',
+  'Recording key and BPM from ReccoBeats. Adjust for your choir.': 'Tonalité et tempo de l’enregistrement selon ReccoBeats. Adaptez-les à votre chorale.',
   Author: 'Auteur',
   Key: 'Tonalité',
   BPM: 'BPM',

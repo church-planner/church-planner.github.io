@@ -19,6 +19,8 @@ export interface Person {
 }
 
 export interface Song {
+  artist?: string
+  cover?: string
   id: string
   title: string
   author: string

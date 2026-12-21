@@ -671,3 +671,8 @@ main > a.draft-link { display:block; margin-bottom:1rem; padding:.85rem 1rem; ma
   .playlist-actions > * { width:100%; }
 }
 .member-email { min-width:min(100%,13rem); overflow-wrap:anywhere; }
+.page:has(.recording-info) { animation:none; }
+.recording-info { display:flex; gap:.85rem; align-items:center; }
+.recording-info > div { display:grid; gap:.6rem; flex:1; min-width:0; }
+.song-cover { width:44px; height:44px; object-fit:contain; float:left; margin-right:.7rem; }
+.recording-info .song-cover { width:min(20vw,96px); height:auto; margin:0; }
