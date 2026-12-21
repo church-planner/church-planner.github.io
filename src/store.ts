@@ -293,7 +293,7 @@ function onWake() {
 function describe(row: Row) {
   const d = (row.data ?? {}) as Record<string, unknown>
   const name = d.title ?? d.name ?? ([d.firstName, d.lastName].filter(Boolean).join(' ') || undefined)
-  return typeof name === 'string' && name ? name : row.collection === 'donations' ? 'a cotisation entry' : `a record in ${row.collection}`
+  return typeof name === 'string' && name ? name : row.collection === 'donations' ? 'a contribution entry' : `a record in ${row.collection}`
 }
 
 /** Call once a signed-in, approved member is known. Safe to call repeatedly. */

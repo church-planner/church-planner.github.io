@@ -49,7 +49,7 @@ function MemberTotals() {
 
   return (
     <>
-      <Header title={t('Cotisations')}>
+      <Header title={t('Contributions')}>
         <select value={month} onChange={(e) => setMonth(e.target.value)} aria-label={t('Month')}>
           {MONTHS.map((m, i) => (
             <option key={m} value={String(i + 1).padStart(2, '0')}>
@@ -193,12 +193,12 @@ function AdminCotisations() {
     const rows = [[t('Month'), t('Member'), t('Amount')], ...roster.map((p) => [prefix, fullName(p), saved.has(p.id) ? saved.get(p.id)!.toFixed(2) : ''])]
     if (other > 0) rows.push([prefix, t('Other entries'), other.toFixed(2)])
     rows.push([prefix, t('Total'),(other + roster.reduce((n, p) => n + (saved.get(p.id) ?? 0), 0)).toFixed(2)])
-    downloadFile(`cotisations-${prefix}.csv`, rows.map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv')
+    downloadFile(`contributions-${prefix}.csv`, rows.map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv')
   }
 
   return (
     <>
-      <Header title={t('Cotisations')}>
+      <Header title={t('Contributions')}>
         <select value={month} onChange={(e) => switchTo(() => setMonth(e.target.value))} aria-label={t('Month')}>
           {MONTHS.map((m, i) => (
             <option key={m} value={String(i + 1).padStart(2, '0')}>
@@ -299,7 +299,7 @@ function AdminCotisations() {
 
       {waiting && !saving && (
         <p className="notice" role="status">
-          {t('Offline — cotisations not sent yet. Keep this page open.')}
+          {t('Offline — contributions not sent yet. Keep this page open.')}
         </p>
       )}
       {saving && changes.length === 0 && (

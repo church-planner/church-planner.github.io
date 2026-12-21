@@ -37,7 +37,7 @@ const NAV = [
   ['groups', 'Groups'],
   ['calendar', 'Calendar'],
   ['checkins', 'Attendance'],
-  ['finance', 'Cotisations'],
+  ['finance', 'Contributions'],
 ] as const
 
 // Simple one-path glyphs for each platform.
@@ -181,7 +181,7 @@ export default function App() {
           ))}
         </div>
         <div className="sidebar-foot">
-          <div className={`sync ${sync}`}>{admin && draft ? t('Unsaved cotisations') : sync === 'offline' && unsavedPrivateCount() > 0 ? t('Offline — cotisations not sent yet. Keep this page open.') : t(SYNC_LABEL[sync])}</div>
+          <div className={`sync ${sync}`}>{admin && draft ? t('Unsaved contributions') : sync === 'offline' && unsavedPrivateCount() > 0 ? t('Offline — contributions not sent yet. Keep this page open.') : t(SYNC_LABEL[sync])}</div>
         </div>
       </nav>
       <nav className="phone-tabs" aria-label={t('Main navigation')}>
@@ -204,7 +204,7 @@ export default function App() {
       <Player />
       <main inert={menuOpen}>
         {admin && draft && section !== 'finance' && section !== 'giving' && (
-          <a className="notice draft-link" href="#/finance">{t('Unsaved cotisations')} · {draft.period} →</a>
+          <a className="notice draft-link" href="#/finance">{t('Unsaved contributions')} · {draft.period} →</a>
         )}
         <div className="page" key={`${section}/${id ?? ''}/${sub ?? ''}`}>
           <Suspense fallback={<p className="muted">{t('Loading…')}</p>}>{page}</Suspense>

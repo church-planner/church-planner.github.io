@@ -87,7 +87,7 @@ export default function Dashboard() {
             <a className="btn" href="#/services">{t('Plan a service')}</a>
             <a className="btn" href="#/checkins">{t('Take attendance')}</a>
             <a className="btn" href="#/songs">{t('Add a song')}</a>
-            <a className="btn" href="#/finance">{t('Record cotisations')}</a>
+            <a className="btn" href="#/finance">{t('Record contributions')}</a>
           </div>
         )}
       </div>
@@ -256,7 +256,7 @@ export default function Dashboard() {
           {admin && <Attention plans={upcoming} />}
 
           <button className="home-more-toggle" aria-expanded={more} onClick={() => setMore(!more)}>
-            {more ? t('Show less') : t('More: chat, cotisations, days off, birthdays')}
+            {more ? t('Show less') : t('More: chat, contributions, days off, birthdays')}
           </button>
           <div className={more ? 'home-more open' : 'home-more'}>
           <ChatTeaser />
@@ -265,7 +265,7 @@ export default function Dashboard() {
             <>
               <a className="card glance-one" href="#/finance">
                 <span className="label" style={{ margin: 0 }}>
-                  {t('Cotisations this month')}
+                  {t('Contributions this month')}
                 </span>
                 <strong>
                   {money(
@@ -376,7 +376,7 @@ function MonthTotal({ month, currency }: { month: string; currency: string }) {
   return (
     <a className="card glance-one" href="#/finance">
       <span className="label" style={{ margin: 0 }}>
-        {t('Cotisations this month')}
+        {t('Contributions this month')}
       </span>
       <strong>{money(months.get(month) ?? 0, currency)}</strong>
     </a>
