@@ -1635,3 +1635,24 @@ button.bell { padding:0; min-height:0; box-shadow:none; cursor:pointer; }
 .notice-more { display:block; padding:.6rem 1rem .6rem 3.9rem; border-bottom:1px solid var(--line); font-size:.84rem; font-weight:700; color:var(--bad, #c0392b); text-decoration:none; }
 .notice-more:hover { background:var(--sunken); }
 .profile-who .profile-face { color:#fff; font-size:1.05rem; }
+
+/* ---------- About window ---------- */
+.modal.about { padding:0; overflow:hidden; max-width:460px; }
+.about-top { position:relative; display:grid; justify-items:start; gap:.25rem; padding:1.6rem 1.5rem 1.4rem; background:#17130f; color:#fff; }
+.about-top svg { width:44px; height:44px; color:#fff; margin-bottom:.5rem; }
+.about-top .eyebrow { color:rgba(255,255,255,.6); }
+.about-top h2 { margin:0; color:#fff; font-size:1.9rem; line-height:1; text-wrap:balance; }
+.about .about-top p { margin:.3rem 0 0; color:rgba(255,255,255,.78); font-size:.92rem; max-width:22rem; }
+.overlay button.about-close { position:absolute; top:.7rem; right:.7rem; width:36px; height:36px; min-height:0; padding:0; border-radius:50%; border:0; background:rgba(255,255,255,.12); color:#fff; box-shadow:none; }
+.overlay button.about-close:hover { background:rgba(255,255,255,.22); }
+.about-stats { display:grid; grid-template-columns:repeat(3, 1fr); border-bottom:1px solid var(--line); }
+.about-stats span { display:grid; gap:.1rem; padding:.9rem 1rem; border-left:1px solid var(--line); }
+.about-stats span:first-child { border-left:0; }
+.about-stats strong { font-family:var(--display); font-stretch:75%; font-weight:800; font-size:1.7rem; line-height:1; font-variant-numeric:tabular-nums; }
+.about-stats small { font-size:.66rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
+.about-list { list-style:none; margin:0; padding:.4rem 1.5rem; }
+.about-list li { display:flex; align-items:center; gap:.8rem; padding:.7rem 0; border-top:1px solid var(--line); }
+.about-list li:first-child { border-top:0; }
+.about-list div { display:grid; gap:.05rem; }
+.about-list small { font-size:.84rem; color:var(--muted); }
+.about .about-help { margin:0; padding:.8rem 1.5rem; background:var(--sunken); color:var(--muted); font-size:.82rem; }

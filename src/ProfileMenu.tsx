@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from './i18n'
 import { ChoirMark, Icon } from './icons'
-import { LangSwitch } from './ui'
+import { LangSwitch, today } from './ui'
+import { useDB } from './store'
 
 /** Top-right account button: who is signed in, Settings, About and Sign out. */
 export function ProfileMenu({ name, email, role, admin, church, onSignOut }: {
@@ -9,6 +10,7 @@ export function ProfileMenu({ name, email, role, admin, church, onSignOut }: {
 }) {
   const [open, setOpen] = useState(false)
   const [about, setAbout] = useState(false)
+  const db = useDB()
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
@@ -51,18 +53,25 @@ export function ProfileMenu({ name, email, role, admin, church, onSignOut }: {
       {about && (
         <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && setAbout(false)}>
           <div className="modal about" role="dialog" aria-label={t('About')}>
-            <div className="modal-head">
-              <h2>{t('About')}</h2>
-              <button className="ghost" onClick={() => setAbout(false)} aria-label={t('Close')}>✕</button>
+            <div className="about-top">
+              <button className="about-close" onClick={() => setAbout(false)} aria-label={t('Close')}>✕</button>
+              <ChoirMark />
+              <span className="eyebrow">{t('About')}</span>
+              <h2>{church}</h2>
+              <p>{t('The choir planner: services, songs, schedules and chat in one place.')}</p>
             </div>
-            <div className="about-brand"><ChoirMark /><strong>{church}</strong></div>
-            <p>{t('The choir planner for {church}: services, songs, schedules, attendance and chat in one place.', { church })}</p>
-            <dl className="kv">
-              <dt>{t('Chat')}</dt><dd>{t('Stays inside the app.')}</dd>
-              <dt>{t('Announcements')}</dt><dd>{t('Shown on Home and sent to everyone by email.')}</dd>
-              <dt>{t('Reminders')}</dt><dd>{t('Emailed 24 hours before you serve.')}</dd>
-            </dl>
-            <p className="muted small">{t('Questions or a problem? Ask your choir administrator.')}</p>
+            <div className="about-stats">
+              <span><strong>{db.people.length}</strong><small>{t('People')}</small></span>
+              <span><strong>{db.songs.length}</strong><small>{t('Songs')}</small></span>
+              <span><strong>{db.plans.filter((p) => p.date >= today()).length}</strong><small>{t('Services ahead')}</small></span>
+            </div>
+            <ul className="about-list">
+              <li><span className="notice-icon"><Icon name="chat" /></span><div><strong>{t('Chat')}</strong><small>{t('Stays inside the app.')}</small></div></li>
+              <li><span className="notice-icon"><Icon name="bell" /></span><div><strong>{t('Announcements')}</strong><small>{t('Shown on Home and sent to everyone by email.')}</small></div></li>
+              <li><span className="notice-icon"><Icon name="calendar" /></span><div><strong>{t('Reminders')}</strong><small>{t('Emailed 24 hours before you serve.')}</small></div></li>
+              <li><span className="notice-icon"><Icon name="home" /></span><div><strong>{t('On your phone')}</strong><small>{t('Open the browser menu and choose Add to Home Screen.')}</small></div></li>
+            </ul>
+            <p className="about-help">{t('Questions or a problem? Ask your choir administrator.')}</p>
           </div>
         </div>
       )}
