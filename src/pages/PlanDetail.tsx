@@ -7,6 +7,7 @@ import SongPicker from './SongPicker'
 import { remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
 import { spotifyCover } from '../logic/song'
+import { openSpots, roster } from '../logic/roster'
 import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes, SongLink, partOf } from '../ui'
 
 // Section names most churches use to break up a service; anything else can be typed in.
@@ -33,6 +34,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
   const [editing, setEditing] = useState(false)
   const [picking, setPicking] = useState(false)
   const [teamId, setTeamId] = useState('')
+  const [position, setPosition] = useState('')
   const [kind, setKind] = useState<'item' | 'header'>('item')
 
   if (!plan)
@@ -48,6 +50,9 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
     if (item.type === 'header') section++
     return section < 0 ? '' : `tone-${section % 5}`
   })
+
+  const groups = roster(plan, db.teams)
+  const open = openSpots(groups)
 
   const mut = (fn: (p: Plan) => void) =>
     update((d) => {
@@ -114,6 +119,18 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
           {t('Editing. Changes save automatically.')}
         </p>
       )}
+
+      <button
+        className="team-jump no-print"
+        onClick={() => document.getElementById('team-schedule')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      >
+        <strong>{t('Team')}</strong>
+        <span>
+          {t('{n} scheduled', { n: plan.assignments.filter((x) => x.status !== 'declined').length })}
+          {open > 0 && <em> · {open === 1 ? t('1 open spot') : t('{n} open spots', { n: open })}</em>}
+        </span>
+        <span aria-hidden="true">↓</span>
+      </button>
 
       <div className="two-col">
         <div className="card">
@@ -260,44 +277,87 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
           </div>
         </div>
 
-        <div className="card">
-          <h2>{t('Team schedule')}</h2>
-          {plan.assignments.length === 0 ? (
-            <Empty>{t('No one scheduled yet.')}</Empty>
+        <div className="card" id="team-schedule">
+          <div className="spread">
+            <h2 style={{ margin: 0 }}>{t('Team schedule')}</h2>
+            {groups.length > 0 && (
+              <span className={`badge ${open ? 'pending' : 'confirmed'}`}>
+                {open ? (open === 1 ? t('1 open spot') : t('{n} open spots', { n: open })) : t('All roles filled')}
+              </span>
+            )}
+          </div>
+          {groups.length === 0 ? (
+            <>
+              <Empty>{t('No one scheduled yet.')}</Empty>
+              {db.teams.length === 0 && (
+                <p className="muted small no-print admin-only">
+                  {t('Add teams and their roles under Services to see open spots here.')}
+                </p>
+              )}
+            </>
           ) : (
-            <ul className="items">
-              {plan.assignments.map((a, i) => (
-                <li key={a.id} className="wrap">
-                  <Avatar name={fullName(db.people.find((p) => p.id === a.personId))} />
-                  <div className="grow">
-                    <strong>{fullName(db.people.find((p) => p.id === a.personId))}</strong>
-                    <div className="muted small">
-                      {db.teams.find((t) => t.id === a.teamId)?.name ?? t('Team')} · {a.position}
-                    </div>
-                  </div>
-                  {!edit && me && a.personId === me.id ? (
-                    <Respond plan={plan} a={a} />
-                  ) : (
-                    <button
-                      className={`badge ${a.status}`}
-                      title={t('Click to change status')}
-                      onClick={() => mut((p) => (p.assignments[i].status = NEXT_STATUS[a.status]))}
-                    >
-                      {t(STATUS_LABEL[a.status] ?? a.status)}
-                    </button>
-                  )}
-                  <button className="ghost sm danger no-print admin-only" aria-label={t('Remove')}onClick={() => mut((p) => p.assignments.splice(i, 1))}>
-                    ✕
-                  </button>
-                </li>
-              ))}
-            </ul>
+            groups.map((g) => (
+              <div key={g.teamId} className="roster-team">
+                <div className="label">{g.name || t('Team')}</div>
+                <ul className="items">
+                  {g.slots.map((slot) => (
+                    <li key={slot.position} className={`wrap roster-slot ${slot.open ? 'open' : ''}`}>
+                      <span className="role">{slot.position}</span>
+                      <div className="grow stack" style={{ gap: '.35rem' }}>
+                        {slot.people.map((a) => {
+                          const i = plan.assignments.indexOf(a)
+                          const who = db.people.find((p) => p.id === a.personId)
+                          return (
+                            <div key={a.id} className={`row roster-person ${a.status}`}>
+                              <Avatar name={fullName(who)} />
+                              <strong className="grow">{fullName(who)}</strong>
+                              {!edit && me && a.personId === me.id ? (
+                                <Respond plan={plan} a={a} />
+                              ) : (
+                                <button
+                                  className={`badge ${a.status}`}
+                                  title={t('Click to change status')}
+                                  onClick={() => mut((p) => (p.assignments[i].status = NEXT_STATUS[a.status]))}
+                                >
+                                  {t(STATUS_LABEL[a.status] ?? a.status)}
+                                </button>
+                              )}
+                              <button className="ghost sm danger no-print admin-only" aria-label={t('Remove')} onClick={() => mut((p) => p.assignments.splice(i, 1))}>
+                                ✕
+                              </button>
+                            </div>
+                          )
+                        })}
+                        {slot.open && (
+                          <div className="row open-spot">
+                            <span className="grow">{slot.people.length ? t('Needs a replacement') : t('Open spot')}</span>
+                            {edit && g.teamId && (
+                              <button
+                                className="sm no-print admin-only"
+                                onClick={() => {
+                                  setTeamId(g.teamId)
+                                  setPosition(slot.position)
+                                  document.getElementById('schedule-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                                }}
+                              >
+                                {t('Fill')}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
           )}
 
           {db.teams.length === 0 || people.length === 0 ? (
             <p className="muted small no-print admin-only">{t('Add people and teams first, then schedule them here.')}</p>
           ) : (
             <form
+              id="schedule-form"
               className="stack no-print admin-only"
               style={{ gap: '.5rem', marginTop: '1rem' }}
               onSubmit={(e) => {
@@ -342,7 +402,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                   ))}
                 </select>
                 {team && team.positions.length > 0 ? (
-                  <select className="grow" name="position" aria-label={t('Position')} key={team.id}>
+                  <select className="grow" name="position" aria-label={t('Position')} key={team.id + position} defaultValue={team.positions.includes(position) ? position : undefined}>
                     {team.positions.map((pos) => (
                       <option key={pos}>{pos}</option>
                     ))}

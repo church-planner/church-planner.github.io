@@ -729,3 +729,26 @@ main > a.draft-link { display:block; margin-bottom:1rem; padding:.85rem 1rem; ma
 .item-meta:has(.key-edit) { display:block; overflow:visible; }
 .key-edit { display:inline-flex; align-items:center; gap:.35rem; margin-right:.6rem; padding:.1rem .15rem .1rem .55rem; border-radius:9px; background:var(--mint-soft); color:#0b6b52; font-size:.78rem; font-weight:700; }
 .key-edit input { width:4.2rem; min-height:34px!important; padding:.15rem .4rem; text-align:center; font-weight:700; color:#0b6b52; border-color:transparent; background:#fff; }
+
+/* Songs to prepare: one service at a time, split by section */
+.setlist-for { display:inline-block; margin-top:.15rem; font-size:.88rem; font-weight:650; color:var(--accent-strong); text-decoration:none; }
+.setlist-for:hover { text-decoration:underline; }
+.setlist-services { margin:.5rem 0 .3rem; }
+.setlist-services .pick[aria-pressed=true] { background:var(--accent); color:#fff; border-color:var(--accent); }
+.songs li.starts-section { flex-wrap:wrap; }
+.songs li.starts-section::before { content:attr(data-section); flex:0 0 100%; margin:.35rem 0 .1rem; font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#8a4b00; }
+/* Team schedule: role by role, with open spots */
+.roster-team + .roster-team { margin-top:1rem; }
+.roster-team .label { margin:.9rem 0 .2rem; color:var(--accent-strong); }
+.roster-slot { align-items:flex-start!important; }
+.roster-slot .role { flex:0 0 6.5rem; padding-top:.35rem; font-weight:700; font-size:.86rem; color:var(--ink); overflow-wrap:anywhere; }
+.roster-person.declined strong { text-decoration:line-through; color:var(--muted); font-weight:500; }
+.open-spot { padding:.45rem .7rem; border:1.5px dashed #f0b35a; border-radius:10px; background:var(--sun-soft); color:#8a4b00; font-weight:650; font-size:.88rem; }
+@media print { .open-spot { background:none; border-color:#999; color:#000; } }
+.team-jump { display:none; }
+@media screen and (max-width:860px) {
+  .team-jump { display:flex; align-items:center; gap:.6rem; width:100%; margin-bottom:.8rem; padding:.7rem 1rem; border:0; border-radius:14px; background:var(--mint-soft); color:#0b6b52; text-align:left; white-space:normal; }
+  .team-jump span:first-of-type { flex:1; font-weight:600; }
+  .team-jump em { font-style:normal; color:#8a4b00; }
+  #team-schedule { scroll-margin-top:72px; }
+}

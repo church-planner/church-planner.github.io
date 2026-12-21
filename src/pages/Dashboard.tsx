@@ -36,7 +36,22 @@ export default function Dashboard() {
   const rehearsal = db.events
     .filter((e) => e.date >= now && /rehears|répét|repet/i.test(e.title))
     .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0]
-  const songs = (plan?.items ?? []).filter((i) => i.type === 'song')
+  // Songs are shown one service at a time, so a busy week never becomes one long mixed list.
+  const [pick, setPick] = useState('')
+  const [showAll, setShowAll] = useState(false)
+  const hasSongs = (p: Plan) => p.items.some((i) => i.type === 'song')
+  const weekEnd = new Date((plan?.date ?? now) + 'T00:00')
+  weekEnd.setDate(weekEnd.getDate() + 7)
+  const withSongs = upcoming.filter((p) => hasSongs(p) && (p === plan || new Date(p.date + 'T00:00') < weekEnd)).slice(0, 6)
+  const songPlan = withSongs.find((p) => p.id === pick) ?? (plan && hasSongs(plan) ? plan : withSongs[0])
+  // Each song remembers the section it sits under in the order of service.
+  let heading = ''
+  const songs = (songPlan?.items ?? []).flatMap((i) => {
+    if (i.type === 'header') heading = i.title
+    return i.type === 'song' ? [{ ...i, section: heading }] : []
+  })
+  const LIMIT = 6
+  const shown = showAll ? songs : songs.slice(0, LIMIT)
 
   const player = useRef<HTMLDialogElement>(null)
   const [index, setIndex] = useState(0)
@@ -117,14 +132,39 @@ export default function Dashboard() {
           {songs.length > 0 && (
             <div className="card setlist">
               <div className="spread">
-                <h2>{t('Songs to prepare')}</h2>
+                <div>
+                  <h2>{t('Songs to prepare')}</h2>
+                  {songPlan && (
+                    <a className="setlist-for" href={`#/services/${songPlan.id}`}>
+                      {songPlan.title} · {shortDate(songPlan.date)}
+                    </a>
+                  )}
+                </div>
                 <button className="practice-start" onClick={() => practice(0)}><Icon name="songs" />{t('Practice')}</button>
               </div>
+              {withSongs.length > 1 && (
+                <div className="picks setlist-services" role="group" aria-label={t('Choose a service')}>
+                  {withSongs.map((p) => (
+                    <button
+                      key={p.id}
+                      className="pick"
+                      aria-pressed={p === songPlan}
+                      onClick={() => {
+                        setPick(p.id)
+                        setIndex(0)
+                        setShowAll(false)
+                      }}
+                    >
+                      {fmtDate(p.date, { weekday: 'short', day: 'numeric' })} · {p.title}
+                    </button>
+                  ))}
+                </div>
+              )}
               <ol className="items songs">
-                {songs.map((item, i) => {
+                {shown.map((item, i) => {
                   const song = db.songs.find((s) => s.id === item.songId)
                   return (
-                    <li key={item.id}>
+                    <li key={item.id} className={item.section && item.section !== shown[i - 1]?.section ? 'starts-section' : ''} data-section={item.section}>
                       <span className="num">{String(i + 1).padStart(2, '0')}</span>
                       <button className="track-title" onClick={() => practice(i)}>
                         <strong>{item.title}</strong>
@@ -137,6 +177,11 @@ export default function Dashboard() {
                   )
                 })}
               </ol>
+              {songs.length > LIMIT && (
+                <button className="ghost sm" onClick={() => setShowAll(!showAll)}>
+                  {showAll ? t('Show fewer') : t('Show all {n} songs', { n: songs.length })}
+                </button>
+              )}
               <dialog className="practice" ref={player} aria-label={t('Practice')}>
                 <div className="spread">
                   <strong>{t('Practice')} · {current + 1} / {songs.length}</strong>
