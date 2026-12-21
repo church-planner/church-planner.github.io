@@ -896,3 +896,34 @@ main > .page > :is(h2, h3, p, .label), .page-head, .card.hero { text-shadow:0 1p
 }
 @media (prefers-reduced-motion: reduce) { .app { animation:none; } }
 @media print { .app { animation:none; } }
+
+/* ---------- Type: one family in two voices. Condensed heavy capitals for titles and numbers (concert-poster
+   style), regular width for everything you read. ---------- */
+:root {
+  --font:'Archivo Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display:'Archivo Variable', 'Arial Narrow', system-ui, sans-serif;
+  font-family:var(--font); font-size:16px; line-height:1.5;
+}
+h1, h2, .brand, .stat, .next-title, .big-total, .glance strong, .glance-one strong, .date-tile strong,
+.service-date b, .service-time strong, .agenda-list time, .auth-quote, .modal-head h2, .practice h2 {
+  font-family:var(--display); font-stretch:68%;
+}
+h1, .page-head h1, .hero h1, .auth-quote { font-weight:800; text-transform:uppercase; letter-spacing:.005em; line-height:.98; }
+.page-head h1 { font-size:clamp(2.3rem,4vw,3.4rem); }
+.hero h1 { font-size:clamp(2.5rem,4.6vw,3.9rem); }
+h2, .modal-head h2 { font-weight:700; font-size:1.45rem; letter-spacing:.005em; line-height:1.1; }
+.setlist h2 { font-size:1.5rem; letter-spacing:.005em; }
+.next-title, .featured-service a.next-title { font-weight:800; font-size:1.75rem; text-transform:uppercase; letter-spacing:.005em; line-height:1.05; }
+.service-time strong { font-weight:800; letter-spacing:0; }
+.service-date b, .date-tile strong, .agenda-list time, .stat, .big-total, .glance strong, .glance-one strong { font-weight:800; letter-spacing:0; }
+.brand { font-weight:750; font-size:1.2rem; text-transform:uppercase; letter-spacing:.02em; line-height:1.05; }
+.practice h2 { font-weight:800; text-transform:uppercase; }
+.label, .hero .muted, th, .items li.header { font-stretch:88%; letter-spacing:.11em; }
+button, .btn { font-weight:600; }
+button.primary, .btn.primary { font-weight:700; letter-spacing:.01em; }
+strong, .item-title { font-weight:650; }
+@media screen and (max-width:860px) {
+  .page-head h1 { font-size:2.3rem; }
+  .hero h1 { font-size:2.6rem; }
+  .brand { font-size:1.05rem; }
+}

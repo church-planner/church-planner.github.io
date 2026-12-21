@@ -3,8 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { loadLanguage } from './i18n'
 import { watchForUpdates } from './update'
-import '@fontsource-variable/plus-jakarta-sans'
-import '@fontsource-variable/fraunces'
+import '@fontsource-variable/archivo/wdth.css'
 import './styles.css'
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => {}) // optional: only needed for the install prompt
