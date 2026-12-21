@@ -99,9 +99,10 @@ supabase.auth.onAuthStateChange((event, session) => {
 })
 
 /** Re-checks the signed-in user's role (used by "Check again", after a password reset, after a code). */
-export async function recheck() {
+/** Looks up the person's access again. `quiet` keeps the current screen up while it looks. */
+export async function recheck(quiet = false) {
   const { data } = await supabase.auth.getSession()
-  if (state.status !== 'member') set({ status: 'loading' })
+  if (!quiet && state.status !== 'member') set({ status: 'loading' })
   await resolve(data.session)
 }
 

@@ -1,8 +1,8 @@
 import { ChoirMark } from './icons'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { recheck, signOut } from './auth'
 import { APP_URL, linkError, supabase } from './cloud'
-import { t } from './i18n'
+import { locale, t } from './i18n'
 import { Field, LangSwitch, formData } from './ui'
 
 function Shell({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
@@ -177,18 +177,61 @@ export function MfaChallenge() {
 }
 
 export function Pending({ email }: { email: string }) {
+  const [checking, setChecking] = useState(false)
+  const [checked, setChecked] = useState('')
+  const check = async (quiet: boolean) => {
+    if (!quiet) setChecking(true)
+    await recheck(true)
+    // Still here means not approved yet (an approval swaps this screen for the app).
+    if (!quiet) {
+      setChecking(false)
+      setChecked(new Date().toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' }))
+    }
+  }
+  // Look again by itself, so the person gets in without having to keep tapping.
+  useEffect(() => {
+    const again = () => document.visibilityState === 'visible' && void check(true)
+    const timer = setInterval(again, 30000)
+    document.addEventListener('visibilitychange', again)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', again)
+    }
+  }, [])
   return (
-    <Shell title={t('Waiting for approval')}>
-      <p>
-        {t("You're signed in as")} <strong>{email}</strong>
-        {t(', but an administrator of this church needs to approve your access. Ask them to open')} <em>{t('Settings → Team access')}</em>.
+    <Shell title={t('Almost there')} sub={t('Your account is ready. A choir leader just needs to let you in.')}>
+      <ol className="wait-steps">
+        <li className="done">
+          <i aria-hidden="true">✓</i>
+          <div>
+            <strong>{t('Account created')}</strong>
+            <span>{email}</span>
+          </div>
+        </li>
+        <li className="now">
+          <i aria-hidden="true" />
+          <div>
+            <strong>{t('Waiting for a leader to approve you')}</strong>
+            <span>{t('Tell your choir leader you signed up. They approve you in Settings → Team.')}</span>
+          </div>
+        </li>
+        <li>
+          <i aria-hidden="true" />
+          <div>
+            <strong>{t('You are in')}</strong>
+            <span>{t('This page opens the app by itself once you are approved.')}</span>
+          </div>
+        </li>
+      </ol>
+      <button className="primary wait-check" disabled={checking} onClick={() => void check(false)}>
+        {checking ? t('Checking…') : t('Check now')}
+      </button>
+      <p className="wait-note" role="status">
+        {checked ? t('Not approved yet. Last checked at {time}.', { time: checked }) : t('We check again every 30 seconds.')}
       </p>
-      <div className="row" style={{ marginTop: '1rem' }}>
-        <button className="primary" onClick={() => void recheck()}>
-          {t('Check again')}
-        </button>
-        <button onClick={() => void signOut()}>{t('Sign out')}</button>
-      </div>
+      <button className="ghost sm wait-out" onClick={() => void signOut()}>
+        {t('Wrong email? Sign out')}
+      </button>
     </Shell>
   )
 }

@@ -1773,3 +1773,22 @@ a.song-main { text-decoration:none; color:inherit; }
   .team-who { flex:1 1 60%; }
   .team-actions { flex:1 1 100%; justify-content:flex-start; padding-left:calc(40px + .75rem); }
 }
+
+/* Waiting for approval: three steps, the middle one in progress */
+.wait-steps { list-style:none; margin:.4rem 0 1.2rem; padding:0; display:grid; }
+.wait-steps li { display:grid; grid-template-columns:26px minmax(0,1fr); gap:.8rem; padding-bottom:1rem; position:relative; color:var(--muted); }
+.wait-steps li:not(:last-child)::before { content:''; position:absolute; left:12px; top:26px; bottom:0; width:2px; background:var(--line); }
+.wait-steps li.done:not(:last-child)::before { background:#2e9e6b; }
+.wait-steps i { width:26px; height:26px; border-radius:50%; border:2px solid var(--line); background:#fff; display:grid; place-items:center; font-style:normal; font-size:.8rem; font-weight:800; color:#fff; }
+.wait-steps .done i { background:#2e9e6b; border-color:#2e9e6b; }
+.wait-steps .now i { border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); animation:wait-pulse 1.8s ease-in-out infinite; }
+.wait-steps .now i::after { content:''; width:10px; height:10px; border-radius:50%; background:var(--accent); }
+.wait-steps div { display:grid; gap:.1rem; padding-top:.1rem; overflow-wrap:anywhere; }
+.wait-steps strong { font-weight:650; color:var(--muted); }
+.wait-steps :is(.done, .now) strong { color:var(--ink); }
+.wait-steps span { font-size:.86rem; line-height:1.4; }
+.wait-check { width:100%; justify-content:center; }
+.wait-note { margin:.6rem 0 .9rem; font-size:.84rem; color:var(--muted); text-align:center; }
+.wait-out { display:block; margin:0 auto; }
+@keyframes wait-pulse { 50% { box-shadow:0 0 0 8px color-mix(in srgb, var(--accent) 6%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .wait-steps .now i { animation:none; } }
