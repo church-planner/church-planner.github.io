@@ -7,6 +7,8 @@ import { ChoirMark, Icon, type IconName } from './icons'
 import { useSheetDraft, unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
 import { LangSwitch, Toasts, fmtTime, toast, today } from './ui'
 import { ProfileMenu } from './ProfileMenu'
+import { Bell } from './Bell'
+import { notices } from './logic/notices'
 import { Player } from './Player'
 import { refreshPush } from './push'
 import { useMe } from './pages/Mine'
@@ -184,11 +186,7 @@ export default function App() {
         </button>
       </nav>
       <div className="top-actions no-print">
-      <a className={unread ? 'bell has-unread' : 'bell'} href="#/chat" onClick={() => setMenuOpen(false)}
-        aria-label={unreadCount === 0 ? t('Chat: no new messages') : unreadCount === 1 ? t('Chat: 1 new message') : t('Chat: {n} new messages', { n: unreadCount })}>
-        <Icon name="bell" size={22} />
-        {unread && <b>{unreadCount > 99 ? '99+' : unreadCount}</b>}
-      </a>
+      <Bell {...notices(db, { personId: me?.id, userId: auth.userId, seen, today: today(), inChat: section === 'chat' })} />
       <ProfileMenu name={me ? `${me.firstName} ${me.lastName}`.trim() : ''} email={auth.email} role={admin ? t('Admin') : t('View only')}
         admin={admin} church={db.churchName} onSignOut={confirmSignOut} />
       </div>

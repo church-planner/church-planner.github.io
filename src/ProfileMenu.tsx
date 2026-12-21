@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from './i18n'
-import { ChoirMark } from './icons'
+import { ChoirMark, Icon } from './icons'
+import { LangSwitch } from './ui'
 
 /** Top-right account button: who is signed in, Settings, About and Sign out. */
 export function ProfileMenu({ name, email, role, admin, church, onSignOut }: {
@@ -33,12 +34,18 @@ export function ProfileMenu({ name, email, role, admin, church, onSignOut }: {
       {open && (
         <div className="profile-menu" role="menu">
           <div className="profile-who">
-            <strong>{name || email}</strong>
-            <span>{name ? email + ' · ' : ''}{role}</span>
+            <span className="profile-face" aria-hidden="true">{initials}</span>
+            <div>
+              <strong>{name || email}</strong>
+              {name && <span>{email}</span>}
+              <em className={admin ? 'role admin' : 'role'}>{role}</em>
+            </div>
           </div>
-          <a role="menuitem" href="#/settings" onClick={() => setOpen(false)}>{admin ? t('Settings') : t('Account')}</a>
-          <button role="menuitem" onClick={() => { setOpen(false); setAbout(true) }}>{t('About')}</button>
-          <button role="menuitem" onClick={() => { setOpen(false); onSignOut() }}>{t('Sign out')}</button>
+          <a role="menuitem" href="#/services" onClick={() => setOpen(false)}><Icon name="calendar" />{t('My schedule')}</a>
+          <a role="menuitem" href="#/settings" onClick={() => setOpen(false)}><Icon name="settings" />{admin ? t('Settings') : t('Account')}</a>
+          <button role="menuitem" onClick={() => { setOpen(false); setAbout(true) }}><Icon name="home" />{t('About')}</button>
+          <div className="profile-lang"><span>{t('Language')}</span><LangSwitch /></div>
+          <button role="menuitem" className="sign-out" onClick={() => { setOpen(false); onSignOut() }}>{t('Sign out')}</button>
         </div>
       )}
       {about && (
