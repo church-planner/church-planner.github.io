@@ -169,6 +169,22 @@ export default function App() {
         <div className="page" key={`${section}/${id ?? ''}/${sub ?? ''}`}>
           <Suspense fallback={<p className="muted">{t('Loading…')}</p>}>{page}</Suspense>
         </div>
+        <footer className="site-foot no-print">
+          <a className="foot-brand" href="#/">
+            <ChoirMark />
+            <span>{db.churchName}</span>
+          </a>
+          {[0, 3, 6].map(start => (
+            <nav key={start} aria-label={t('Main navigation')}>
+              {NAV.slice(start, start + 3).map(([path, label]) => (
+                <a key={path} href={`#/${path}`} aria-current={section === path ? 'page' : undefined}>
+                  {path === 'settings' && !admin ? t('Account') : t(label)}
+                </a>
+              ))}
+            </nav>
+          ))}
+          <small>© {new Date().getFullYear()} {db.churchName}</small>
+        </footer>
       </main>
       <Toasts />
     </div>
