@@ -333,6 +333,7 @@ export const fr: Record<string, string> = {
   'Any calendar event with "rehearsal" or "practice" in its name.': 'Tout événement du calendrier dont le nom contient « répétition » ou « rehearsal ».',
   'On': 'Activé',
   'Off': 'Désactivé',
+  'Accepted. It is on your calendar in the app.': 'Accepté. C’est dans votre calendrier dans l’application.',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',

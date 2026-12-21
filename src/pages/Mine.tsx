@@ -43,9 +43,8 @@ export function Respond({ plan, a, showBadge = true }: { plan: Plan; a: Assignme
     else {
       await syncNow()
       if (status === 'confirmed') {
-        // Accepting puts it on the app calendar and hands the phone a calendar entry.
-        calendarFile(plan, a, db.churchName)
-        toast(t('Accepted. It is on your calendar here, and a calendar file was saved for your phone.'))
+        // Accepting only confirms. Nothing is downloaded; the calendar file is behind its own button.
+        toast(t('Accepted. It is on your calendar in the app.'))
       } else toast(t('Declined. Your leader can see you are not available.'))
     }
     setBusy(false)
