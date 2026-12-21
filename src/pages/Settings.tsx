@@ -6,7 +6,8 @@ import { useIsAdmin } from '../auth'
 import { emptyDB, setDB, update, useDB } from '../store'
 import type { DB } from '../types'
 import { t } from '../i18n'
-import { Field, Header, LangSwitch, downloadFile, toast, today } from '../ui'
+import { supabase } from '../cloud'
+import { Field, Header, LangSwitch, Modal, downloadFile, formData, toast, today } from '../ui'
 import Account from './Account'
 import Install from './Install'
 import Reminders from './Reminders'
@@ -34,6 +35,9 @@ export default function Settings() {
   }
 
   const [tab, setTabState] = useState(() => sessionStorage.getItem('cp-settings-tab') || 'you')
+  const [erasing, setErasing] = useState(false)
+  const [eraseError, setEraseError] = useState('')
+  const [eraseBusy, setEraseBusy] = useState(false)
   const setTab = (id: string) => {
     sessionStorage.setItem('cp-settings-tab', id)
     setTabState(id)
@@ -168,14 +172,44 @@ export default function Settings() {
               className="danger"
               disabled={!hasData}
               onClick={() => {
-                if (confirm(t('Erase ALL church data for everyone on the team? This cannot be undone unless you have a backup.')))
-                  setDB({ ...emptyDB(), churchName: db.churchName, currency: db.currency })
+                setEraseError('')
+                setErasing(true)
               }}
             >
               {t('Erase all data')}
             </button>
           </div>
         </div>
+        {erasing && (
+          <Modal title={t('Erase all data')} onClose={() => setErasing(false)}>
+            <form
+              className="form"
+              onSubmit={async (e) => {
+                const pw = formData(e).erasePassword
+                setEraseBusy(true)
+                setEraseError('')
+                // The server checks the password; it is not stored anywhere in the app.
+                const { data, error } = await supabase.rpc('check_erase_password', { pw })
+                setEraseBusy(false)
+                if (error) return setEraseError(t('Could not check the password. You need to be online.'))
+                if (data !== true) return setEraseError(t('That is not the erase password.'))
+                setDB({ ...emptyDB(), churchName: db.churchName, currency: db.currency })
+                setErasing(false)
+                toast(t('All data was erased.'))
+              }}
+            >
+              <p className="notice bad">{t('This erases ALL church data for everyone on the team. It cannot be undone unless you have a backup.')}</p>
+              <Field label={t('Erase password')}>
+                <input name="erasePassword" type="password" autoComplete="off" required autoFocus />
+              </Field>
+              {eraseError && <p className="notice bad" role="alert">{eraseError}</p>}
+              <div className="row">
+                <button className="danger" disabled={eraseBusy}>{eraseBusy ? t('Checking…') : t('Erase everything')}</button>
+                <button type="button" className="ghost" onClick={() => setErasing(false)}>{t('Cancel')}</button>
+              </div>
+            </form>
+          </Modal>
+        )}
         </>}
       </div>
     </>
