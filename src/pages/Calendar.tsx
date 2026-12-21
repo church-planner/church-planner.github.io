@@ -92,6 +92,7 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
   const [mineOnly, setMineOnly] = useState(false)
   const [showMonth, setShowMonth] = useState(false)
   const [day, setDay] = useState(initialDay)
+  const [showPast, setShowPast] = useState(false)
   const isNew = editing ? !db.events.some((e) => e.id === editing.id) : false
 
   const key = ymd(month).slice(0, 7)
@@ -108,6 +109,17 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
   const on = (date: string) => items.filter((i) => i.date === date)
   // The day whose details are shown beside the month: the one picked, else today, else the next thing happening.
   const focus = day || (today().startsWith(key) ? today() : items.find((i) => i.kind !== 'birthday' && i.kind !== 'away')?.date ?? `${key}-01`)
+
+  // The agenda starts at today: what already happened this month is one tap away.
+  const earlier = !day && !showPast && today().startsWith(key) ? items.filter((i) => i.date < today()).length : 0
+  const agenda = day ? on(day) : earlier ? items.filter((i) => i.date >= today()) : items
+  // What is next, whatever month is on screen.
+  const nowKey = today().slice(0, 7)
+  const after = new Date(Number(nowKey.slice(0, 4)), Number(nowKey.slice(5)), 1)
+  const coming = [...calendarItems(db, nowKey, me?.id, admin), ...calendarItems(db, ymd(after).slice(0, 7), me?.id, admin)]
+    .filter((i) => i.date >= today() && i.kind !== 'birthday' && i.kind !== 'away' && (!mineOnly || i.mine))
+    .slice(0, 4)
+  const counts = KINDS.map(([kind, name]) => [kind, name, items.filter((i) => i.kind === kind).length] as const).filter((x) => x[2] > 0)
 
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   const cells: (string | null)[] = [
@@ -136,26 +148,27 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
         <button onClick={() => shift(-1)} aria-label={t('Previous month')}>
           ←
         </button>
-        <strong style={{ minWidth: '9.5rem', textAlign: 'center' }}>
-          {month.toLocaleDateString(locale(),{ month: 'long', year: 'numeric' })}
+        <strong className="cal-nav" style={{ minWidth: '9.5rem', textAlign: 'center' }}>
+          <span className="wide">{month.toLocaleDateString(locale(),{ month: 'long', year: 'numeric' })}</span>
+          <span className="narrow">{month.toLocaleDateString(locale(),{ month: 'short', year: 'numeric' })}</span>
         </strong>
         <button onClick={() => shift(1)} aria-label={t('Next month')}>
           →
         </button>
         <button onClick={goToday}>{t('Today')}</button>
-        <button className="primary admin-only" onClick={() => setEditing(newEvent(day || (today().startsWith(key) ? today() : ymd(month))))}>
-          {t('New event')}
+        <button className="primary admin-only new-event" aria-label={t('New event')} onClick={() => setEditing(newEvent(day || (today().startsWith(key) ? today() : ymd(month))))}>
+          <span className="wide">{t('New event')}</span><span className="narrow" aria-hidden="true">+</span>
         </button>
       </Header>
 
-      <div className="cal-tools">
+      <div className={showMonth ? 'cal-tools month-on' : 'cal-tools'}>
         <div className="seg">
           <button className={!mineOnly ? 'on' : ''} aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>{t('Everything')}</button>
           <button className={mineOnly ? 'on' : ''} aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>{t('Mine only')}</button>
         </div>
         <button onClick={() => setSubscribing(true)}>{t('Subscribe')}</button>
         <ul className="legend" aria-label={t('Colours')}>
-          {KINDS.map(([kind, name]) => <li key={kind} className={`k-${kind}`}><i />{t(name)}</li>)}
+          {counts.map(([kind, name, n]) => <li key={kind} className={`k-${kind}`}><i />{t(name)} <b>{n}</b></li>)}
         </ul>
       </div>
 
@@ -176,8 +189,9 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
         </div>}
         {day && <button className="clear-day" onClick={() => setDay('')}>{t('All dates')} ×</button>}
         <div className="agenda-list" aria-live="polite">
-          {!(day ? on(day) : items).length && <p>{mineOnly ? t('Nothing for you this month.') : t('No events scheduled.')}</p>}
-          {(day ? on(day) : items).map((i) => row(i, true))}
+          {earlier > 0 && <button className="ghost sm earlier" onClick={() => setShowPast(true)}>{t('Show earlier this month ({n})', { n: earlier })}</button>}
+          {!agenda.length && <p>{mineOnly ? t('Nothing for you this month.') : earlier ? t('Nothing else this month.') : t('No events scheduled.')}</p>}
+          {agenda.map((i) => row(i, true))}
         </div>
         {day && <button className="admin-only" onClick={() => setEditing(newEvent(day))}>{t('Add event on this day')}</button>}
       </div>
@@ -215,6 +229,20 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
             {on(focus).map((i) => row(i, false))}
           </div>
           <button className="admin-only" onClick={() => setEditing(newEvent(focus))}>{t('Add event on this day')}</button>
+          {coming.length > 0 && (
+            <div className="coming">
+              <div className="label">{t('Coming up')}</div>
+              {coming.map((i) => {
+                const inner = <>
+                  <small>{fmtDate(i.date, { weekday: 'short', month: 'short', day: 'numeric' })}{i.time ? ` · ${fmtTime(i.time)}` : ''}</small>
+                  <strong>{label(i)}</strong>
+                </>
+                const cls = `coming-row k-${i.kind}`
+                return i.planId ? <a key={i.key} className={cls} href={`#/services/${i.planId}`}>{inner}</a>
+                  : <button key={i.key} className={cls} onClick={() => setDay(i.date)}>{inner}</button>
+              })}
+            </div>
+          )}
         </aside>
       </div>
 

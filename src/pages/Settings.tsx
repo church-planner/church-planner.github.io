@@ -1,6 +1,6 @@
 import { SOCIALS, socialUrl, type Social } from '../logic/socials'
 import { NotificationSettings } from './Notifications'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { sampleDB } from '../seed'
 import { useIsAdmin } from '../auth'
 import { emptyDB, setDB, update, useDB } from '../store'
@@ -33,8 +33,21 @@ export default function Settings() {
     }
   }
 
+  const [tab, setTabState] = useState(() => sessionStorage.getItem('cp-settings-tab') || 'you')
+  const setTab = (id: string) => {
+    sessionStorage.setItem('cp-settings-tab', id)
+    setTabState(id)
+  }
+  const TABS: [string, string, string][] = [
+    ['you', 'You', 'Your sign-in, notifications and this device.'],
+    ['church', 'Church', 'Name, social links and the emails people receive.'],
+    ['team', 'Team', 'Who can sign in and who can edit.'],
+    ['data', 'Data', 'Backups and erasing.'],
+  ]
+  const current = TABS.find((x) => x[0] === tab) ?? TABS[0]
+
   const language = (
-    <div className="card">
+    <div className="card setting-line">
       <h2>{t('Language')}</h2>
       <LangSwitch />
     </div>
@@ -44,10 +57,10 @@ export default function Settings() {
     return (
       <>
         <Header title={t('Account')} />
-        <div className="stack" style={{ maxWidth: 640 }}>
-          {language}
+        <div className="stack settings-body">
           <Account />
           <NotificationSettings />
+          {language}
           <Install />
         </div>
       </>
@@ -55,10 +68,23 @@ export default function Settings() {
 
   return (
     <>
-      <Header title={t('Settings')} />
-      <div className="stack" style={{ maxWidth: 640 }}>
-        {language}
+      <Header title={t('Settings')} sub={t(current[2])} />
+      <div className="seg settings-tabs" role="tablist">
+        {TABS.map(([id, name]) => (
+          <button key={id} role="tab" aria-selected={current[0] === id} className={current[0] === id ? 'on' : ''} onClick={() => setTab(id)}>
+            {t(name)}
+          </button>
+        ))}
+      </div>
+      <div className="stack settings-body">
+        {current[0] === 'you' && <>
+          <Account />
+          <NotificationSettings />
+          {language}
+          <Install />
+        </>}
 
+        {current[0] === 'church' && <>
         <div className="card">
           <h2>{t('Church')}</h2>
           <div className="form">
@@ -92,16 +118,12 @@ export default function Settings() {
           </div>
         </div>
 
-        <Account />
-
-        <NotificationSettings />
-
-        <Install />
-
-        <Team />
-
         <Reminders />
+        </>}
 
+        {current[0] === 'team' && <Team />}
+
+        {current[0] === 'data' && <>
         <div className="card">
           <h2>{t('Backup and restore')}</h2>
           <p className="muted small">
@@ -129,7 +151,7 @@ export default function Settings() {
           </div>
         </div>
 
-        <div className="card">
+        <div className="card danger-zone">
           <h2>{t('Erase data')}</h2>
           <p className="muted small">{t('Clears everything for everyone. Download a backup first.')}</p>
           <div className="row" style={{ marginTop: '.75rem' }}>
@@ -154,6 +176,7 @@ export default function Settings() {
             </button>
           </div>
         </div>
+        </>}
       </div>
     </>
   )
