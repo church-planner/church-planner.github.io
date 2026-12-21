@@ -5,7 +5,7 @@ import { useAuth, useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
 import { Respond, useMe } from './Mine'
 import SongPicker from './SongPicker'
-import { remove, save, uid, update, useDB } from '../store'
+import { flushNow, remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
 import { spotifyCover } from '../logic/song'
 import { openSpots, roster } from '../logic/roster'
@@ -87,6 +87,8 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
 
   const sum = planSummary(plan)
   const days = daysUntil(plan.date, today())
+  const att = db.checkins.filter((c) => c.sessionId === plan.id)
+  const attCount = (s: string) => att.filter((c) => c.status === s).length
   const when = days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : days > 1 ? t('In {n} days', { n: days }) : t('Past service')
   const mine = me ? plan.assignments.find((a) => a.personId === me.id) : undefined
   const songCount = plan.items.filter((i) => i.type === 'song').length
@@ -404,18 +406,25 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                 mut((p) =>
                   p.assignments.push({ id: uid(), personId: f.personId, teamId: f.teamId, position: f.position, status: 'pending' }),
                 )
-                // Once the change has reached the server, have the "asked to serve" email go out now
-                // rather than at the next hourly run.
-                setTimeout(() => {
-                  void supabase.functions.invoke('send-reminders', { body: {} })
-                  void supabase.functions.invoke('push', { body: { action: 'invite', planId: plan.id } })
-                }, 5000)
                 const who = db.people.find((x) => x.id === f.personId)
-                toast(
-                  who?.email
-                    ? t('{name} will get an email asking them to accept or decline.', { name: fullName(who) })
-                    : t('{name} has no email in People, so no request email can be sent.', { name: fullName(who) }),
-                )
+                const name = fullName(who)
+                if (!who?.email) toast(t('{name} has no email in People, so no request email can be sent.', { name }))
+                // Save first, then send the "asked to serve" email straight away (not at the next hourly run),
+                // and only say it was sent once the mail server has taken it.
+                void (async () => {
+                  if ((await flushNow()) !== 'saved') {
+                    if (who?.email) toast(t('{name} is scheduled, but it is not saved yet. The request email goes out once you are back online.', { name }))
+                    return
+                  }
+                  void supabase.functions.invoke('push', { body: { action: 'invite', planId: plan.id } })
+                  if (!who?.email) return
+                  const { data, error } = await supabase.functions.invoke('send-reminders', { body: {} })
+                  toast(
+                    !error && data?.status === 'ok' && !data.failed
+                      ? t('Request emailed to {name}. They can accept or decline from the email.', { name })
+                      : t('{name} is scheduled, but the email could not be sent now. It will be tried again within the hour.', { name }),
+                  )
+                })()
               }}
             >
               <div className="label">{t('Schedule someone')}</div>
@@ -459,6 +468,25 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             {t('Click a status badge to cycle pending → confirmed → declined.')}
           </p>
         </div>
+      </div>
+
+      <div className="card no-print plan-attendance">
+        <div className="grow">
+          <span className="eyebrow">{t('Attendance')}</span>
+          {att.length === 0 ? (
+            <p>{days > 0 ? t('Take it on the day. Each service keeps its own attendance.') : t('Not taken yet for this service.')}</p>
+          ) : (
+            <span className="facts-line">
+              <span className="fact ok">{t('{n} present', { n: attCount('present') })}</span>
+              {attCount('late') > 0 && <span className="fact wait">{t('{n} late', { n: attCount('late') })}</span>}
+              {attCount('absent') > 0 && <span className="fact bad">{t('{n} absent', { n: attCount('absent') })}</span>}
+              {attCount('excused') > 0 && <span className="fact">{t('{n} excused', { n: attCount('excused') })}</span>}
+            </span>
+          )}
+        </div>
+        <a className={admin && att.length === 0 && days <= 0 ? 'btn primary' : 'btn'} href={`#/checkins/${id}`}>
+          {admin ? (att.length ? t('Update attendance') : t('Take attendance')) : t('See attendance')}
+        </a>
       </div>
 
       {editing && (

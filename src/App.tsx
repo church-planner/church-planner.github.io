@@ -141,7 +141,7 @@ export default function App() {
   else if (section === 'songs') page = <Songs playlists={id === 'playlists'} id={id} />
   else if (section === 'groups') page = id ? <GroupDetail id={id} /> : <Groups />
   else if (section === 'calendar') page = <Calendar requestedDay={id} />
-  else if (section === 'checkins') page = <CheckIns />
+  else if (section === 'checkins') page = <CheckIns key={id ?? ''} sessionId={id} />
   else if (section === 'finance' || section === 'giving') page = <Finance />
   else if (section === 'auditions' && admin) page = <Auditions />
   else if (section === 'settings') page = <Settings />

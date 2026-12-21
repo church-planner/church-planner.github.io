@@ -1872,3 +1872,8 @@ a.song-main { text-decoration:none; color:inherit; }
   .amount-box input.amount { width:5.4rem; min-height:44px; font-size:1rem; }
   .sheet li:has(.amount-box) { padding-block:.6rem; }
 }
+
+/* Attendance strip on a service page */
+.plan-attendance { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; margin-top:1rem; }
+.plan-attendance p { margin:.2rem 0 0; color:var(--muted); }
+.plan-attendance .facts-line { margin-top:.35rem; }

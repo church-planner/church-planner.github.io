@@ -13,13 +13,15 @@ const STATUSES: [AttendanceStatus, string][] = [
 ]
 
 /** Attendance sheet: pick a rehearsal or a service, then mark each member. */
-export default function Attendance() {
+export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
   const db = useDB()
   const [query, setQuery] = useState('')
   const [remaining, setRemaining] = useState(false)
   const admin = useIsAdmin()
-  const [kind, setKind] = useState<CheckIn['kind']>('rehearsal')
-  const [picked, setPicked] = useState('')
+  // Opened from a service page (#/checkins/<service id>): start on that service.
+  const fromPlan = db.plans.some((p) => p.id === sessionId)
+  const [kind, setKind] = useState<CheckIn['kind']>(fromPlan ? 'service' : 'rehearsal')
+  const [picked, setPicked] = useState(fromPlan ? sessionId : '')
 
   // Rehearsals come from the calendar, services from the service plans.
   const sessions = (
@@ -32,6 +34,7 @@ export default function Attendance() {
   const session = sessions.find((s) => s.id === picked) ?? past[past.length - 1] ?? sessions[0]
   // Keep the list short: everything already held, plus the next two.
   const choices = [...past, ...sessions.filter((s) => s.date > today()).slice(0, 2)].reverse()
+  if (session && !choices.some((s) => s.id === session.id)) choices.unshift(session)
 
   const marks = new Map(db.checkins.filter((c) => c.sessionId === session?.id).map((c) => [c.personId, c.status]))
   const count = (s: AttendanceStatus) => db.people.filter((p) => marks.get(p.id) === s).length
@@ -71,6 +74,7 @@ export default function Attendance() {
   return (
     <>
       <Header title={t('Attendance')}>
+        {fromPlan && <a className="btn" href={`#/services/${sessionId}`}>← {t('Back to the service')}</a>}
         <div className="seg" role="tablist">
           {(['rehearsal', 'service'] as const).map((k) => (
             <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => (setKind(k), setPicked(''), setRemaining(false), setQuery(''))}>
