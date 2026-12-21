@@ -14,7 +14,7 @@ import { daysUntil, planSummary } from '../logic/services'
 import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes, SongLink, partOf, fmtTime, today } from '../ui'
 
 // Section names most churches use to break up a service; anything else can be typed in.
-const SECTIONS = ['Pre-Service', 'Prayer', 'Worship', 'Welcome', 'Announcements', 'Offering', 'Message', 'Response', 'Communion', 'Closing', 'Post-Service']
+const SECTIONS = ['Pre-Service', 'Prayer', 'Worship', 'Message', 'Response', 'Announcements', 'Closing', 'Welcome', 'Offering', 'Communion', 'Post-Service']
 const ITEMS = ['Countdown', 'Call to Worship', 'Welcome', 'Announcements', 'Prayer', 'Scripture Reading', 'Offering', 'Message', 'Altar call', 'Closing prayer', 'Communion', 'Baptism', 'Testimony', 'Video', 'Benediction']
 
 const NEXT_STATUS: Record<AssignmentStatus, AssignmentStatus> = {
