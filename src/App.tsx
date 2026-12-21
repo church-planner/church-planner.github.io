@@ -1,4 +1,3 @@
-import { latestFromOthers } from './logic/chat'
 import { SOCIALS, socialUrl, type Social } from './logic/socials'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
@@ -133,7 +132,9 @@ export default function App() {
   else if (section === 'settings') page = <Settings />
   else page = <Dashboard />
 
-  const unread = section !== 'chat' && latestFromOthers(db.messages ?? [], auth.userId) > (localStorage.getItem('cp-chat-seen') ?? '')
+  const seen = localStorage.getItem('cp-chat-seen') ?? ''
+  const unreadCount = section === 'chat' ? 0 : (db.messages ?? []).filter((m) => m.uid !== auth.userId && m.at > seen).length
+  const unread = unreadCount > 0
   const socialLinks = (Object.keys(SOCIALS) as Social[]).map(kind => [kind, socialUrl(kind, db.socials?.[kind])] as const).filter(([, url]) => url)
 
   return (
@@ -180,6 +181,11 @@ export default function App() {
           <span aria-hidden="true">{menuOpen ? '×' : '•••'}</span>{menuOpen ? t('Close') : t('More')}
         </button>
       </nav>
+      <a className={unread ? 'bell has-unread no-print' : 'bell no-print'} href="#/chat" onClick={() => setMenuOpen(false)}
+        aria-label={unreadCount === 0 ? t('Chat: no new messages') : unreadCount === 1 ? t('Chat: 1 new message') : t('Chat: {n} new messages', { n: unreadCount })}>
+        <Icon name="bell" size={22} />
+        {unread && <b>{unreadCount > 99 ? '99+' : unreadCount}</b>}
+      </a>
       <main inert={menuOpen}>
         {admin && draft && section !== 'finance' && section !== 'giving' && (
           <a className="notice draft-link" href="#/finance">{t('Unsaved cotisations')} · {draft.period} →</a>

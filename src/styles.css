@@ -1055,3 +1055,16 @@ input, select, textarea { font-weight:500; }
   .replies { margin-left:.3rem; padding-left:.7rem; }
 }
 .composer textarea { field-sizing:content; }
+
+/* Notification bell: unread chat messages */
+.bell { position:fixed; top:1.1rem; right:1.4rem; z-index:30; width:44px; height:44px; border-radius:50%; display:grid; place-items:center;
+  color:#fff; background:rgba(23,19,15,.45); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.18); transition:background .15s var(--ease), transform .15s var(--ease); }
+.bell:hover { background:rgba(23,19,15,.65); }
+.bell:active { transform:scale(.95); }
+.bell b { position:absolute; top:-3px; right:-4px; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:#e5484d; color:#fff;
+  font-size:.72rem; font-weight:700; line-height:20px; text-align:center; font-variant-numeric:tabular-nums; box-shadow:0 0 0 2px #17130f; }
+.bell.has-unread svg { animation:ring 1.2s var(--ease) 1; transform-origin:50% 10%; }
+@keyframes ring { 0%,100% { transform:rotate(0); } 20% { transform:rotate(14deg); } 40% { transform:rotate(-12deg); } 60% { transform:rotate(8deg); } 80% { transform:rotate(-5deg); } }
+@media (prefers-reduced-motion:reduce) { .bell.has-unread svg { animation:none; } }
+@media screen and (max-width:860px) { .bell { top:.45rem; right:.6rem; width:40px; height:40px; background:transparent; border:0; backdrop-filter:none; -webkit-backdrop-filter:none; } }
+@media screen and (min-width:861px) { .bell { top:.45rem; right:1rem; width:40px; height:40px; } }
