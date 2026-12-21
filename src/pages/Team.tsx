@@ -57,6 +57,10 @@ export default function Team() {
       setNotice(
         status === 'invited'
           ? t('Invitation emailed to {email}. They get access as soon as they open the link and set a password.', { email })
+          : status === 'reinvited'
+            ? emailed
+              ? t('Invitation emailed to {email}. The link lets them choose a password and opens the app.', { email })
+              : t('{email} now has access, but the email could not be sent. Ask them to use "Forgot password?" on the sign-in page.', { email })
           : status === 'approved'
             ? emailed
               ? t('{email} already has a login, so no invitation was needed. They now have access and we emailed them the sign-in link.', { email })

@@ -432,6 +432,8 @@ export const fr: Record<string, string> = {
   'Takes about two minutes. You need your phone.': 'Environ deux minutes. Il vous faut votre téléphone.',
   Copy: 'Copier',
   'More: chat, cotisations, days off, birthdays': 'Plus : discussion, cotisations, absences, anniversaires',
+  'Invitation emailed to {email}. The link lets them choose a password and opens the app.': 'Invitation envoyée à {email}. Le lien lui permet de choisir un mot de passe et ouvre l’application.',
+  '{email} now has access, but the email could not be sent. Ask them to use "Forgot password?" on the sign-in page.': '{email} a maintenant accès, mais l’e-mail n’a pas pu être envoyé. Demandez-lui d’utiliser « Mot de passe oublié ? » sur la page de connexion.',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',
