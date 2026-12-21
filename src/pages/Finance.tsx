@@ -8,6 +8,26 @@ import { Avatar, Empty, Header, byName, downloadFile, fullName, money, toast, to
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
+/** Twelve small bars, one per month; tap one to open that month. */
+function YearBars({ totals, month, onPick, fmt }: { totals: number[]; month: string; onPick: (mm: string) => void; fmt: (n: number) => string }) {
+  const max = Math.max(...totals, 0)
+  return (
+    <div className="year-bars" role="group" aria-label={t('Month')}>
+      {totals.map((v, i) => {
+        const mm = String(i + 1).padStart(2, '0')
+        return (
+          <button key={mm} type="button" className={mm === month ? 'on' : ''} aria-pressed={mm === month} title={`${t(MONTHS[i])}: ${fmt(v)}`} onClick={() => onPick(mm)}>
+            <span className="bar">
+              <i style={{ height: max > 0 && v > 0 ? `${Math.max((v / max) * 100, 8)}%` : 0 }} />
+            </span>
+            <span className="m">{t(MONTHS[i]).slice(0, 3)}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 /**
  * Cotisations. Administrators record and see every entry.
  * Members see only the collective total per month: the server never sends them anything else.
@@ -26,7 +46,6 @@ function MemberTotals() {
   const fmt = (n: number) => money(n, db.currency)
   const inYear = MONTHS.map((name, i) => ({ name, key: `${year}-${String(i + 1).padStart(2, '0')}` }))
   const yearTotal = inYear.reduce((s, m) => s + (months.get(m.key) ?? 0), 0)
-  const others = inYear.filter((m) => m.key !== `${year}-${month}` && months.has(m.key)).reverse()
 
   return (
     <>
@@ -59,20 +78,12 @@ function MemberTotals() {
           </>
         )}
         {state === 'ready' && (
-          <ul className="items" style={{ marginTop: '1.2rem', textAlign: 'left' }}>
-            {others.map((m) => (
-              <li key={m.key}>
-                <div className="grow">{t(m.name)}</div>
-                <span>{fmt(months.get(m.key) ?? 0)}</span>
-              </li>
-            ))}
-            <li>
-              <div className="grow">
-                <strong>{t('Total {year}', { year })}</strong>
-              </div>
-              <strong>{fmt(yearTotal)}</strong>
-            </li>
-          </ul>
+          <>
+            <YearBars totals={inYear.map((m) => months.get(m.key) ?? 0)} month={month} onPick={setMonth} fmt={fmt} />
+            <p style={{ marginTop: '.9rem' }}>
+              {t('Total {year}', { year })}: <strong>{fmt(yearTotal)}</strong>
+            </p>
+          </>
         )}
         {state !== 'loading' && (
           <p className={stale ? 'notice' : 'muted small'} style={{ marginTop: '1rem' }}>
@@ -100,6 +111,7 @@ function AdminCotisations() {
   const [month, setMonth] = useState(draft?.period.slice(5) ?? today().slice(5, 7))
   const years = [...new Set([thisYear, year, ...db.donations.map((d) => d.date.slice(0, 4))])].sort().reverse()
   const [q, setQ] = useState('')
+  const [missing, setMissing] = useState(false)
   // Keep formatting while typing (e.g. "20,") even if the amount hasn't changed.
   const [input, setInput] = useState<{ id: string; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
@@ -139,7 +151,12 @@ function AdminCotisations() {
   const yearTotal = db.donations.filter((d) => d.date.startsWith(year)).reduce((s, d) => s + d.amount, 0)
 
   const needle = q.trim().toLowerCase()
-  const visible = roster.filter((p) => !needle || fullName(p).toLowerCase().includes(needle))
+  const notYet = roster.filter((p) => !((saved.get(p.id) ?? 0) > 0))
+  const visible = (missing ? notYet : roster).filter((p) => !needle || fullName(p).toLowerCase().includes(needle))
+  const byMonth = MONTHS.map((_, i) => {
+    const key = `${year}-${String(i + 1).padStart(2, '0')}`
+    return db.donations.filter((d) => d.date.startsWith(key)).reduce((s, d) => s + d.amount, 0)
+  })
 
   const switchTo = (apply: () => void) => {
     if (draft && !confirm(t('You have unsaved amounts for this month. Discard them?'))) return
@@ -214,10 +231,18 @@ function AdminCotisations() {
             </strong>{' '}
             {t('contributed')}
           </div>
+          <span className="staff-meter" aria-hidden="true" style={{ margin: '.35rem 0 .35rem auto' }}>
+            {contributed > 0 && <i className="ok" style={{ flexGrow: contributed }} />}
+            {roster.length - contributed > 0 && <i className="none" style={{ flexGrow: roster.length - contributed }} />}
+          </span>
           <div className="small">
             {t('{year} so far: {total}', { year, total: fmt(yearTotal) })}
           </div>
         </div>
+      </div>
+
+      <div className="card year-card">
+        <YearBars totals={byMonth} month={month} onPick={(mm) => mm !== month && switchTo(() => setMonth(mm))} fmt={fmt} />
       </div>
 
       <div className="card" style={{ marginTop: '1rem' }}>
@@ -228,7 +253,18 @@ function AdminCotisations() {
           </Empty>
         ) : (
           <>
-            {roster.length > 8 && <input placeholder={t('Search members')}value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: '.6rem' }} />}
+            <div className="row roster-tools">
+              <div className="seg">
+                <button className={missing ? '' : 'on'} onClick={() => setMissing(false)}>
+                  {t('Everyone')} <span className="count quiet">{roster.length}</span>
+                </button>
+                <button className={missing ? 'on' : ''} onClick={() => setMissing(true)}>
+                  {t('Not yet')} <span className="count quiet">{notYet.length}</span>
+                </button>
+              </div>
+              {roster.length > 8 && <input type="search" className="grow" placeholder={t('Search members')} value={q} onChange={(e) => setQ(e.target.value)} />}
+            </div>
+            {visible.length === 0 && <p className="muted" style={{ padding: '.6rem 0' }}>{missing && !needle ? t('Everyone has contributed this month.') : t('No matches.')}</p>}
             <ul className="items sheet">
               {visible.map((p) => {
                 const value = parse(shown(p.id))
@@ -239,7 +275,7 @@ function AdminCotisations() {
                     <label className="grow" htmlFor={`amt-${p.id}`}>
                       {fullName(p)}
                     </label>
-                    <span className="sheet-mark" aria-hidden="true">
+                    <span className={`sheet-mark${(value ?? 0) > 0 ? ' paid' : ''}`} aria-hidden="true">
                       {value !== null && !Number.isNaN(value) ? '✓' : '—'}
                     </span>
                     <input

@@ -1332,3 +1332,41 @@ button.att-chip.on { background:#dcfae6; border-color:#a6e9c0; color:#067647; }
 button.att-chip:disabled { opacity:1; cursor:default; }
 .meeting summary .small { white-space:nowrap; }
 @media screen and (max-width:640px) { .meeting summary strong { min-width:0; } .meeting summary .staff-meter { width:3rem; } }
+
+/* Attendance and cotisations */
+.att-summary { display:flex; align-items:center; gap:1.4rem; padding:1rem 1.2rem; margin-bottom:1rem; }
+.att-big { text-align:center; flex-shrink:0; }
+.att-summary .big-total { font-size:2.6rem; line-height:1; }
+.att-summary .big-total small { font-size:1.3rem; color:var(--muted); font-weight:700; }
+.att-summary .grow { min-width:0; }
+.att-summary .facts { margin:.6rem 0 0; }
+.att-summary .facts span { font-size:.8rem; padding:.2rem .6rem; }
+.staff-meter.tall { width:100%; height:10px; border-radius:5px; }
+.staff-meter .att-present { background:#17a35a; }
+.staff-meter .att-late { background:#e5a019; }
+.staff-meter .att-absent { background:var(--bad); }
+.staff-meter .att-excused { background:var(--accent); }
+.attendance .sheet li.extra { opacity:.6; }
+.sheet-mark.paid { color:#067647; font-weight:800; }
+.year-card { margin-top:1rem; padding:.9rem 1rem .6rem; }
+.year-bars { display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:.3rem; align-items:end; }
+.year-bars button { all:unset; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; gap:.3rem; cursor:pointer; padding:.2rem 0; border-radius:8px; }
+.year-bars button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.year-bars .bar { display:flex; align-items:flex-end; width:100%; height:56px; border-bottom:2px solid var(--line); }
+.year-bars .bar i { display:block; width:60%; margin:0 auto; border-radius:4px 4px 0 0; background:var(--accent-soft); transition:height .2s; }
+.year-bars button:hover .bar i { background:var(--accent); opacity:.7; }
+.year-bars .m { font-size:.68rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+.year-bars button.on .bar i { background:var(--accent); }
+.year-bars button.on .bar { border-bottom-color:var(--accent); }
+.year-bars button.on .m { color:var(--accent-strong); }
+.total-card .year-bars { margin-top:1.3rem; }
+@media screen and (max-width:640px) {
+  .att-summary { gap:.9rem; padding:.9rem; }
+  .att-summary .big-total { font-size:2.1rem; }
+  .attendance .seg.small { display:inline-flex; flex-shrink:0; }
+  .attendance .seg.small button { min-width:2.4rem; min-height:40px; padding-inline:0; justify-content:center; }
+  .attendance-select { display:none; }
+  .year-bars { gap:.1rem; }
+  .year-bars .m { font-size:.58rem; letter-spacing:0; }
+  .year-bars .bar { height:44px; }
+}

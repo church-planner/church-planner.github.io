@@ -34,9 +34,26 @@ export default function Attendance() {
   const choices = [...past, ...sessions.filter((s) => s.date > today()).slice(0, 2)].reverse()
 
   const marks = new Map(db.checkins.filter((c) => c.sessionId === session?.id).map((c) => [c.personId, c.status]))
+  const count = (s: AttendanceStatus) => db.people.filter((p) => marks.get(p.id) === s).length
   const order = (v?: string) => (['Soprano', 'Alto', 'Tenor', 'Bass'].indexOf(v ?? '') + 5) % 5
-  const roster = db.people.filter((p) => p.status === 'member' || marks.has(p.id)).sort((a, b) => order(a.voice) - order(b.voice) || byName(a, b))
-  const count = (s: AttendanceStatus) => roster.filter((p) => marks.get(p.id) === s).length
+  // For a service: who is scheduled on it, and as what. They come first.
+  const plan = kind === 'service' ? db.plans.find((p) => p.id === session?.id) : undefined
+  const roleOf = new Map((plan?.assignments ?? []).filter((a) => a.status !== 'declined').map((a) => [a.personId, a.position]))
+  const roster = db.people
+    .filter((p) => p.status === 'member' || marks.has(p.id))
+    .sort((a, b) => Number(roleOf.has(b.id)) - Number(roleOf.has(a.id)) || order(a.voice) - order(b.voice) || byName(a, b))
+  // How often each person has been here (present or late) across everything of this kind marked so far.
+  const history = new Map<string, { n: number; here: number }>()
+  for (const c of db.checkins) {
+    if (c.kind !== kind) continue
+    const h = history.get(c.personId) ?? { n: 0, here: 0 }
+    h.n++
+    if (c.status === 'present' || c.status === 'late') h.here++
+    history.set(c.personId, h)
+  }
+  const expected = roster.filter((p) => !roleOf.size || roleOf.has(p.id))
+  const here = count('present') + count('late')
+  const unmarked = roster.filter((p) => !marks.has(p.id)).length
 
   const mark = (personIds: string[], status: AttendanceStatus | null) => {
     if (!session) return
@@ -84,19 +101,36 @@ export default function Attendance() {
                 </option>
               ))}
             </select>
-            {roster.length > 0 && !query.trim() && <button className="primary admin-only" onClick={() => mark(roster.filter((p) => !marks.has(p.id)).map((p) => p.id), 'present')}>
-              {t('Mark the rest present')}
+            {roster.length > 0 && !query.trim() && <button className="primary admin-only" onClick={() => mark(expected.filter((p) => !marks.has(p.id)).map((p) => p.id), 'present')}>
+              {roleOf.size ? t('Mark the scheduled present') : t('Mark the rest present')}
             </button>}
           </div>
 
-          {roster.length > 0 && <div className="facts" style={{ marginTop: 0 }}>
-            {STATUSES.map(([s, label]) => (
-              <span key={s} className={`att-${s}`}>
-                {count(s)} {t(label).toLowerCase()}
-              </span>
-            ))}
-            <span>{roster.some(p => !marks.has(p.id)) ? t('{n} not marked', { n: roster.filter((p) => !marks.has(p.id)).length }) : t('All marked')}</span>
-          </div>}
+          {roster.length > 0 && (
+            <div className="card att-summary">
+              <div className="att-big">
+                <div className="big-total">
+                  {here}
+                  <small>/{expected.length}</small>
+                </div>
+                <div className="muted small">{t('present or late')}</div>
+              </div>
+              <div className="grow">
+                <span className="staff-meter tall" aria-hidden="true">
+                  {STATUSES.map(([s]) => count(s) > 0 && <i key={s} className={`att-${s}`} style={{ flexGrow: count(s) }} />)}
+                  {unmarked > 0 && <i className="none" style={{ flexGrow: unmarked }} />}
+                </span>
+                <div className="facts">
+                  {STATUSES.map(([s, label]) => (
+                    <span key={s} className={`att-${s}`}>
+                      {count(s)} {t(label).toLowerCase()}
+                    </span>
+                  ))}
+                  <span>{unmarked ? t('{n} not marked', { n: unmarked }) : t('All marked')}</span>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="card attendance">
             {roster.length > 0 && <div className="row roster-tools">
@@ -111,12 +145,15 @@ export default function Attendance() {
             ) : (
               <ul className="items sheet">
                 {!visible.length && <li>{t('No matches.')}</li>}
-                {visible.map((p) => (
-                  <li key={p.id}>
+                {visible.map((p) => {
+                  const h = history.get(p.id)
+                  const sub = [roleOf.size ? roleOf.get(p.id) ?? t('Not scheduled') : partOf(p), h && h.n > 1 && t('Here {n} of {m} times', { n: h.here, m: h.n })].filter(Boolean).join(' · ')
+                  return (
+                  <li key={p.id} className={roleOf.size && !roleOf.has(p.id) ? 'extra' : undefined}>
                     <Avatar name={fullName(p)} />
                     <div className="grow">
-                      {fullName(p)}
-                      {partOf(p) && <div className="muted small">{partOf(p)}</div>}
+                      <strong>{fullName(p)}</strong>
+                      {sub && <div className="muted small">{sub}</div>}
                     </div>
                     <select className="attendance-select" disabled={!admin} aria-label={t('Attendance for {name}', { name: fullName(p) })}
                       value={marks.get(p.id) ?? ''} onChange={e => mark([p.id], (e.target.value || null) as AttendanceStatus | null)}>
@@ -141,7 +178,8 @@ export default function Attendance() {
                       ))}
                     </div>
                   </li>
-                ))}
+                  )
+                })}
               </ul>
             )}
           </div>
