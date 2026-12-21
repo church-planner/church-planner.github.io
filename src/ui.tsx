@@ -97,8 +97,24 @@ export function downloadFile(name: string, content: string, type: string) {
   URL.revokeObjectURL(url)
 }
 
+/** Shrinks a chosen picture to a small centred square JPEG, so a profile photo stays a few kilobytes. */
+export async function squarePhoto(file: File, size = 240): Promise<string> {
+  const img = await createImageBitmap(file)
+  const side = Math.min(img.width, img.height)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  canvas.getContext('2d')!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size)
+  return canvas.toDataURL('image/jpeg', 0.82)
+}
+
 /** Initials on a soft tint; the tint is derived from the name so it stays stable. */
-export function Avatar({ name }: { name: string }) {
+export function Avatar({ name, photo }: { name: string; photo?: string }) {
+  if (photo && photo.startsWith('data:image/'))
+    return (
+      <span className="avatar photo" aria-hidden="true">
+        <img src={photo} alt="" />
+      </span>
+    )
   const initials =
     name
       .split(/\s+/)
@@ -148,6 +164,22 @@ export function Toasts() {
       ))}
     </div>
   )
+}
+
+/** A link that opens Google Calendar's own "new event" screen with everything filled in. Nothing is saved to the device. */
+export function googleCalendarUrl(ev: { title: string; date: string; time: string; end?: string; description: string }) {
+  const day = (d: Date) => ymd(d).replace(/-/g, '')
+  const local = (d: Date) => `${day(d)}T${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}00`
+  let dates: string
+  if (ev.time) {
+    const start = new Date(`${ev.date}T${ev.time}`)
+    const end = ev.end && ev.end > ev.time ? new Date(`${ev.date}T${ev.end}`) : new Date(start.getTime() + 90 * 60000)
+    dates = `${local(start)}/${local(end)}`
+  } else {
+    const start = new Date(`${ev.date}T12:00`)
+    dates = `${day(start)}/${day(new Date(start.getTime() + 86400000))}`
+  }
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(ev.title)}&dates=${dates}&details=${encodeURIComponent(ev.description)}`
 }
 
 /** Saves a one-event calendar file; phones and desktop calendars offer to add it when opened. */

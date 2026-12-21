@@ -271,7 +271,7 @@ function AdminCotisations() {
                 const changed = changes.some((c) => c.p.id === p.id)
                 return (
                   <li key={p.id} className={changed ? 'changed' : ''}>
-                    <Avatar name={fullName(p)} />
+                    <Avatar name={fullName(p)} photo={p.photo} />
                     <label className="grow" htmlFor={`amt-${p.id}`}>
                       {fullName(p)}
                     </label>

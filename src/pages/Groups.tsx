@@ -54,7 +54,7 @@ export default function Groups() {
                   <div className="muted small">{[g.meetingDay, g.location].filter(Boolean).join(' · ') || t('No meeting time set')}</div>
                   <div className="avatar-stack">
                     {members.slice(0, 6).map((p) => (
-                      <Avatar key={p.id} name={fullName(p)} />
+                      <Avatar key={p.id} name={fullName(p)} photo={p.photo} />
                     ))}
                     {members.length > 6 && <span className="avatar more">+{members.length - 6}</span>}
                     {members.length === 0 && <span className="muted small">{t('No members yet.')}</span>}

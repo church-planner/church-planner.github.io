@@ -3,10 +3,12 @@ import { useState } from 'react'
 import { useIsAdmin } from '../auth'
 import { t } from '../i18n'
 import { nextServing } from '../logic/people'
-import { save, uid, update, useDB } from '../store'
+import { supabase } from '../cloud'
+import { save, syncNow, uid, update, useDB } from '../store'
+import { useMe } from './Mine'
 import type { Person, PersonStatus } from '../types'
 import { Icon } from '../icons'
-import { Avatar, Empty, Field, Header, Modal, VOICES, byName, fmtDate, formData, fullName, partOf, today } from '../ui'
+import { Avatar, Empty, Field, Header, Modal, VOICES, byName, fmtDate, formData, fullName, partOf, squarePhoto, toast, today } from '../ui'
 
 const blank = (): Person => ({
   id: uid(),
@@ -116,7 +118,7 @@ function PeopleList() {
               return (
                 <li key={p.id} className={p.status === 'inactive' ? 'inactive' : undefined}>
                   <a className="song-main" href={`#/people/${p.id}`}>
-                    <Avatar name={fullName(p)} />
+                    <Avatar name={fullName(p)} photo={p.photo} />
                     <span className="song-text">
                       <strong>
                         {fullName(p)}
@@ -159,21 +161,51 @@ function PeopleList() {
   )
 }
 
+/** A button that opens the phone's photo picker (or camera) and hands back a small square picture. */
+function PhotoButton({ label, onPick }: { label: string; onPick: (photo: string) => void }) {
+  return (
+    <label className="btn sm photo-button">
+      {label}
+      <input
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={async (e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (!file) return
+          try {
+            onPick(await squarePhoto(file))
+          } catch {
+            toast(t('That picture could not be read. Try another one.'))
+          }
+        }}
+      />
+    </label>
+  )
+}
+
 /** The add / edit form, shared by the list and the person page. */
 function PersonEditor({ person: editing, onClose, onDelete }: { person: Person; onClose: () => void; onDelete?: () => void }) {
   const db = useDB()
   const isNew = !db.people.some((p) => p.id === editing.id)
   const setEditing = (_: null) => onClose()
+  const [photo, setPhoto] = useState(editing.photo ?? '')
   return (
         <Modal title={isNew ? t('Add person') : t('Edit person')} onClose={() => setEditing(null)}>
           <form
             className="form"
             onSubmit={(e) => {
               const f = formData(e)
-              save('people', { ...editing, ...f, status: f.status as PersonStatus, sex: f.sex as Person['sex'] })
+              save('people', { ...editing, ...f, photo, status: f.status as PersonStatus, sex: f.sex as Person['sex'] })
               setEditing(null)
             }}
           >
+            <div className="photo-pick">
+              <Avatar name={fullName(editing) || '?'} photo={photo} />
+              <PhotoButton label={photo ? t('Change photo') : t('Add a photo')} onPick={setPhoto} />
+              {photo && <button type="button" className="ghost sm" onClick={() => setPhoto('')}>{t('Remove photo')}</button>}
+            </div>
             <Field label={t('First name')}>
               <input name="firstName" defaultValue={editing.firstName} required autoFocus />
             </Field>
@@ -256,7 +288,15 @@ function PersonDetail({ id }: { id: string }) {
   const db = useDB()
   const admin = useIsAdmin()
   const [editing, setEditing] = useState(false)
+  const me = useMe()
   const p = db.people.find((x) => x.id === id)
+  // Anyone can set the picture on their own entry; the database only lets them touch their own.
+  const setMyPhoto = async (photo: string) => {
+    const { error } = await supabase.rpc('set_my_photo', { photo })
+    if (error) return toast(error.message)
+    await syncNow()
+    toast(photo ? t('Photo saved.') : t('Photo removed.'))
+  }
   if (!p)
     return (
       <Empty>
@@ -289,7 +329,15 @@ function PersonDetail({ id }: { id: string }) {
       </Header>
 
       <div className="card song-hero person-hero">
-        <Avatar name={name} />
+        <div className="hero-face">
+          <Avatar name={name} photo={p.photo} />
+          {me?.id === p.id && (
+            <span className="row no-print">
+              <PhotoButton label={p.photo ? t('Change photo') : t('Add a photo')} onPick={(x) => void setMyPhoto(x)} />
+              {p.photo && <button className="ghost sm" onClick={() => void setMyPhoto('')}>{t('Remove photo')}</button>}
+            </span>
+          )}
+        </div>
         <div className="grow">
           <span className="eyebrow">{t(STATUS_LABEL[p.status] ?? p.status)}{ahead[0] ? ` · ${t('Next: {date} · {role}', { date: fmtDate(ahead[0].plan.date, { weekday: 'short', month: 'short', day: 'numeric' }), role: ahead[0].a.position })}` : ''}</span>
           <div className="plan-times">

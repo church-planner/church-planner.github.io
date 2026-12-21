@@ -9,6 +9,8 @@ export interface Person {
   birthdate: string
   /** Optional. */
   sex?: 'female' | 'male' | ''
+  /** A small square JPEG as a data URL (about 240px), so it syncs with the person and costs nothing to host. */
+  photo?: string
   status: PersonStatus
   household: string
   notes: string

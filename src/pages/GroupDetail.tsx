@@ -65,7 +65,7 @@ export default function GroupDetail({ id }: { id: string }) {
       </Header>
       <div className="card next-up plan-summary group-summary">
         <div className="avatar-stack big" aria-hidden="true">
-          {members.slice(0, 5).map((p) => <Avatar key={p.id} name={fullName(p)} />)}
+          {members.slice(0, 5).map((p) => <Avatar key={p.id} name={fullName(p)} photo={p.photo} />)}
           {members.length > 5 && <span className="avatar more">+{members.length - 5}</span>}
         </div>
         <div className="grow">
@@ -157,7 +157,7 @@ export default function GroupDetail({ id }: { id: string }) {
             <ul className="items">
               {members.map((p) => (
                 <li key={p.id}>
-                  <Avatar name={fullName(p)} />
+                  <Avatar name={fullName(p)} photo={p.photo} />
                   <div className="grow">
                     <strong>{fullName(p)}</strong> {group.leaderId === p.id && <span className="badge">{t('Leader')}</span>}
                     <div className="muted small">

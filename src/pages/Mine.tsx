@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useAuth } from '../auth'
 import { supabase } from '../cloud'
 import { t } from '../i18n'
 import { syncNow, useDB } from '../store'
 import type { Assignment, Person, Plan } from '../types'
-import { Avatar, downloadIcs, fmtDate, fmtTime, fullName, toast, today } from '../ui'
+import { Avatar, downloadIcs, fmtDate, fmtTime, fullName, googleCalendarUrl, planTimes, toast, today } from '../ui'
 
 /** The directory entry whose email matches the signed-in account, if any. */
 export function useMe(): Person | undefined {
@@ -15,8 +16,7 @@ export function useMe(): Person | undefined {
   return db.people.find((p) => p.email.trim().toLowerCase() === email)
 }
 
-const calendarFile = (plan: Plan, a: Assignment, church: string) =>
-  downloadIcs({
+const calendarEntry = (plan: Plan, a: Assignment, church: string) => ({
     uid: a.id,
     title: `${plan.title} — ${a.position}`,
     date: plan.date,
@@ -26,7 +26,47 @@ const calendarFile = (plan: Plan, a: Assignment, church: string) =>
     description:
       t('You are serving as {position} at {church}.', { position: a.position, church }) +
       (plan.callTime && plan.time ? ' ' + t('Call time {call}, service starts {start}.', { call: fmtTime(plan.callTime), start: fmtTime(plan.time) }) : ''),
-  })
+})
+
+/** Apple's Calendar can only take an event from a website as a small file, which it opens itself. */
+const appleDevice = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
+
+/** Asks where to put the service. Google opens its own "new event" screen; nothing is saved to the device. */
+function AddToCalendar({ plan, a, church, onClose }: { plan: Plan; a: Assignment; church: string; onClose: () => void }) {
+  const entry = calendarEntry(plan, a, church)
+  return createPortal(
+    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal cal-ask" role="dialog" aria-label={t('Add to my calendar?')}>
+        <p className="eyebrow">{t('Accepted')}</p>
+        <h2>{t('Add to my calendar?')}</h2>
+        <p className="muted">
+          {plan.title} · {fmtDate(plan.date)}
+          <br />
+          {planTimes(plan)}
+        </p>
+        <div className="cal-ask-actions">
+          <a className="btn primary" href={googleCalendarUrl(entry)} target="_blank" rel="noopener noreferrer" onClick={onClose}>
+            {t('Google Calendar')}
+          </a>
+          {appleDevice && (
+            <button
+              onClick={() => {
+                downloadIcs(entry)
+                onClose()
+              }}
+            >
+              {t('Apple Calendar')}
+            </button>
+          )}
+          <button className="ghost" onClick={onClose}>
+            {t('Not now')}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
 
 /**
  * Accept / Decline for one of the signed-in person's own serving requests. Both answers stay
@@ -35,6 +75,7 @@ const calendarFile = (plan: Plan, a: Assignment, church: string) =>
 export function Respond({ plan, a, showBadge = true }: { plan: Plan; a: Assignment; showBadge?: boolean }) {
   const db = useDB()
   const [busy, setBusy] = useState(false)
+  const [ask, setAsk] = useState(false)
 
   const respond = async (status: 'confirmed' | 'declined') => {
     setBusy(true)
@@ -43,8 +84,8 @@ export function Respond({ plan, a, showBadge = true }: { plan: Plan; a: Assignme
     else {
       await syncNow()
       if (status === 'confirmed') {
-        // Accepting only confirms. Nothing is downloaded; the calendar file is behind its own button.
-        toast(t('Accepted. It is on your calendar in the app.'))
+        // Accepting only confirms. Nothing is downloaded; the person is asked where to add it.
+        setAsk(true)
       } else toast(t('Declined. Your leader can see you are not available.'))
     }
     setBusy(false)
@@ -64,10 +105,11 @@ export function Respond({ plan, a, showBadge = true }: { plan: Plan; a: Assignme
         </button>
       )}
       {a.status === 'confirmed' && (
-        <button className="ghost sm" onClick={() => calendarFile(plan, a, db.churchName)}>
+        <button className="ghost sm" onClick={() => setAsk(true)}>
           {t('Add to my calendar')}
         </button>
       )}
+      {ask && <AddToCalendar plan={plan} a={a} church={db.churchName} onClose={() => setAsk(false)} />}
     </span>
   )
 }
@@ -128,7 +170,7 @@ export function Birthdays() {
       <ul className="items">
         {list.map((p) => (
           <li key={p.id}>
-            <Avatar name={fullName(p)} />
+            <Avatar name={fullName(p)} photo={p.photo} />
             <div className="grow">{fullName(p)}</div>
             <span className="muted small">{fmtDate(p.birthdate, { month: 'short', day: 'numeric' })}</span>
           </li>

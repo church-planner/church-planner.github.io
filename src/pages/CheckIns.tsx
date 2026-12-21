@@ -150,7 +150,7 @@ export default function Attendance() {
                   const sub = [roleOf.size ? roleOf.get(p.id) ?? t('Not scheduled') : partOf(p), h && h.n > 1 && t('Here {n} of {m} times', { n: h.here, m: h.n })].filter(Boolean).join(' · ')
                   return (
                   <li key={p.id} className={roleOf.size && !roleOf.has(p.id) ? 'extra' : undefined}>
-                    <Avatar name={fullName(p)} />
+                    <Avatar name={fullName(p)} photo={p.photo} />
                     <div className="grow">
                       <strong>{fullName(p)}</strong>
                       {sub && <div className="muted small">{sub}</div>}

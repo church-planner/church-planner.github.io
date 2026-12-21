@@ -1686,14 +1686,14 @@ a.song-main { text-decoration:none; color:inherit; }
 .use-row ~ .label { display:block; margin-top:.9rem; }
 
 /* ---------- Person page ---------- */
-.person-hero > .avatar { flex:none; width:96px; height:96px; font-size:2rem; }
+.person-hero .hero-face > .avatar { flex:none; width:96px; height:96px; font-size:2rem; }
 .person-hero .plan-times strong { font-size:1.2rem; }
 .use-row .grow { flex:1; min-width:0; }
 .use-row em.fact { font-style:normal; flex:none; }
 .more-line { margin:.7rem 0 0; }
 .person-label { display:block; margin-top:1.1rem; }
 .person-away { margin:.2rem 0 0; }
-@media screen and (max-width:640px) { .person-hero > .avatar { width:68px; height:68px; font-size:1.4rem; } }
+@media screen and (max-width:640px) { .person-hero .hero-face > .avatar { width:68px; height:68px; font-size:1.4rem; } }
 .use-row > span.grow { display:grid; gap:.05rem; }
 .use-row > span.grow small { color:var(--muted); font-size:.82rem; }
 
@@ -1732,3 +1732,17 @@ a.song-main { text-decoration:none; color:inherit; }
 .remind-list small.next { color:var(--accent-strong); font-weight:700; }
 .remind-foot { display:flex; flex-wrap:wrap; gap:.8rem; align-items:flex-end; margin-top:1rem; }
 .remind-foot .field { flex:1 1 14rem; margin:0; }
+
+/* "Add to my calendar?" after accepting a request */
+.cal-ask { max-width: 380px; padding: 24px; text-align: left; }
+.cal-ask h2 { margin: 2px 0 6px; }
+.cal-ask-actions { display: grid; gap: 8px; margin-top: 18px; }
+.cal-ask-actions > * { width: 100%; justify-content: center; text-align: center; }
+
+/* Profile photos: the picture fills the same circle the initials use */
+.avatar.photo { padding: 0; overflow: hidden; background: #e9e4dc; }
+.avatar.photo img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.photo-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.photo-pick .avatar { width: 64px; height: 64px; font-size: 1.3rem; flex: none; }
+.photo-button { cursor: pointer; }
+.hero-face { display: grid; justify-items: center; gap: 8px; flex: none; }

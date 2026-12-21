@@ -341,7 +341,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                           const who = db.people.find((p) => p.id === a.personId)
                           return (
                             <div key={a.id} className={`row roster-person ${a.status}`}>
-                              <Avatar name={fullName(who)} />
+                              <Avatar name={fullName(who)} photo={who?.photo} />
                               <strong className="grow">{fullName(who)}</strong>
                               {!edit && me && a.personId === me.id ? (
                                 <Respond plan={plan} a={a} />
