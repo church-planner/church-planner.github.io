@@ -1,6 +1,7 @@
 import { sampleDB } from '../seed'
 import { useIsAdmin } from '../auth'
 import { setDB, useDB } from '../store'
+import { useCotisationTotals } from '../cotisations'
 import { Birthdays, MySchedule } from './Mine'
 import { Avatar, fmtDate, fmtTime, fullName, money, today } from '../ui'
 
@@ -39,7 +40,7 @@ export default function Dashboard() {
             <a className="btn primary" href="#/people">
               Add people
             </a>
-            <button onClick={() => setDB(sampleDB())}>Try a sample church</button>
+            {import.meta.env.DEV && <button onClick={() => setDB(sampleDB())}>Try a sample church</button>}
           </div>
         </div>
       )}
@@ -113,6 +114,8 @@ export default function Dashboard() {
 
           <Birthdays />
 
+          {!admin && <MonthTotal month={month} currency={db.currency} />}
+
           {admin && (
             <div className="card glance">
               <a href="#/people">
@@ -132,5 +135,18 @@ export default function Dashboard() {
         </div>
       </div>
     </>
+  )
+}
+
+function MonthTotal({ month, currency }: { month: string; currency: string }) {
+  const { state, months } = useCotisationTotals()
+  if (state !== 'ready') return null
+  return (
+    <a className="card glance-one" href="#/finance">
+      <span className="label" style={{ margin: 0 }}>
+        Cotisations this month
+      </span>
+      <strong>{money(months.get(month) ?? 0, currency)}</strong>
+    </a>
   )
 }

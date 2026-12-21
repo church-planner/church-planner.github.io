@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useIsAdmin } from '../auth'
+import { useCotisationTotals } from '../cotisations'
 import { remove, save, uid, update, useDB } from '../store'
 import type { Donation } from '../types'
 import { Avatar, Empty, Field, Header, Modal, byName, downloadFile, fmtDate, formData, fullName, money, toast, today } from '../ui'
@@ -7,10 +8,80 @@ import { Avatar, Empty, Field, Header, Modal, byName, downloadFile, fmtDate, for
 const METHODS = ['Cash', 'Mobile money', 'Bank transfer', 'Check', 'Card', 'Other']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-/** Contributions (cotisations). Everyone can read them; only administrators record or change them. */
+/**
+ * Cotisations. Administrators record and see every entry.
+ * Members see only the collective total per month: the server never sends them anything else.
+ */
 export default function Finance() {
+  return useIsAdmin() ? <AdminCotisations /> : <MemberTotals />
+}
+
+function MemberTotals() {
   const db = useDB()
-  const admin = useIsAdmin()
+  const { state, months } = useCotisationTotals()
+  const thisYear = today().slice(0, 4)
+  const years = [...new Set([thisYear, ...[...months.keys()].map((m) => m.slice(0, 4))])].sort().reverse()
+  const [year, setYear] = useState(thisYear)
+  const [month, setMonth] = useState(today().slice(5, 7))
+  const fmt = (n: number) => money(n, db.currency)
+  const inYear = MONTHS.map((name, i) => ({ name, key: `${year}-${String(i + 1).padStart(2, '0')}` }))
+  const yearTotal = inYear.reduce((s, m) => s + (months.get(m.key) ?? 0), 0)
+  const others = inYear.filter((m) => m.key !== `${year}-${month}` && months.has(m.key)).reverse()
+
+  return (
+    <>
+      <Header title="Cotisations">
+        <select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month">
+          {MONTHS.map((m, i) => (
+            <option key={m} value={String(i + 1).padStart(2, '0')}>
+              {m}
+            </option>
+          ))}
+        </select>
+        <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year">
+          {years.map((y) => (
+            <option key={y}>{y}</option>
+          ))}
+        </select>
+      </Header>
+      <div className="card total-card">
+        <div className="label">
+          {MONTHS[Number(month) - 1]} {year}
+        </div>
+        {state === 'loading' ? (
+          <p className="muted">Loading…</p>
+        ) : state === 'error' ? (
+          <p className="muted">The total is not available right now. Please try again later.</p>
+        ) : (
+          <>
+            <div className="big-total">{fmt(months.get(`${year}-${month}`) ?? 0)}</div>
+            <div className="muted">Total collected</div>
+          </>
+        )}
+        {state === 'ready' && (
+          <ul className="items" style={{ marginTop: '1.2rem', textAlign: 'left' }}>
+            {others.map((m) => (
+              <li key={m.key}>
+                <div className="grow">{m.name}</div>
+                <span>{fmt(months.get(m.key) ?? 0)}</span>
+              </li>
+            ))}
+            <li>
+              <div className="grow">
+                <strong>Total {year}</strong>
+              </div>
+              <strong>{fmt(yearTotal)}</strong>
+            </li>
+          </ul>
+        )}
+      </div>
+    </>
+  )
+}
+
+function AdminCotisations() {
+  const db = useDB()
+  const admin = true
   const thisYear = today().slice(0, 4)
   const years = [...new Set([thisYear, ...db.donations.map((d) => d.date.slice(0, 4))])].sort().reverse()
   const [year, setYear] = useState(thisYear)
@@ -64,7 +135,7 @@ export default function Finance() {
 
   return (
     <>
-      <Header title="Finance">
+      <Header title="Cotisations">
         <select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month">
           <option value="">Whole year</option>
           {MONTHS.map((m, i) => (

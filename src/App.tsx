@@ -24,7 +24,7 @@ const NAV = [
   ['groups', 'Groups'],
   ['calendar', 'Calendar'],
   ['checkins', 'Check-Ins'],
-  ['finance', 'Finance'],
+  ['finance', 'Cotisations'],
   ['settings', 'Settings'],
 ] as const
 

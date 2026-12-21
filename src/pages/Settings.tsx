@@ -95,16 +95,18 @@ export default function Settings() {
         </div>
 
         <div className="card">
-          <h2>Sample data</h2>
-          <p className="muted small">Try an example church, or clear everything.</p>
+          <h2>Erase data</h2>
+          <p className="muted small">Clears everything for everyone. Download a backup first.</p>
           <div className="row" style={{ marginTop: '.75rem' }}>
-            <button
-              onClick={() => {
-                if (!hasData || confirm('Replace your current data with the sample church?')) setDB(sampleDB())
-              }}
-            >
-              Load sample data
-            </button>
+            {import.meta.env.DEV && (
+              <button
+                onClick={() => {
+                  if (!hasData || confirm('Replace your current data with the sample church?')) setDB(sampleDB())
+                }}
+              >
+                Load sample data
+              </button>
+            )}
             <button
               className="danger"
               disabled={!hasData}
