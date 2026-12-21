@@ -72,15 +72,15 @@ Deno.serve(async (req: Request) => {
   const church = typeof settings.churchName === 'string' && settings.churchName ? settings.churchName : 'Your church'
   const url = typeof settings.appUrl === 'string' && /^https:\/\//.test(settings.appUrl) ? settings.appUrl : DEFAULT_APP_URL
 
-  const html = `<div style="background:#f2f4fb;padding:32px 16px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;">
-<tr><td style="background:#1e3a9f;padding:24px 32px;color:#ffffff;font-size:18px;font-weight:bold;">${esc(church)}</td></tr>
-<tr><td style="padding:32px;">
-<p style="margin:0 0 8px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#667085;font-weight:bold;">Announcement</p>
-<h1 style="margin:0 0 14px;font-size:24px;line-height:1.2;color:#101828;">${esc(title)}</h1>
-${message ? `<p style="margin:0 0 24px;font-size:16px;line-height:1.6;color:#344054;white-space:pre-wrap;">${esc(message)}</p>` : ''}
-<a href="${esc(url)}" style="display:inline-block;background:#2f55d4;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:13px 26px;border-radius:10px;">Open the choir planner</a>
-<p style="margin:28px 0 0;font-size:13px;line-height:1.5;color:#667085;">You are receiving this because you are a member of the ${esc(church)} choir planner.</p>
+  const html = `<div style="margin:0;padding:12px 8px;background:#f3efe9;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#17130f;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;">
+<tr><td style="background:#17130f;padding:14px 20px;color:#ffffff;font-size:13px;line-height:1.3;font-weight:bold;letter-spacing:1px;text-transform:uppercase;">${esc(church)}</td></tr>
+<tr><td style="padding:22px 20px 20px;">
+<p style="margin:0 0 6px;font-size:11px;line-height:1.3;letter-spacing:1px;text-transform:uppercase;color:#857a6c;font-weight:bold;">Announcement</p>
+<h1 style="margin:0 0 10px;font-size:22px;line-height:1.2;color:#17130f;">${esc(title)}</h1>
+${message ? `<p style="margin:0 0 18px;font-size:15px;line-height:1.55;color:#3a332b;white-space:pre-wrap;">${esc(message)}</p>` : ''}
+<a href="${esc(url)}" style="display:block;background:#a4541f;color:#ffffff;text-decoration:none;text-align:center;font-size:16px;font-weight:bold;padding:14px 16px;border-radius:10px;">Open the choir planner</a>
+<p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:#857a6c;">You are receiving this because you are a member of the ${esc(church)} choir planner.</p>
 </td></tr></table></div>`
   const text = [title, message, `Open the choir planner: ${url}`, `— ${church}`].filter(Boolean).join('\n\n')
 
