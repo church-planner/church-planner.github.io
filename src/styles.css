@@ -1303,3 +1303,32 @@ button.song-main:hover { background:var(--sunken); }
   .song-tools .search { flex-basis:100%; min-width:0; }
   .contact .listen.out { min-height:36px; padding-inline:.6rem; }
 }
+
+/* Groups */
+.group-empty { padding:1.6rem 1.5rem; }
+.group-empty h2 { margin:0 0 .3rem; color:var(--ink); }
+.group-empty p { max-width:34rem; margin:0; }
+.group-grid { display:grid; gap:1rem; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); }
+.group-card { display:flex; flex-direction:column; gap:.3rem; padding:1.1rem 1.2rem; text-decoration:none; color:inherit; transition:transform .15s; }
+.group-card:hover { transform:translateY(-2px); }
+.group-card.mine { box-shadow:inset 5px 0 0 var(--accent); }
+.group-card h2 { margin:0; font-size:1.4rem; line-height:1.1; color:var(--ink); }
+.avatar-stack { display:flex; align-items:center; margin:.7rem 0 .5rem; min-height:36px; }
+.avatar-stack .avatar { margin-left:-8px; box-shadow:0 0 0 2px #fff; }
+.avatar-stack .avatar:first-child { margin-left:0; }
+.avatar.more { background:var(--sunken); color:var(--muted); }
+.group-foot { display:flex; flex-direction:column; gap:.15rem; margin-top:auto; }
+.meetings { display:flex; flex-direction:column; }
+.meeting { border-top:1px solid var(--line); padding:.7rem 0; }
+.meeting:first-child { border-top:0; }
+.meeting summary { display:flex; align-items:center; gap:.8rem; cursor:pointer; list-style:none; }
+.meeting summary::-webkit-details-marker { display:none; }
+.meeting summary strong { min-width:7.5rem; }
+.meeting summary .staff-meter { width:5rem; }
+.staff-meter .none { background:var(--line); }
+.att-chips { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.7rem; }
+button.att-chip { padding:.35rem .7rem; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--muted); font-size:.84rem; font-weight:600; text-transform:none; letter-spacing:0; box-shadow:none; }
+button.att-chip.on { background:#dcfae6; border-color:#a6e9c0; color:#067647; }
+button.att-chip:disabled { opacity:1; cursor:default; }
+.meeting summary .small { white-space:nowrap; }
+@media screen and (max-width:640px) { .meeting summary strong { min-width:0; } .meeting summary .staff-meter { width:3rem; } }

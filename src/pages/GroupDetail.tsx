@@ -1,11 +1,13 @@
 import { useState } from 'react'
+import { useIsAdmin } from '../auth'
 import { t } from '../i18n'
 import { remove, uid, update, useDB } from '../store'
 import type { Group } from '../types'
-import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, today } from '../ui'
+import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, partOf, today } from '../ui'
 
 export default function GroupDetail({ id }: { id: string }) {
   const db = useDB()
+  const admin = useIsAdmin()
   const group = db.groups.find((g) => g.id === id)
   const [editing, setEditing] = useState(false)
   const [addId, setAddId] = useState('')
@@ -30,6 +32,12 @@ export default function GroupDetail({ id }: { id: string }) {
     .sort(byName)
   const candidates = db.people.filter((p) => !group.memberIds.includes(p.id)).sort(byName)
   const sessions = [...group.sessions].sort((a, b) => b.date.localeCompare(a.date))
+  const emails = members.map((p) => p.email.trim()).filter((e) => /^[^@\s,;]+@[^@\s,;]+$/.test(e))
+  const setPresent = (sessionId: string, ids: string[]) =>
+    mut((g) => {
+      const sess = g.sessions.find((x) => x.id === sessionId)
+      if (sess) sess.presentIds = ids
+    })
 
   return (
     <>
@@ -37,6 +45,11 @@ export default function GroupDetail({ id }: { id: string }) {
         <a className="btn" href="#/groups">
           ← {t('All groups')}
         </a>
+        {admin && emails.length > 0 && (
+          <a className="btn" href={`mailto:?bcc=${emails.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(group.name)}`}>
+            {t('Email the group')}
+          </a>
+        )}
         <button className="admin-only" onClick={() => setEditing(true)}>
           {t('Edit details')}
         </button>
@@ -58,46 +71,54 @@ export default function GroupDetail({ id }: { id: string }) {
           {sessions.length === 0 ? (
             <Empty>{t('No meetings yet.')}</Empty>
           ) : (
-            <div className="stack">
-              {sessions.map((s) => (
-                <div key={s.id}>
-                  <div className="spread">
-                    <h3 style={{ margin: 0 }}>
-                      {fmtDate(s.date)}{' '}
-                      <span className="muted small">
-                        · {t('{n} of {m} present', { n: s.presentIds.length, m: members.length })}
+            <div className="meetings">
+              {sessions.map((s, i) => {
+                const here = s.presentIds.filter((x) => group.memberIds.includes(x))
+                return (
+                  <details key={s.id} className="meeting" open={i === 0 ? true : undefined}>
+                    <summary>
+                      <strong>{fmtDate(s.date, { weekday: 'short', month: 'short', day: 'numeric' })}</strong>
+                      <span className="staff-meter" aria-hidden="true">
+                        {here.length > 0 && <i className="ok" style={{ flexGrow: here.length }} />}
+                        {members.length - here.length > 0 && <i className="none" style={{ flexGrow: members.length - here.length }} />}
                       </span>
-                    </h3>
-                    <button
-                      className="ghost sm danger admin-only"
-                      onClick={() => confirm(t('Delete this meeting record?')) && mut((g) => (g.sessions = g.sessions.filter((x) => x.id !== s.id)))}
-                    >
-                      {t('Delete')}
-                    </button>
-                  </div>
-                  <div className="row" style={{ marginTop: '.35rem', gap: '.25rem 1rem' }}>
-                    {members.map((p) => (
-                      <label key={p.id} className="row small" style={{ gap: '.3rem' }}>
-                        <input
-                          type="checkbox"
-                          checked={s.presentIds.includes(p.id)}
-                          onChange={(e) =>
-                            mut((g) => {
-                              const sess = g.sessions.find((x) => x.id === s.id)
-                              if (!sess) return
-                              sess.presentIds = e.target.checked
-                                ? [...sess.presentIds, p.id]
-                                : sess.presentIds.filter((x) => x !== p.id)
-                            })
-                          }
-                        />
-                        {fullName(p)}
-                      </label>
-                    ))}
-                    {members.length === 0 && <span className="muted small">{t('Add members first.')}</span>}
-                  </div>
-                </div>
-              ))}
+                      <span className="muted small">{t('{n} of {m} present', { n: here.length, m: members.length })}</span>
+                    </summary>
+                    <div className="att-chips">
+                      {members.map((p) => {
+                        const on = s.presentIds.includes(p.id)
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            className={`att-chip${on ? ' on' : ''}`}
+                            aria-pressed={on}
+                            disabled={!admin}
+                            onClick={() => setPresent(s.id, on ? s.presentIds.filter((x) => x !== p.id) : [...s.presentIds, p.id])}
+                          >
+                            {on ? '✓ ' : ''}
+                            {fullName(p)}
+                          </button>
+                        )
+                      })}
+                      {members.length === 0 && <span className="muted small">{t('Add members first.')}</span>}
+                    </div>
+                    <div className="row admin-only" style={{ marginTop: '.6rem', gap: '.4rem' }}>
+                      {members.length > 0 && here.length < members.length && (
+                        <button className="sm" onClick={() => setPresent(s.id, members.map((p) => p.id))}>
+                          {t('Everyone present')}
+                        </button>
+                      )}
+                      <button
+                        className="ghost sm danger"
+                        onClick={() => confirm(t('Delete this meeting record?')) && mut((g) => (g.sessions = g.sessions.filter((x) => x.id !== s.id)))}
+                      >
+                        {t('Delete')}
+                      </button>
+                    </div>
+                  </details>
+                )
+              })}
             </div>
           )}
         </div>
@@ -112,7 +133,10 @@ export default function GroupDetail({ id }: { id: string }) {
                 <li key={p.id}>
                   <Avatar name={fullName(p)} />
                   <div className="grow">
-                    {fullName(p)} {group.leaderId === p.id && <span className="badge">{t('Leader')}</span>}
+                    <strong>{fullName(p)}</strong> {group.leaderId === p.id && <span className="badge">{t('Leader')}</span>}
+                    <div className="muted small">
+                      {[partOf(p), sessions.length > 0 && t('Came to {n} of {m}', { n: sessions.filter((x) => x.presentIds.includes(p.id)).length, m: sessions.length })].filter(Boolean).join(' · ')}
+                    </div>
                   </div>
                   {group.leaderId !== p.id && (
                     <button className="ghost sm admin-only" onClick={() => mut((g) => (g.leaderId = p.id))}>
