@@ -8,7 +8,7 @@ import { t } from '../i18n'
 import { attentionLines } from '../logic/attention'
 import { Announcements } from './Announcements'
 import { Availability, Birthdays, Respond, useMe } from './Mine'
-import { SongLink, fmtDate, fmtTime, money, photo, today } from '../ui'
+import { SongLink, fmtDate, fmtTime, money, today } from '../ui'
 
 const shortDate = (d: string) => fmtDate(d, { weekday: 'short', month: 'short', day: 'numeric' })
 const byStart = (a: Plan, b: Plan) => (a.date + a.time).localeCompare(b.date + b.time)
@@ -68,7 +68,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <div className="card hero" style={{ marginBottom: '1.1rem', ...photo('') }}>
+      <div className="card hero" style={{ marginBottom: '1.1rem' }}>
         <div className="muted small">{fmtDate(now, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
         <h1>
           {greeting}

@@ -4,7 +4,7 @@ import { t } from './i18n'
 import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
 import { ChoirMark, Icon, type IconName } from './icons'
 import { useSheetDraft, unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
-import { Toasts, photo, toast } from './ui'
+import { Toasts, toast } from './ui'
 import Dashboard from './pages/Dashboard'
 
 // Home loads with the app; every other page is fetched the first time it is opened.
@@ -121,8 +121,14 @@ export default function App() {
   else page = <Dashboard />
 
   return (
-    <div className={admin ? 'app' : 'app view-only'} style={photo(section)}>
-      <nav id="site-menu" className={menuOpen ? 'sidebar open' : 'sidebar'} style={photo('menu')}>
+    <div className={admin ? 'app' : 'app view-only'}>
+      {/* The same drifting worship photos as the sign-in screen, behind every page. */}
+      <div className="slides backdrop no-print" aria-hidden="true">
+        {[5, 2, 4, 3, 1].map((n, i) => (
+          <span key={n} style={{ backgroundImage: `url(./slides/worship-${n}.jpg)`, animationDelay: `${i * 7}s` }} />
+        ))}
+      </div>
+      <nav id="site-menu" className={menuOpen ? 'sidebar open' : 'sidebar'}>
         <div className="brand">
           <ChoirMark />
           {db.churchName}

@@ -870,3 +870,13 @@ main h2, main h3 { color:inherit; }
 }
 
 main .facts span { color:var(--ink); }
+
+/* ---------- Rotating photos behind the whole app, brighter ---------- */
+.app::before { display:none; }
+body:has(.app) { background-color:#4a3524; }
+.slides.backdrop { position:fixed; inset:0; z-index:-1; background:#4a3524; }
+.slides.backdrop::after { background:linear-gradient(180deg, rgba(23,19,15,.34) 0%, rgba(23,19,15,.2) 30%, rgba(23,19,15,.42) 100%); }
+main > .page > :is(h2, h3, p, .label), .page-head, .card.hero { text-shadow:0 1px 14px rgba(0,0,0,.6); }
+.page-head :is(button, .btn, select, input) { text-shadow:none; }
+.sidebar { background:rgba(23,19,15,.6); }
+@media print { .slides.backdrop { display:none; } }
