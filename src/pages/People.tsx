@@ -6,6 +6,7 @@ import { nextServing } from '../logic/people'
 import { supabase } from '../cloud'
 import { save, syncNow, uid, update, useDB } from '../store'
 import { useMe } from './Mine'
+import { useNewAuditions } from './Audition'
 import type { Person, PersonStatus } from '../types'
 import { Icon } from '../icons'
 import { Avatar, Empty, Field, Header, Modal, VOICES, byName, fmtDate, formData, fullName, partOf, squarePhoto, toast, today } from '../ui'
@@ -57,6 +58,7 @@ function PeopleList() {
   const [status, setStatus] = useState('all')
   const [filter, setFilter] = useState<Filter>('all')
   const [editing, setEditing] = useState<Person | null>(null)
+  const newAuditions = useNewAuditions(admin)
 
   const serving = nextServing(db.plans, today())
   const active = db.people.filter((p) => p.status !== 'inactive')
@@ -79,6 +81,11 @@ function PeopleList() {
   return (
     <>
       <Header title={t('People')}>
+        {admin && (
+          <a className="btn" href="#/auditions">
+            {t('Auditions')} {newAuditions > 0 && <span className="count">{newAuditions}</span>}
+          </a>
+        )}
         <button className="primary admin-only" onClick={() => setEditing(blank())}>
           {t('Add person')}
         </button>

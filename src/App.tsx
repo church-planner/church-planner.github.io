@@ -3,6 +3,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
 import { t, locale } from './i18n'
 import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
+import Auditions, { AuditionForm } from './pages/Audition'
 import { ChoirMark, Icon, type IconName } from './icons'
 import { useSheetDraft, unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
 import { LangSwitch, Toasts, fmtTime, toast, today } from './ui'
@@ -119,6 +120,8 @@ export default function App() {
     if (needsZone) update((d) => (d.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone))
   }, [needsZone])
 
+  // The audition form is public: it opens for anyone, signed in or not.
+  if (section === 'audition') return <AuditionForm />
   if (auth.status === 'loading') return <Message title={t('Loading…')} />
   if (auth.status === 'signedOut') return <Login />
   if (auth.status === 'recovery') return <NewPassword invite={auth.invite} />
@@ -138,6 +141,7 @@ export default function App() {
   else if (section === 'calendar') page = <Calendar requestedDay={id} />
   else if (section === 'checkins') page = <CheckIns />
   else if (section === 'finance' || section === 'giving') page = <Finance />
+  else if (section === 'auditions' && admin) page = <Auditions />
   else if (section === 'settings') page = <Settings />
   else page = <Dashboard />
 

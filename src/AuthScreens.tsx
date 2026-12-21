@@ -5,7 +5,7 @@ import { APP_URL, linkError, supabase } from './cloud'
 import { locale, t } from './i18n'
 import { CodeInput, Field, LangSwitch, formData } from './ui'
 
-function Shell({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
+export function Shell({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   const church = localStorage.getItem('cp-church-name') || 'Church Planner'
   return (
     <div className="auth auth-photo">

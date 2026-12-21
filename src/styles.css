@@ -1837,3 +1837,21 @@ a.song-main { text-decoration:none; color:inherit; }
   .home-more { display:none; }
   .home-more.open { display:grid; gap:1rem; }
 }
+
+/* Auditions: the public form and the admin list */
+.audition-form { gap:.8rem; }
+.audition-two { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+.audition-form > button { width:100%; justify-content:center; }
+.audition-form .code-hint { text-align:center; }
+.audition-trap { position:absolute; left:-9999px; width:1px; height:1px; opacity:0; }
+.audition-share p { margin:.2rem 0 .7rem; color:var(--muted); }
+.audition-share .row { flex-wrap:wrap; }
+.audition-share input { min-width:200px; }
+.audition-list { list-style:none; margin:.6rem 0 0; padding:0; }
+.audition-list li { display:grid; gap:.5rem; padding:1rem 0; border-top:1px solid var(--line); }
+.audition-list li:first-child { border-top:0; }
+.audition-list strong { font-size:1.05rem; }
+.audition-meta { display:flex; flex-wrap:wrap; gap:.2rem .9rem; font-size:.86rem; color:var(--muted); overflow-wrap:anywhere; }
+.audition-text { margin:0; white-space:pre-wrap; line-height:1.5; max-width:70ch; overflow-wrap:anywhere; }
+.audition-actions { flex-wrap:wrap; margin-top:.2rem; }
+@media screen and (max-width:420px) { .audition-two { grid-template-columns:1fr; } }
