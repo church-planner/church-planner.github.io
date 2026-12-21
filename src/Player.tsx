@@ -2,6 +2,10 @@ import { useSyncExternalStore } from 'react'
 import { t } from './i18n'
 import type { Embed } from './logic/embed'
 
+// iPhones refuse sound that starts by itself inside an embedded player and can leave it black,
+// so there the video waits for a tap on its own play button.
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+
 // One small player for the whole app; it keeps playing while you move between pages.
 let current: Embed | null = null
 const listeners = new Set<() => void>()
@@ -19,7 +23,7 @@ export function Player() {
         <a href={now.href} target="_blank" rel="noopener noreferrer">{now.kind === 'spotify' ? t('Full song in Spotify') : t('Open in YouTube')} ↗</a>
         <button className="ghost sm" onClick={() => set(null)} aria-label={t('Close player')}>✕</button>
       </div>
-      <iframe key={now.src} src={now.kind === 'youtube' ? `${now.src}&origin=${encodeURIComponent(location.origin)}` : now.src} title={t('Player')} referrerPolicy="strict-origin-when-cross-origin"
+      <iframe key={now.src} src={now.kind === 'youtube' ? `${IOS ? now.src.replace('autoplay=1&', '') : now.src}&origin=${encodeURIComponent(location.origin)}` : now.src} title={t('Player')} referrerPolicy="strict-origin-when-cross-origin"
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
     </aside>
   )
