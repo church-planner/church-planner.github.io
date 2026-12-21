@@ -66,21 +66,22 @@ interface Mail {
 
 /** One branded layout shared by every serving email, with a plain-text twin for simple mail apps. */
 function compose(m: Mail) {
+  // Label above value, one per line: two columns wrap badly on a phone.
   const rows = m.details
     .map(
-      ([k, v]) =>
-        `<tr><td style="padding:6px 16px 6px 0;font-size:14px;color:#667085;white-space:nowrap;vertical-align:top;">${esc(k)}</td><td style="padding:6px 0;font-size:15px;font-weight:bold;color:#101828;">${esc(v)}</td></tr>`,
+      ([k, v], i) =>
+        `<tr><td style="padding:${i ? 10 : 0}px 0 10px;${i ? 'border-top:1px solid #e6dfd5;' : ''}"><div style="font-size:11px;line-height:1.3;letter-spacing:1px;text-transform:uppercase;font-weight:bold;color:#857a6c;">${esc(k)}</div><div style="margin-top:2px;font-size:16px;line-height:1.35;font-weight:bold;color:#17130f;">${esc(v)}</div></td></tr>`,
     )
     .join('')
-  const html = `<div style="margin:0;padding:32px 16px;background:#f2f4fb;font-family:Arial,Helvetica,sans-serif;color:#101828;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;">
-<tr><td style="background:#1e3a9f;padding:24px 32px;color:#ffffff;font-size:18px;font-weight:bold;">${esc(m.church)}</td></tr>
-<tr><td style="padding:32px;">
-<h1 style="margin:0 0 12px;font-size:24px;line-height:1.2;color:#101828;">${esc(m.heading)}</h1>
-<p style="margin:0 0 20px;font-size:16px;line-height:1.55;color:#475467;">${esc(m.intro)}</p>
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 26px;background:#f2f4fb;border-radius:12px;padding:12px 18px;width:100%;">${rows}</table>
-<a href="${esc(m.url)}" style="display:inline-block;background:#2f55d4;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:13px 26px;border-radius:10px;">${esc(m.button)}</a>
-<p style="margin:28px 0 0;font-size:13px;line-height:1.5;color:#667085;">${esc(m.note)}</p>
+  const html = `<div style="margin:0;padding:12px 8px;background:#f3efe9;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#17130f;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;">
+<tr><td style="background:#17130f;padding:14px 20px;color:#ffffff;font-size:13px;line-height:1.3;font-weight:bold;letter-spacing:1px;text-transform:uppercase;">${esc(m.church)}</td></tr>
+<tr><td style="padding:22px 20px 20px;">
+<h1 style="margin:0 0 8px;font-size:22px;line-height:1.2;color:#17130f;">${esc(m.heading)}</h1>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#5c5348;">${esc(m.intro)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;"><tr><td style="background:#f7f3ee;border-radius:12px;padding:14px 16px 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table></td></tr></table>
+<a href="${esc(m.url)}" style="display:block;background:#a4541f;color:#ffffff;text-decoration:none;text-align:center;font-size:16px;font-weight:bold;padding:14px 16px;border-radius:10px;">${esc(m.button)}</a>
+<p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:#857a6c;">${esc(m.note)}</p>
 </td></tr></table></div>`
   const text = [m.heading, m.intro, m.details.map(([k, v]) => `${k}: ${v}`).join('\n'), `${m.button}: ${m.url}`, m.note, `— ${m.church}`].join('\n\n')
   return { html, text }
@@ -146,7 +147,7 @@ Deno.serve(async (req: Request) => {
         details: [['Service', 'Sunday Service'], ['When', 'Sunday, January 3 at 9:00 AM'], ['Call time', '8:25 AM (please arrive by then)'], ['Your role', 'Choir · Soprano']],
         button: 'Accept or decline',
         url: appUrl,
-        note: `Reminders follow automatically 24 hours before each service and each practice (time zone: ${tz}).`,
+        note: 'Reminders follow automatically 24 hours before each service and each practice.',
       })
       await mailer.sendMail({ from, to: caller.email, subject: `Sample: you've been asked to serve at ${church}`, ...sample })
     } catch (e) {
