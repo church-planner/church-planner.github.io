@@ -5,6 +5,7 @@ import { useAuth, useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
 import { Respond, useMe } from './Mine'
 import SongPicker from './SongPicker'
+import PlanTimes from './PlanTimes'
 import { flushNow, remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
 import { spotifyCover } from '../logic/song'
@@ -53,6 +54,15 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
   const tones = plan.items.map((item) => {
     if (item.type === 'header') section++
     return section < 0 ? '' : `tone-${section % 5}`
+  })
+
+  // The clock time each item starts at, counted from the service start.
+  let ran = 0
+  const clocks = plan.items.map((item) => {
+    if (!/^\d{2}:\d{2}$/.test(plan.time) || item.type === 'header') return ''
+    const at = Number(plan.time.slice(0, 2)) * 60 + Number(plan.time.slice(3)) + ran
+    ran += item.minutes
+    return fmtTime(`${String(Math.floor(at / 60) % 24).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`)
   })
 
   const groups = roster(plan, db.teams)
@@ -169,6 +179,8 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
         )}
       </div>
 
+      <PlanTimes plan={plan} canEdit={admin && edit} />
+
       <button
         className="team-jump no-print"
         onClick={() => document.getElementById('team-schedule')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
@@ -203,6 +215,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                     ) : (
                       <span className="song-art" aria-hidden="true">♪</span>
                     ))}
+                  {clocks[i] && <span className="item-clock">{clocks[i]}</span>}
                   {item.type === 'item' && <span className="item-dot" aria-hidden="true" />}
                   <div className="grow">
                     <div className="item-title">{item.title}</div>

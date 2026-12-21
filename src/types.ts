@@ -64,6 +64,15 @@ export interface Assignment {
   status: AssignmentStatus
 }
 
+/** An extra time tied to a service: a rehearsal, prayer time, sound check… */
+export interface PlanTime {
+  id: string
+  label: string
+  date: string
+  start: string
+  end: string
+}
+
 export interface Plan {
   id: string
   date: string
@@ -76,6 +85,8 @@ export interface Plan {
   series: string
   items: PlanItem[]
   assignments: Assignment[]
+  /** Rehearsals and other times people need to remember for this service. */
+  times?: PlanTime[]
 }
 
 export interface GroupSession {

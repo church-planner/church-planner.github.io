@@ -7,6 +7,7 @@ import { supabase } from '../cloud'
 import { save, syncNow, uid, update, useDB } from '../store'
 import { useMe } from './Mine'
 import { useNewAuditions } from './Audition'
+import { AskToServe, InviteToJoin } from './PeopleActions'
 import type { Person, PersonStatus } from '../types'
 import { Icon } from '../icons'
 import { Avatar, Empty, Field, Header, Modal, VOICES, byName, fmtDate, formData, fullName, partOf, squarePhoto, toast, today } from '../ui'
@@ -58,6 +59,7 @@ function PeopleList() {
   const [status, setStatus] = useState('all')
   const [filter, setFilter] = useState<Filter>('all')
   const [editing, setEditing] = useState<Person | null>(null)
+  const [inviting, setInviting] = useState(false)
   const newAuditions = useNewAuditions(admin)
 
   const serving = nextServing(db.plans, today())
@@ -86,10 +88,12 @@ function PeopleList() {
             {t('Auditions')} {newAuditions > 0 && <span className="count">{newAuditions}</span>}
           </a>
         )}
+        {admin && <button onClick={() => setInviting(true)}>{t('Invite to join')}</button>}
         <button className="primary admin-only" onClick={() => setEditing(blank())}>
           {t('Add person')}
         </button>
       </Header>
+      {inviting && <InviteToJoin onClose={() => setInviting(false)} />}
 
       {admin && <Screening />}
       <div className="song-tools">
@@ -295,6 +299,7 @@ function PersonDetail({ id }: { id: string }) {
   const db = useDB()
   const admin = useIsAdmin()
   const [editing, setEditing] = useState(false)
+  const [action, setAction] = useState<'' | 'serve' | 'join'>('')
   const me = useMe()
   const p = db.people.find((x) => x.id === id)
   // Anyone can set the picture on their own entry; the database only lets them touch their own.
@@ -332,8 +337,12 @@ function PersonDetail({ id }: { id: string }) {
     <>
       <Header title={name}>
         <a className="btn" href="#/people">← {t('All people')}</a>
+        {admin && <button className="primary" onClick={() => setAction('serve')}>{t('Ask to serve')}</button>}
+        {admin && <button onClick={() => setAction('join')}>{t('Invite to join')}</button>}
         <button className="admin-only" onClick={() => setEditing(true)}>{t('Edit person')}</button>
       </Header>
+      {action === 'serve' && <AskToServe person={p} onClose={() => setAction('')} />}
+      {action === 'join' && <InviteToJoin email={p.email} onClose={() => setAction('')} />}
 
       <div className="card song-hero person-hero">
         <div className="hero-face">

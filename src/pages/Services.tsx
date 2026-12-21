@@ -6,6 +6,7 @@ import { remove, save, uid, update, useDB } from '../store'
 import type { Assignment, Plan, Team } from '../types'
 import { Empty, Field, Header, Modal, fmtTime, formData, today } from '../ui'
 import { useMe } from './Mine'
+import NewPlan from './NewPlan'
 
 type Summary = ReturnType<typeof planSummary>
 
@@ -225,46 +226,7 @@ export default function Services() {
         </details>
       </div>
 
-      {adding && (
-        <Modal title={t('New service plan')} onClose={() => setAdding(false)}>
-          <form
-            className="form"
-            onSubmit={(e) => {
-              const f = formData(e)
-              const id = uid()
-              save('plans', { id, date: f.date, time: f.time, endTime: f.endTime, callTime: f.callTime, title: f.title, series: f.series, items: [], assignments: [] })
-              location.hash = `#/services/${id}/edit`
-            }}
-          >
-            <div className="full">
-              <Field label={t('Title')}>
-                <input name="title" defaultValue={t('Sunday Worship')} required autoFocus />
-              </Field>
-            </div>
-            <Field label={t('Date')}>
-              <input name="date" type="date" defaultValue={today()} required />
-            </Field>
-            <Field label={t('Starts (leave empty if not decided)')}>
-              <input name="time" type="time" defaultValue="09:00" />
-            </Field>
-            <Field label={t('Ends (optional)')}>
-              <input name="endTime" type="time" />
-            </Field>
-            <Field label={t('Call time for the team (optional)')}>
-              <input name="callTime" type="time" />
-            </Field>
-            <div className="full">
-              <Field label={t('Series (optional)')}>
-                <input name="series" />
-              </Field>
-            </div>
-            <div className="form-actions">
-              <span />
-              <button className="primary">{t('Create plan')}</button>
-            </div>
-          </form>
-        </Modal>
-      )}
+      {adding && <NewPlan onClose={() => setAdding(false)} />}
 
       {team && (
         <Modal title={isNewTeam ? t('Add team') : t('Edit team')} onClose={() => setTeam(null)}>
