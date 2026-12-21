@@ -83,7 +83,7 @@ export default function App() {
   else if (section === 'groups') page = id ? <GroupDetail id={id} /> : <Groups />
   else if (section === 'calendar') page = <Calendar />
   else if (section === 'checkins') page = <CheckIns />
-  else if ((section === 'finance' || section === 'giving') && admin) page = <Finance />
+  else if (section === 'finance' || section === 'giving') page = <Finance />
   else if (section === 'settings') page = <Settings />
   else page = <Dashboard />
 
@@ -95,7 +95,7 @@ export default function App() {
           {db.churchName}
         </div>
         <div className="nav-links">
-          {NAV.filter(([path]) => admin || path !== 'finance').map(([path, label]) => (
+          {NAV.map(([path, label]) => (
             <a key={path} href={`#/${path}`} className={section === path ? 'active' : ''}>
               <Icon name={(path === 'finance' ? 'giving' : path || 'home') as IconName} />
               {path === 'settings' && !admin ? 'Account' : label}

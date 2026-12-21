@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useIsAdmin } from '../auth'
 import { remove, save, uid, update, useDB } from '../store'
 import type { Donation } from '../types'
 import { Avatar, Empty, Field, Header, Modal, byName, downloadFile, fmtDate, formData, fullName, money, toast, today } from '../ui'
@@ -6,9 +7,10 @@ import { Avatar, Empty, Field, Header, Modal, byName, downloadFile, fmtDate, for
 const METHODS = ['Cash', 'Mobile money', 'Bank transfer', 'Check', 'Card', 'Other']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-/** Contributions (cotisations) logged by administrators. Hidden from everyone else. */
+/** Contributions (cotisations). Everyone can read them; only administrators record or change them. */
 export default function Finance() {
   const db = useDB()
+  const admin = useIsAdmin()
   const thisYear = today().slice(0, 4)
   const years = [...new Set([thisYear, ...db.donations.map((d) => d.date.slice(0, 4))])].sort().reverse()
   const [year, setYear] = useState(thisYear)
@@ -58,7 +60,7 @@ export default function Finance() {
 
   return (
     <>
-      <Header title="Finance" sub="Log member contributions (cotisations). Only administrators can see this page.">
+      <Header title="Finance" sub={admin ? 'Log member contributions (cotisations). Everyone can view them; only administrators can change them.' : 'Member contributions (cotisations). Recorded by your administrators.'}>
         <select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month">
           <option value="">Whole year</option>
           {MONTHS.map((m, i) => (
@@ -72,11 +74,13 @@ export default function Finance() {
             <option key={y}>{y}</option>
           ))}
         </select>
-        <button onClick={() => setManaging(true)}>Categories</button>
+        <button className="admin-only" onClick={() => setManaging(true)}>
+          Categories
+        </button>
         <button onClick={exportCsv} disabled={!list.length}>
           Export CSV
         </button>
-        <button className="primary" onClick={() => record()}>
+        <button className="primary admin-only" onClick={() => record()}>
           Record contribution
         </button>
       </Header>
@@ -114,7 +118,7 @@ export default function Finance() {
               </thead>
               <tbody>
                 {list.map((d) => (
-                  <tr key={d.id} className="click" onClick={() => setEditing(d)}>
+                  <tr key={d.id} className={admin ? 'click' : ''} onClick={() => admin && setEditing(d)}>
                     <td>{fmtDate(d.date, { month: 'short', day: 'numeric' })}</td>
                     <td>{memberName(d.personId)}</td>
                     <td>{categoryName(d.fundId)}</td>
@@ -138,7 +142,7 @@ export default function Finance() {
                   <li key={p.id}>
                     <Avatar name={fullName(p)} />
                     <div className="grow">{fullName(p)}</div>
-                    <button className="sm" onClick={() => record(p.id)}>
+                    <button className="sm admin-only" onClick={() => record(p.id)}>
                       Record
                     </button>
                   </li>
