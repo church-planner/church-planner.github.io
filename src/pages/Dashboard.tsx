@@ -36,7 +36,9 @@ export default function Dashboard() {
   const arrival = (status === 'confirmed' || status === 'pending') && plan?.callTime
   const mainTime = arrival || plan?.time
   const others = mine.filter((m) => m !== next)
-  const later = others.slice(0, 3)
+  // A phone shows less at once: the next service first, the rest one tap away.
+  const phone = matchMedia('(max-width: 640px)').matches
+  const later = others.slice(0, phone ? 2 : 3)
 
   const rehearsal = db.events
     .filter((e) => e.date >= now && /rehears|répét|repet/i.test(e.title))
@@ -44,6 +46,7 @@ export default function Dashboard() {
   // Songs are shown one service at a time, so a busy week never becomes one long mixed list.
   const [pick, setPick] = useState('')
   const [showAll, setShowAll] = useState(false)
+  const [more, setMore] = useState(false)
   const hasSongs = (p: Plan) => p.items.some((i) => i.type === 'song')
   const weekEnd = new Date((plan?.date ?? now) + 'T00:00')
   weekEnd.setDate(weekEnd.getDate() + 7)
@@ -55,7 +58,7 @@ export default function Dashboard() {
     if (i.type === 'header') heading = i.title
     return i.type === 'song' ? [{ ...i, section: heading }] : []
   })
-  const LIMIT = 6
+  const LIMIT = phone ? 3 : 6
   const shown = showAll ? songs : songs.slice(0, LIMIT)
 
   const player = useRef<HTMLDialogElement>(null)
@@ -252,6 +255,10 @@ export default function Dashboard() {
         <div className="stack">
           {admin && <Attention plans={upcoming} />}
 
+          <button className="home-more-toggle" aria-expanded={more} onClick={() => setMore(!more)}>
+            {more ? t('Show less') : t('More: chat, cotisations, days off, birthdays')}
+          </button>
+          <div className={more ? 'home-more open' : 'home-more'}>
           <ChatTeaser />
 
           {admin ? (
@@ -275,6 +282,7 @@ export default function Dashboard() {
           <Availability />
 
           <Birthdays />
+          </div>
         </div>
       </div>
     </>

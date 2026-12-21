@@ -1819,3 +1819,21 @@ a.song-main { text-decoration:none; color:inherit; }
 .screening button, .screen-history summary {min-height:44px}
 .screen-history summary {cursor:pointer; color:var(--accent); padding:.8rem 0; font-weight:600}
 .screen-history > div {padding:.6rem 0; border-top:1px solid var(--line); overflow-wrap:anywhere; font-size:.9rem}
+
+/* Keep the screening modal above phone navigation and outside the page animation. */
+.page:has(.screening), .page .overlay:has(.screening) { animation:none; }
+.overlay:has(.screening) { z-index:200; overscroll-behavior:contain; }
+
+.screening .screen-dual {display:flex; gap:.65rem; align-items:center; min-height:44px; font-size:.9rem}
+.screening .screen-dual input {width:21px; height:21px; flex:none; accent-color:var(--accent)}
+.screening .screen-hold, .screening .screen-history {overflow-wrap:anywhere}
+
+/* Phone home page: the next service first, everything secondary behind one button */
+.home-more { display:contents; }
+.home-more-toggle { display:none; }
+@media screen and (max-width:640px) {
+  .hero .hero-actions { display:none; }
+  .home-more-toggle { display:flex; width:100%; justify-content:center; }
+  .home-more { display:none; }
+  .home-more.open { display:grid; gap:1rem; }
+}

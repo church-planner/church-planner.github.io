@@ -17,3 +17,25 @@ export function toggleStep(steps: number, flag: number, held = false) {
 export function reviewChange(steps: number, held: boolean) {
   return { steps: steps & prerequisites, held: !held }
 }
+
+export type Activity = {
+  action?: 'step' | 'dual_on' | 'dual_off' | 'first' | 'second' | 'cancel'
+  cancelled?: boolean
+  actor: string
+  email: string | null
+  at: string
+  before: number
+  after: number
+  review: boolean | null
+}
+
+export function approvalRemoved(event: Activity) {
+  return !!(event.before & approval) && !(event.after & approval)
+}
+
+// One action can affect several steps, including an automatic loss of approval.
+export function matchesActivity(event: Activity, filter: number) {
+  if (filter === -1) return event.review != null
+  if (filter === approval && (event.cancelled || (event.action && event.action !== 'step'))) return true
+  return !filter || !!((event.before ^ event.after) & filter)
+}
