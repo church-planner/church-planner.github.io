@@ -1750,3 +1750,26 @@ a.song-main { text-decoration:none; color:inherit; }
 /* Profile photo on the account button and in its menu */
 :is(.profile-btn, .profile-face) { overflow: hidden; }
 :is(.profile-btn, .profile-face) img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+
+/* Team access (Settings) */
+.team-facts { display:flex; flex-wrap:wrap; gap:.4rem; margin:.7rem 0 .9rem; }
+.team-invite { display:grid; gap:.45rem; padding:.9rem; border-radius:14px; background:var(--sunken); }
+.team-invite small { color:var(--muted); font-size:.8rem; }
+.team-label { margin:1.1rem 0 .3rem; }
+.team-list { list-style:none; margin:0; padding:0; }
+.team-row { display:flex; align-items:center; gap:.75rem; padding:.7rem 0; border-top:1px solid var(--line); }
+.team-row:first-child { border-top:0; }
+.team-row.waiting { padding:.7rem .75rem; border:0; border-radius:12px; background:#fdf3e2; margin-bottom:.35rem; }
+.team-row .avatar { flex:none; }
+.team-who { display:grid; gap:.05rem; min-width:0; overflow-wrap:anywhere; }
+.team-who strong { font-weight:650; }
+.team-who em { font-style:normal; font-weight:500; color:var(--muted); font-size:.82rem; }
+.team-who span { font-size:.82rem; color:var(--muted); }
+.team-who .team-hint { color:#8a4b00; }
+.team-actions { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:.35rem; }
+.team-foot { margin:.9rem 0 0; font-size:.82rem; color:var(--muted); }
+@media screen and (max-width:640px) {
+  .team-row { flex-wrap:wrap; }
+  .team-who { flex:1 1 60%; }
+  .team-actions { flex:1 1 100%; justify-content:flex-start; padding-left:calc(40px + .75rem); }
+}

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth'
 import { APP_URL, supabase } from '../cloud'
 import { t } from '../i18n'
-import { formData } from '../ui'
+import { useDB } from '../store'
+import { Avatar, formData, fullName } from '../ui'
 
 interface Member {
   user_id: string
@@ -15,6 +16,7 @@ const ROLE_LABEL: Record<Member['role'], string> = { admin: 'Admin', staff: 'Vie
 /** Admin-only list of everyone who has signed up, with approve / role / remove controls. */
 export default function Team() {
   const auth = useAuth()
+  const db = useDB()
   const [members, setMembers] = useState<Member[]>([])
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -81,10 +83,51 @@ export default function Team() {
     await load()
   }
 
+  const person = (m: Member) => db.people.find((p) => p.email.trim().toLowerCase() === m.email.trim().toLowerCase())
+  const waiting = members.filter((m) => m.role === 'pending')
+  const active = members.filter((m) => m.role !== 'pending').sort((x, y) => Number(y.role === 'admin') - Number(x.role === 'admin'))
+  const admins = active.filter((m) => m.role === 'admin').length
+
+  const row = (m: Member) => {
+    const p = person(m)
+    const mine = m.user_id === me
+    return (
+      <li key={m.user_id} className={m.role === 'pending' ? 'team-row waiting' : 'team-row'}>
+        <Avatar name={p ? fullName(p) : m.email} photo={p?.photo} />
+        <div className="grow team-who">
+          <strong>
+            {p ? fullName(p) : m.email} {mine && <em>{t('(you)')}</em>}
+          </strong>
+          {p ? <span>{m.email}</span> : <span className="team-hint">{t('Not in People yet, so they get no serving emails')}</span>}
+        </div>
+        {m.role === 'pending' ? (
+          <span className="team-actions">
+            <button className="primary sm" onClick={() => void setRole(m, 'staff')}>{t('Approve')}</button>
+            <button className="ghost sm danger" onClick={() => void removeMember(m)}>{t('Remove')}</button>
+          </span>
+        ) : mine ? (
+          <span className="fact you">{t(ROLE_LABEL[m.role])}</span>
+        ) : (
+          <span className="team-actions">
+            <span className="seg small" role="group" aria-label={t('Access for {email}', { email: m.email })}>
+              <button className={m.role === 'staff' ? 'on' : ''} aria-pressed={m.role === 'staff'} onClick={() => m.role !== 'staff' && void setRole(m, 'staff')}>{t('View only')}</button>
+              <button className={m.role === 'admin' ? 'on' : ''} aria-pressed={m.role === 'admin'} onClick={() => m.role !== 'admin' && void setRole(m, 'admin')}>{t('Admin')}</button>
+            </span>
+            <button className="ghost sm" onClick={() => void resetMfa(m)}>{t('Reset 2-step')}</button>
+            <button className="ghost sm danger" onClick={() => void removeMember(m)}>{t('Remove')}</button>
+          </span>
+        )}
+      </li>
+    )
+  }
+
   return (
-    <div className="card">
+    <div className="card team">
       <div className="spread">
-        <h2 style={{ margin: 0 }}>{t('Team access')}</h2>
+        <div>
+          <span className="eyebrow">{t('Who can sign in')}</span>
+          <h2 style={{ margin: 0 }}>{t('Team access')}</h2>
+        </div>
         <button className="sm" onClick={() => void load()}>
           {t('Refresh')}
         </button>
@@ -95,61 +138,40 @@ export default function Team() {
         </p>
       ) : (
         <>
-          <p className="muted small" style={{ marginTop: '.5rem' }}>
-            {t('Invited people can view everything. Make someone an admin to let them edit.')}
-          </p>
+          <div className="team-facts">
+            <span className="fact">{t('{n} with access', { n: active.length })}</span>
+            <span className="fact ok">{admins === 1 ? t('1 admin') : t('{n} admins', { n: admins })}</span>
+            {waiting.length > 0 && <span className="fact wait">{t('{n} waiting for approval', { n: waiting.length })}</span>}
+          </div>
+
           <form
-            className="row"
-            style={{ margin: '.75rem 0' }}
+            className="team-invite"
             onSubmit={(e) => {
               const form = e.currentTarget
               void invite(formData(e).email.trim().toLowerCase(), form)
             }}
           >
-            <input className="grow" name="email" type="email" placeholder={t('name@example.com')} aria-label={t('Email to invite')} required />
-            <button className="primary" disabled={sending}>
-              {sending ? t('Sending…') : t('Send invite')}
-            </button>
+            <label className="label" htmlFor="invite-email">{t('Invite someone by email')}</label>
+            <div className="row">
+              <input id="invite-email" className="grow" name="email" type="email" placeholder={t('name@example.com')} required />
+              <button className="primary" disabled={sending}>
+                {sending ? t('Sending…') : t('Send invite')}
+              </button>
+            </div>
+            <small>{t('They start as view only: they see everything and answer their own requests.')}</small>
           </form>
           {error && <p className="notice bad">{error}</p>}
           {notice && <p className="notice good">{notice}</p>}
-          <ul className="items" style={{ marginTop: '.5rem' }}>
-            {members.map((m) => (
-              <li key={m.user_id} className="wrap">
-                <div className="grow member-email">
-                  {m.email} {m.user_id === me && <span className="muted small">{t('(you)')}</span>}
-                </div>
-                <span className={`badge ${m.role === 'pending' ? 'pending' : ''}`}>{t(ROLE_LABEL[m.role] ?? m.role)}</span>
-                {m.user_id !== me && (
-                  <>
-                    {m.role === 'pending' && (
-                      <button className="primary sm" onClick={() => void setRole(m, 'staff')}>
-                        {t('Approve')}
-                      </button>
-                    )}
-                    {m.role === 'staff' && (
-                      <button className="sm" onClick={() => void setRole(m, 'admin')}>
-                        {t('Make admin')}
-                      </button>
-                    )}
-                    {m.role === 'admin' && (
-                      <button className="sm" onClick={() => void setRole(m, 'staff')}>
-                        {t('Make view only')}
-                      </button>
-                    )}
-                    {m.role !== 'pending' && (
-                      <button className="ghost sm" onClick={() => void resetMfa(m)}>
-                        {t('Reset 2-step')}
-                      </button>
-                    )}
-                    <button className="ghost sm danger" onClick={() => void removeMember(m)}>
-                      {t('Remove')}
-                    </button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
+
+          {waiting.length > 0 && (
+            <>
+              <h3 className="label team-label">{t('Waiting for approval')}</h3>
+              <ul className="team-list">{waiting.map(row)}</ul>
+            </>
+          )}
+          <h3 className="label team-label">{t('Has access')}</h3>
+          <ul className="team-list">{active.map(row)}</ul>
+          <p className="team-foot">{t('Admins can edit everything, including money and this page. Keep at least two, in case one is away.')}</p>
         </>
       )}
     </div>
