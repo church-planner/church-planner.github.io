@@ -44,7 +44,11 @@ function deletePerson(id: string) {
 
 type Filter = 'all' | 'singers' | 'musicians' | 'noemail'
 
-export default function People() {
+export default function People({ id }: { id?: string }) {
+  return id ? <PersonDetail id={id} /> : <PeopleList />
+}
+
+function PeopleList() {
   const db = useDB()
   const admin = useIsAdmin()
   const [q, setQ] = useState('')
@@ -66,7 +70,6 @@ export default function People() {
     .filter((p) => filter === 'all' || (p.status !== 'inactive' && (filter === 'singers' ? !!p.voice : filter === 'musicians' ? !!p.instrument : !p.email.trim())))
     .filter((p) => !needle || `${fullName(p)} ${p.email} ${p.phone} ${partOf(p)}`.toLowerCase().includes(needle))
     .sort((x, y) => Number(x.status === 'inactive') - Number(y.status === 'inactive') || byName(x, y))
-  const isNew = editing ? !db.people.some((p) => p.id === editing.id) : false
   const mixed = db.people.some((p) => p.status !== 'member')
   const tabs: [Filter, string][] = [['all', 'All'], ['singers', 'Singers'], ['musicians', 'Musicians']]
   if (admin && count.noemail > 0) tabs.push(['noemail', 'No email'])
@@ -112,7 +115,7 @@ export default function People() {
               const roles = [p.voice && t(p.voice), ...(p.instrument ?? '').split(',').map((x) => x.trim())].filter(Boolean) as string[]
               return (
                 <li key={p.id} className={p.status === 'inactive' ? 'inactive' : undefined}>
-                  <button type="button" className="song-main" onClick={() => setEditing(p)}>
+                  <a className="song-main" href={`#/people/${p.id}`}>
                     <Avatar name={fullName(p)} />
                     <span className="song-text">
                       <strong>
@@ -129,7 +132,7 @@ export default function People() {
                         p.status !== 'inactive' && <small className="facts">{t('Not scheduled')}</small>
                       )}
                     </span>
-                  </button>
+                  </a>
                   <span className="contact">
                     {p.phone.trim() && (
                       <a className="listen out" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>
@@ -151,13 +154,23 @@ export default function People() {
         )}
       </div>
 
-      {editing && (
+      {editing && <PersonEditor person={editing} onClose={() => setEditing(null)} />}
+    </>
+  )
+}
+
+/** The add / edit form, shared by the list and the person page. */
+function PersonEditor({ person: editing, onClose, onDelete }: { person: Person; onClose: () => void; onDelete?: () => void }) {
+  const db = useDB()
+  const isNew = !db.people.some((p) => p.id === editing.id)
+  const setEditing = (_: null) => onClose()
+  return (
         <Modal title={isNew ? t('Add person') : t('Edit person')} onClose={() => setEditing(null)}>
           <form
             className="form"
             onSubmit={(e) => {
               const f = formData(e)
-              save('people', { ...editing, ...f, status: f.status as PersonStatus })
+              save('people', { ...editing, ...f, status: f.status as PersonStatus, sex: f.sex as Person['sex'] })
               setEditing(null)
             }}
           >
@@ -173,8 +186,15 @@ export default function People() {
             <Field label={t('Phone')}>
               <input name="phone" defaultValue={editing.phone} />
             </Field>
-            <Field label={t('Birthdate')}>
-              <input name="birthdate" type="date" defaultValue={editing.birthdate} />
+            <Field label={t('Date of birth (optional)')}>
+              <input name="birthdate" type="date" defaultValue={editing.birthdate} max={today()} />
+            </Field>
+            <Field label={t('Sex (optional)')}>
+              <select name="sex" defaultValue={editing.sex ?? ''}>
+                <option value="">{t('Not given')}</option>
+                <option value="female">{t('Female')}</option>
+                <option value="male">{t('Male')}</option>
+              </select>
             </Field>
             <Field label={t('Status')}>
               <select name="status" defaultValue={editing.status}>
@@ -212,6 +232,7 @@ export default function People() {
                     if (confirm(t('Delete {name}? They will be removed from teams, groups and attendance.', { name: fullName(editing) }))) {
                       deletePerson(editing.id)
                       setEditing(null)
+                      onDelete?.()
                     }
                   }}
                 >
@@ -222,7 +243,107 @@ export default function People() {
             </div>
           </form>
         </Modal>
-      )}
+  )
+}
+
+const age = (birthdate: string, now: string) => {
+  const years = Number(now.slice(0, 4)) - Number(birthdate.slice(0, 4))
+  return now.slice(5) < birthdate.slice(5) ? years - 1 : years
+}
+
+/** One person on their own page: how to reach them, what they do, and when they serve. */
+function PersonDetail({ id }: { id: string }) {
+  const db = useDB()
+  const admin = useIsAdmin()
+  const [editing, setEditing] = useState(false)
+  const p = db.people.find((x) => x.id === id)
+  if (!p)
+    return (
+      <Empty>
+        {t('Person not found.')} <a href="#/people">{t('Back to people')}</a>
+      </Empty>
+    )
+  const now = today()
+  const name = fullName(p)
+  const turns = db.plans
+    .flatMap((pl) => pl.assignments.filter((a) => a.personId === p.id).map((a) => ({ plan: pl, a })))
+    .sort((x, y) => (x.plan.date + x.plan.time).localeCompare(y.plan.date + y.plan.time))
+  const ahead = turns.filter((x) => x.plan.date >= now)
+  const served = turns.filter((x) => x.plan.date < now && x.a.status !== 'declined').length
+  const groups = db.groups.filter((g) => g.memberIds.includes(p.id))
+  const away = (p.unavailable ?? []).filter((d) => d >= now).sort()
+  const hasBirth = /^\d{4}-\d{2}-\d{2}$/.test(p.birthdate)
+  const instruments = (p.instrument ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+  const facts: [string, string][] = [
+    [t('Voice'), p.voice ? t(p.voice) : ''],
+    [t('Instruments'), instruments.join(', ')],
+    [t('Birthday'), hasBirth ? fmtDate(p.birthdate, { month: 'long', day: 'numeric' }) + (admin ? ` · ${t('{n} years', { n: age(p.birthdate, now) })}` : '') : ''],
+    [t('Sex'), p.sex === 'female' ? t('Female') : p.sex === 'male' ? t('Male') : ''],
+  ]
+  const STATUS = { confirmed: ['ok', 'Confirmed'], pending: ['wait', 'No answer yet'], declined: ['bad', 'Declined'] } as const
+  return (
+    <>
+      <Header title={name}>
+        <a className="btn" href="#/people">← {t('All people')}</a>
+        <button className="admin-only" onClick={() => setEditing(true)}>{t('Edit person')}</button>
+      </Header>
+
+      <div className="card song-hero person-hero">
+        <Avatar name={name} />
+        <div className="grow">
+          <span className="eyebrow">{t(STATUS_LABEL[p.status] ?? p.status)}{ahead[0] ? ` · ${t('Next: {date} · {role}', { date: fmtDate(ahead[0].plan.date, { weekday: 'short', month: 'short', day: 'numeric' }), role: ahead[0].a.position })}` : ''}</span>
+          <div className="plan-times">
+            {facts.filter(([, v]) => v).map(([label, value]) => (
+              <span key={label}><small>{label}</small><strong>{value}</strong></span>
+            ))}
+            {facts.every(([, v]) => !v) && <span className="fact wait">{t('No section or instrument yet')}</span>}
+          </div>
+          <div className="song-actions">
+            {p.phone.trim() && <a className="btn" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>{t('Call')} · {p.phone.trim()}</a>}
+            {p.email.trim() && <a className="btn" href={`mailto:${encodeURIComponent(p.email.trim()).replace('%40', '@')}`}>{t('Email')}</a>}
+            {!p.email.trim() && admin && <span className="fact wait">{t('No email')}</span>}
+          </div>
+        </div>
+      </div>
+
+      <div className="two-col">
+        <div className="card">
+          <h2>{t('Serving')}</h2>
+          {ahead.length === 0 && <p className="muted">{t('Not scheduled')}</p>}
+          {ahead.slice(0, 6).map(({ plan, a }) => (
+            <a key={a.id} className="use-row" href={`#/services/${plan.id}`}>
+              <span className="next-date sm"><small>{fmtDate(plan.date, { month: 'short' })}</small><b>{fmtDate(plan.date, { day: 'numeric' })}</b></span>
+              <span className="grow"><strong>{plan.title}</strong><small>{[fmtDate(plan.date, { weekday: 'long' }), a.position].filter(Boolean).join(' · ')}</small></span>
+              <em className={`fact ${STATUS[a.status][0]}`}>{t(STATUS[a.status][1])}</em>
+            </a>
+          ))}
+          {ahead.length > 6 && <p className="muted small more-line">{t('+{n} more', { n: ahead.length - 6 })}</p>}
+          {served > 0 && <p className="muted small more-line">{t('Served {n} times before', { n: served })}</p>}
+        </div>
+        <div className="card">
+          <h2>{t('Groups')}</h2>
+          {groups.length === 0 ? <p className="muted">{t('Not in a group yet.')}</p> : (
+            <div className="picks">
+              {groups.map((g) => (
+                <a key={g.id} className="btn sm" href={`#/groups/${g.id}`}>{g.name}{g.leaderId === p.id ? ` · ${t('Leader')}` : ''}</a>
+              ))}
+            </div>
+          )}
+          {away.length > 0 && (
+            <>
+              <span className="label person-label">{t('Cannot serve')}</span>
+              <p className="person-away">{away.slice(0, 8).map((d) => fmtDate(d, { month: 'short', day: 'numeric' })).join(' · ')}</p>
+            </>
+          )}
+          {admin && p.notes && (
+            <>
+              <span className="label person-label">{t('Notes')}</span>
+              <p className="song-notes">{p.notes}</p>
+            </>
+          )}
+        </div>
+      </div>
+      {editing && <PersonEditor person={p} onClose={() => setEditing(false)} onDelete={() => (location.hash = '#/people')} />}
     </>
   )
 }

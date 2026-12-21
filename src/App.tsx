@@ -130,7 +130,7 @@ export default function App() {
 
   const admin = auth.role === 'admin'
   let page
-  if (section === 'people') page = <People />
+  if (section === 'people') page = <People id={id} />
   else if (section === 'services') page = id ? <PlanDetail id={id} edit={admin && sub === 'edit'} /> : <Services />
   else if (section === 'chat') page = <Chat />
   else if (section === 'songs') page = <Songs playlists={id === 'playlists'} id={id} />

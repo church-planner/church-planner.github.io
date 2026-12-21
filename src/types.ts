@@ -7,6 +7,8 @@ export interface Person {
   email: string
   phone: string
   birthdate: string
+  /** Optional. */
+  sex?: 'female' | 'male' | ''
   status: PersonStatus
   household: string
   notes: string
