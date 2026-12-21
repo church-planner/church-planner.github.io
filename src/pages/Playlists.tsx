@@ -6,7 +6,7 @@ import { Icon } from '../icons'
 import { spotifyCover, spotifyPlaylistId } from '../logic/song'
 import { remove, save, uid, useDB } from '../store'
 import type { Playlist } from '../types'
-import { Empty, Field, Header, Modal } from '../ui'
+import { Field, Header, Modal } from '../ui'
 
 const link = (id: string) => `https://open.spotify.com/playlist/${id}`
 
@@ -71,14 +71,15 @@ export default function Playlists() {
 
   return (
     <>
-      <Header title={t('Playlists')}>
+      <Header title={t('Playlists')} sub={t('Listen together on Spotify. Songs from these playlists are added to the library.')}>
+        {admin && playlists.length > 0 && <button disabled={importer.busy} onClick={() => void importer.refreshAll()}>{t('Refresh from Spotify')}</button>}
         {admin && <button className="primary" disabled={importer.busy} onClick={() => edit({ id: '', title: '', spotifyId: '' })}>{t('Add playlist')}</button>}
       </Header>
-      {admin && playlists.length > 0 && (
-        <div className="row">
-          <button disabled={importer.busy} onClick={() => void importer.refreshAll()}>{t('Refresh from Spotify')}</button>
-          {importer.connected && <button className="ghost" disabled={importer.busy} onClick={importer.disconnect}>{t('Disconnect Spotify')}</button>}
-        </div>
+      {admin && importer.connected && (
+        <p className="spotify-state">
+          <span className="fact ok">{t('Spotify connected')}</span>
+          <button className="ghost sm on-photo" disabled={importer.busy} onClick={importer.disconnect}>{t('Disconnect Spotify')}</button>
+        </p>
       )}
       {admin && importer.message && <p className="notice" role="status">{importer.message}</p>}
       {admin && importer.setup && (
@@ -93,39 +94,53 @@ export default function Playlists() {
           </form>
         </Modal>
       )}
-      <div className="stack playlist-list">
-        {!playlists.length && <div className="card"><Empty>{t('No playlists yet.')}</Empty></div>}
+      {!playlists.length && (
+        <div className="card playlist-empty">
+          <Icon name="songs" size={34} />
+          <h2>{t('No playlists yet.')}</h2>
+          <p className="muted">{admin
+            ? t('Add a Spotify playlist so the choir can listen to the songs before a service.')
+            : t('Your leader has not added a playlist yet.')}</p>
+          {admin && <button className="primary" onClick={() => edit({ id: '', title: '', spotifyId: '' })}>{t('Add playlist')}</button>}
+        </div>
+      )}
+      <div className="playlist-grid">
         {playlists.map(item => {
           const open = active === item.id
           const valid = /^[A-Za-z0-9]{22}$/.test(item.spotifyId)
           return (
-            <section key={item.id} className="card playlist">
+            <section key={item.id} className={open ? 'card playlist open' : 'card playlist'}>
               <div className="playlist-heading">
-                <Cover url={item.cover} />
-                <h2>{item.title}</h2>
-                {admin && <button className="ghost" disabled={importer.busy} onClick={() => edit(item)} aria-label={t('Edit playlist') + ' · ' + item.title}>{t('Edit playlist')}</button>}
+                <span className="playlist-art"><Cover url={item.cover} /></span>
+                <div className="playlist-text">
+                  <span className="eyebrow">{t('Spotify playlist')}</span>
+                  <h2>{item.title}</h2>
+                  {valid ? (
+                    <div className="playlist-actions">
+                      <button className="primary" aria-expanded={open} onClick={() => setActive(open ? '' : item.id)}>
+                        {open ? t('Hide player') : <>▶ {t('Play here')}</>}
+                      </button>
+                      <a className="btn" href={link(item.spotifyId)} target="_blank" rel="noopener noreferrer">
+                        {t('Open in Spotify')} <span aria-hidden="true">↗</span>
+                      </a>
+                    </div>
+                  ) : <p className="notice">{t('Paste a full open.spotify.com playlist link.')}</p>}
+                </div>
               </div>
-              {valid ? (
+              {valid && open && (
                 <>
-                  <div className="playlist-actions">
-                    <button className="primary" aria-expanded={open} onClick={() => setActive(open ? '' : item.id)}>
-                      {open ? t('Hide player') : t('Show player')}
-                    </button>
-                    <a className="btn" href={link(item.spotifyId)} target="_blank" rel="noopener noreferrer">
-                      {t('Open in Spotify')} <span aria-hidden="true">↗</span>
-                    </a>
-                    {admin && <button disabled={importer.busy} onClick={() => void importer.run(item.spotifyId)}>{t('Import songs')}</button>}
-                  </div>
-                  {open && (
-                    <>
-                      <iframe title={'Spotify · ' + item.title} src={`https://open.spotify.com/embed/playlist/${item.spotifyId}`}
-                        width="100%" height="352" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                        allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
-                      <p className="muted small">{t('Playback depends on Spotify. Open Spotify if the player only offers previews.')}</p>
-                    </>
-                  )}
+                  <iframe title={'Spotify · ' + item.title} src={`https://open.spotify.com/embed/playlist/${item.spotifyId}`}
+                    width="100%" height="352" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                    allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+                  <p className="muted small">{t('Playback depends on Spotify. Open Spotify if the player only offers previews.')}</p>
                 </>
-              ) : <p className="notice">{t('Paste a full open.spotify.com playlist link.')}</p>}
+              )}
+              {admin && (
+                <div className="playlist-admin">
+                  {valid && <button className="ghost sm" disabled={importer.busy} onClick={() => void importer.run(item.spotifyId)}>{t('Import songs')}</button>}
+                  <button className="ghost sm" disabled={importer.busy} onClick={() => edit(item)} aria-label={t('Edit playlist') + ' · ' + item.title}>{t('Edit playlist')}</button>
+                </div>
+              )}
             </section>
           )
         })}
