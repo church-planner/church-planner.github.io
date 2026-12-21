@@ -7,7 +7,7 @@ import { Field, Modal, byName, fullName, toast, today } from '../ui'
 
 /** Roles every service needs that belong to no music team. They live in a team called "Service". */
 const SERVICE_TEAM = 'Service'
-const SERVICE_ROLES = ['Preacher', 'Scripture Reading', 'Prayer', 'Announcements', 'Offering', 'Altar call', 'Closing']
+const SERVICE_ROLES = ['Prayer', 'Scripture Reading', 'Preacher', 'Altar call', 'Announcements', 'Offering', 'Closing']
 /** The role that leads each part of the usual order. The preacher is the one who shares the message. */
 const HINTS: Record<string, string> = { Preacher: 'Shares the message' }
 
@@ -40,21 +40,23 @@ export function usualOrder(minutes: number, songs: { song: Song; leadId: string 
   const perSong = songs.length ? Math.max(4, Math.round(worship / songs.length)) : 0
   const sung = perSong * songs.length
   const fixed = 5 + 5 + 5 + 10 + 5 + 5 + 10 + 5 + (songs.length ? sung : worship)
+  // This church's order: pre-service, prayer, worship, message, response, announcements, closing.
   return [
     mk('header', t('Pre-Service')),
     mk('item', t('Countdown'), 5),
+    mk('header', t('Prayer')),
+    mk('item', t('Prayer'), 5, who.Prayer),
     mk('header', t('Worship')),
     mk('item', t('Call to Worship'), 5),
     ...(songs.length ? songs.map((s) => mk('song', s.song.title, perSong, s.leadId, s.song.id)) : [mk('item', t('Praise and worship'), worship)]),
-    mk('item', t('Prayer'), 5, who.Prayer),
-    mk('header', t('Announcements')),
-    mk('item', t('Announcements'), 10, who.Announcements),
-    mk('item', t('Offering'), 5, who.Offering),
     mk('header', t('Message')),
     mk('item', t('Scripture Reading'), 5, who['Scripture Reading']),
     mk('item', t('Message'), Math.max(10, minutes - fixed), who.Preacher),
     mk('header', t('Response')),
     mk('item', t('Altar call'), 10, who['Altar call']),
+    mk('header', t('Announcements')),
+    mk('item', t('Announcements'), 10, who.Announcements),
+    mk('item', t('Offering'), 5, who.Offering),
     mk('header', t('Closing')),
     mk('item', t('Closing prayer'), 5, who.Closing),
   ]
