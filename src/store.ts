@@ -1,3 +1,4 @@
+import { SOCIALS, type Social } from './logic/socials'
 import { useSyncExternalStore } from 'react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { APP_URL, supabase } from './cloud'
@@ -32,6 +33,7 @@ export type SyncStatus = 'local' | 'loading' | 'saving' | 'saved' | 'offline'
 
 export const emptyDB = (): DB => ({
   churchName: 'My Church',
+  socials: {},
   currency: 'USD',
   timezone: '',
   reminders: true,
@@ -127,6 +129,7 @@ function queueDiff(prev: DB, next: DB) {
   if (
     prev.churchName !== next.churchName ||
     prev.currency !== next.currency ||
+    JSON.stringify(prev.socials ?? {}) !== JSON.stringify(next.socials ?? {}) ||
     prev.timezone !== next.timezone ||
     prev.reminders !== next.reminders
   )
@@ -136,6 +139,7 @@ function queueDiff(prev: DB, next: DB) {
       data: {
         churchName: next.churchName,
         currency: next.currency,
+        socials: next.socials ?? {},
         timezone: next.timezone,
         reminders: next.reminders,
         // Lets serving emails link back to the published app.
@@ -152,6 +156,13 @@ function applyRow(d: DB, row: Row) {
     const s = row.data as Partial<DB>
     if (typeof s.churchName === 'string') d.churchName = s.churchName
     if (typeof s.currency === 'string') d.currency = s.currency
+    if (s.socials && typeof s.socials === 'object') {
+      d.socials = {}
+      for (const kind of Object.keys(SOCIALS) as Social[]) {
+        const link = (s.socials as Record<string, unknown>)[kind]
+        if (typeof link === 'string' && link.length <= 300) d.socials[kind] = link
+      }
+    }
     if (typeof s.timezone === 'string') d.timezone = s.timezone
     if (typeof s.reminders === 'boolean') d.reminders = s.reminders
     return

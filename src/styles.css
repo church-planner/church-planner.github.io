@@ -1002,3 +1002,16 @@ input, select, textarea { font-weight:500; }
   .foot-brand { grid-column:1 / -1; max-width:none; font-size:1.15rem; }
   .site-foot nav a { font-size:.92rem; min-height:32px; display:flex; align-items:center; }
 }
+
+/* Footer: social icons */
+.site-foot { grid-template-columns:minmax(12rem,1.6fr) repeat(3,minmax(0,1fr)) auto; }
+.foot-social { display:grid; gap:.7rem; }
+.foot-social strong { font-stretch:86%; font-weight:700; }
+.foot-social div { display:flex; gap:.5rem; flex-wrap:wrap; }
+.foot-social a { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; background:#fff; color:var(--accent-strong); transition:transform .15s var(--ease); }
+.foot-social a:hover { transform:translateY(-2px); }
+@media screen and (max-width:860px) {
+  .site-foot { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .foot-social { grid-column:1 / -1; }
+  .foot-social a { width:44px; height:44px; }
+}

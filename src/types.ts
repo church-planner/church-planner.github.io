@@ -148,6 +148,8 @@ export interface Playlist {
 
 export interface DB {
   playlists: Playlist[]
+  /** Links to the church's social pages, shown in the footer. */
+  socials: import('./logic/socials').Socials
   churchName: string
   currency: string
   /** IANA zone, e.g. Africa/Kigali; reminders are timed against it. */

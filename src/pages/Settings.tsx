@@ -1,3 +1,4 @@
+import { SOCIALS, socialUrl, type Social } from '../logic/socials'
 import { useRef } from 'react'
 import { sampleDB } from '../seed'
 import { useIsAdmin } from '../auth'
@@ -69,6 +70,23 @@ export default function Settings() {
                 onChange={(e) => update((d) => (d.currency = e.target.value.toUpperCase()))}
               />
             </Field>
+          </div>
+        </div>
+
+        <div className="card">
+          <h2>{t('Social media')}</h2>
+          <p className="muted small">{t('Paste the full link to each page. Empty ones are hidden.')}</p>
+          <div className="form" style={{ marginTop: '.8rem' }}>
+            {(Object.keys(SOCIALS) as Social[]).map((kind) => {
+              const value = db.socials?.[kind] ?? ''
+              return (
+                <Field key={kind} label={SOCIALS[kind][0]}>
+                  <input inputMode="url" maxLength={300} value={value} placeholder={`https://${SOCIALS[kind][1][0]}/…`}
+                    onChange={(e) => update((d) => { d.socials = { ...d.socials, [kind]: e.target.value } })} />
+                  {value.trim() && !socialUrl(kind, value) && <small className="notice bad">{t('This link is not recognised.')}</small>}
+                </Field>
+              )
+            })}
           </div>
         </div>
 

@@ -1,3 +1,4 @@
+import { SOCIALS, socialUrl, type Social } from './logic/socials'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
 import { t } from './i18n'
@@ -30,6 +31,14 @@ const NAV = [
   ['finance', 'Cotisations'],
   ['settings', 'Settings'],
 ] as const
+
+// Simple one-path glyphs for each platform.
+const SOCIAL_ICON: Record<Social, string> = {
+  facebook: 'M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.400-3.9 4v2.200H8v3h2.500V21z',
+  instagram: 'M12 7.300a4.700 4.700 0 1 0 0 9.400 4.700 4.700 0 0 0 0-9.400zm0 7.700a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm6-7.900a1.100 1.100 0 1 1-2.200 0 1.100 1.100 0 0 1 2.200 0zM16.500 3h-9A4.500 4.500 0 0 0 3 7.500v9A4.500 4.500 0 0 0 7.500 21h9a4.500 4.500 0 0 0 4.500-4.500v-9A4.500 4.500 0 0 0 16.500 3zm2.800 13.500a2.800 2.800 0 0 1-2.800 2.800h-9a2.800 2.800 0 0 1-2.800-2.800v-9a2.800 2.800 0 0 1 2.800-2.800h9a2.800 2.800 0 0 1 2.800 2.800z',
+  youtube: 'M21.600 7.200a2.500 2.500 0 0 0-1.800-1.800C18.200 5 12 5 12 5s-6.200 0-7.800.4A2.500 2.500 0 0 0 2.400 7.200C2 8.800 2 12 2 12s0 3.200.4 4.800a2.500 2.500 0 0 0 1.800 1.800C5.800 19 12 19 12 19s6.200 0 7.800-.4a2.500 2.500 0 0 0 1.800-1.800c.4-1.600.4-4.800.4-4.800s0-3.200-.4-4.800zM10 15V9l5.200 3z',
+  tiktok: 'M16.500 3h-3v12.200a2.600 2.600 0 1 1-2.600-2.600c.3 0 .5 0 .8.100V9.600a5.600 5.600 0 1 0 4.800 5.600V9.300a7 7 0 0 0 4 1.300v-3a4 4 0 0 1-4-4.600z',
+}
 
 const SYNC_LABEL: Record<SyncStatus, string> = {
   local: '',
@@ -120,6 +129,8 @@ export default function App() {
   else if (section === 'settings') page = <Settings />
   else page = <Dashboard />
 
+  const socialLinks = (Object.keys(SOCIALS) as Social[]).map(kind => [kind, socialUrl(kind, db.socials?.[kind])] as const).filter(([, url]) => url)
+
   return (
     <div className={admin ? 'app' : 'app view-only'}>
       {/* The same drifting worship photos as the sign-in screen, behind every page. */}
@@ -183,6 +194,18 @@ export default function App() {
               ))}
             </nav>
           ))}
+          {socialLinks.length > 0 && (
+            <div className="foot-social">
+              <strong>{t('Connect with us')}</strong>
+              <div>
+                {socialLinks.map(([kind, url]) => (
+                  <a key={kind} href={url} target="_blank" rel="noopener noreferrer" aria-label={SOCIALS[kind][0]} title={SOCIALS[kind][0]}>
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={SOCIAL_ICON[kind]} /></svg>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
           <small>© {new Date().getFullYear()} {db.churchName}</small>
         </footer>
       </main>
