@@ -1,3 +1,4 @@
+import { outsideChoir } from '../logic/roster'
 import { Fragment, useState } from 'react'
 import { useIsAdmin } from '../auth'
 import { t } from '../i18n'
@@ -50,8 +51,9 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
   const groupOf = (id: string) => groups.findIndex((g) => g.memberIds.includes(id))
   const groupName = (id: string) => groups[groupOf(id)]?.name ?? t('Not in a group')
   const place = (id: string) => (groupOf(id) < 0 ? 99 : groupOf(id))
+  const guests = outsideChoir(db.groups)
   const roster = db.people
-    .filter((p) => p.status === 'member' || marks.has(p.id))
+    .filter((p) => (p.status === 'member' && !guests.has(p.id)) || marks.has(p.id) || roleOf.has(p.id))
     .sort((a, b) => Number(roleOf.has(b.id)) - Number(roleOf.has(a.id)) || (roleOf.size ? 0 : place(a.id) - place(b.id)) || order(a.voice) - order(b.voice) || byName(a, b))
   // How often each person has been here (present or late) across everything of this kind marked so far.
   const history = new Map<string, { n: number; here: number }>()

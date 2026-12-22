@@ -47,6 +47,8 @@ export interface Team {
   positions: string[]
   /** Roles filled only now and then: they are not an open spot when nobody holds them. */
   optional?: string[]
+  /** Who usually takes a role (role name → person id). A new plan starts with them in it. */
+  usual?: Record<string, string>
 }
 
 export interface PlanItem {
@@ -105,6 +107,8 @@ export interface GroupSession {
 }
 
 export interface Group {
+  /** Not part of the choir (the preachers): its members are left out of contributions and attendance. */
+  outsideChoir?: boolean
   id: string
   name: string
   description: string

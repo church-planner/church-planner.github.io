@@ -74,3 +74,9 @@ export const openSpots = (teams: TeamRoster[]) => teams.reduce((n, t) => n + t.s
 export function requiredFor(plan: Pick<Plan,'requiredRoles'>, team: Team) {
   return plan.requiredRoles?.[team.id] ?? team.positions.filter(p => !optionalRoles(team).includes(p))
 }
+
+/** People who only belong to groups outside the choir (the preachers): not listed for contributions or attendance. */
+export function outsideChoir(groups: { memberIds: string[]; outsideChoir?: boolean }[]) {
+  const inChoir = new Set(groups.filter((g) => !g.outsideChoir).flatMap((g) => g.memberIds))
+  return new Set(groups.filter((g) => g.outsideChoir).flatMap((g) => g.memberIds).filter((id) => !inChoir.has(id)))
+}

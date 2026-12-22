@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { t } from '../i18n'
 import { remove, uid, update, useDB } from '../store'
 import type { Team } from '../types'
-import { Field, Modal } from '../ui'
+import { Field, Modal, byName, fullName } from '../ui'
 
 interface Line {
   key: string
@@ -11,6 +11,8 @@ interface Line {
   was: string
   name: string
   always: boolean
+  /** The person who usually takes it, or empty. */
+  usual: string
 }
 
 /** One team: its name and its roles, one per line. Renaming a role renames it on every plan too. */
@@ -19,7 +21,7 @@ export default function TeamEditor({ team, onClose }: { team: Team; onClose: () 
   const isNew = !db.teams.some((x) => x.id === team.id)
   const [name, setName] = useState(team.name)
   const [lines, setLines] = useState<Line[]>(() =>
-    team.positions.map((p) => ({ key: uid(), was: p, name: p, always: !optionalRoles(team).includes(p) })),
+    team.positions.map((p) => ({ key: uid(), was: p, name: p, always: !optionalRoles(team).includes(p), usual: team.usual?.[p] ?? '' })),
   )
   const [adding, setAdding] = useState('')
   const [error, setError] = useState('')
@@ -37,7 +39,7 @@ export default function TeamEditor({ team, onClose }: { team: Team; onClose: () 
     const role = adding.trim()
     if (!role) return
     if (lines.some((l) => l.name.trim().toLowerCase() === role.toLowerCase())) return setError(t('That role is already in this team.'))
-    setLines((list) => [...list, { key: uid(), was: '', name: role, always: name.trim().toLowerCase() !== 'service' }])
+    setLines((list) => [...list, { key: uid(), was: '', name: role, always: name.trim().toLowerCase() !== 'service', usual: '' }])
     setAdding('')
     setError('')
   }
@@ -48,7 +50,7 @@ export default function TeamEditor({ team, onClose }: { team: Team; onClose: () 
     if (new Set(names).size !== names.length) return setError(t('Two roles have the same name.'))
     if (!name.trim()) return
     update((d) => {
-      const next: Team = { id: team.id, name: name.trim(), positions: clean.map((l) => l.name), optional: clean.filter((l) => !l.always).map((l) => l.name) }
+      const next: Team = { id: team.id, name: name.trim(), positions: clean.map((l) => l.name), optional: clean.filter((l) => !l.always).map((l) => l.name), usual: Object.fromEntries(clean.filter((l) => l.usual).map((l) => [l.name, l.usual])) }
       const i = d.teams.findIndex((x) => x.id === team.id)
       if (i >= 0) d.teams[i] = next
       else d.teams.push(next)
@@ -99,6 +101,10 @@ export default function TeamEditor({ team, onClose }: { team: Team; onClose: () 
                 >
                   ✕
                 </button>
+                <select className="usual" value={l.usual} aria-label={t('Who usually takes {role}', { role: l.name })} onChange={(e) => patch(l.key, { usual: e.target.value })}>
+                  <option value="">{t('Nobody in particular')}</option>
+                  {db.people.filter((x) => x.status === 'member').sort(byName).map((x) => <option key={x.id} value={x.id}>{t('Usually {name}', { name: fullName(x) })}</option>)}
+                </select>
               </li>
             ))}
           </ul>
@@ -119,7 +125,7 @@ export default function TeamEditor({ team, onClose }: { team: Team; onClose: () 
             />
             <button type="button" onClick={add} disabled={!adding.trim()}>{t('Add')}</button>
           </div>
-          <p className="muted small">{t('Untick “Every service” for a role you only fill now and then. It stops counting as an open spot.')}</p>
+          <p className="muted small">{t('Untick “Every service” for a role you only fill now and then. It stops counting as an open spot.')} {t('Pick who usually takes a role and new plans start with them in it.')}</p>
         </div>
 
         {error && <p className="notice bad" role="alert">{error}</p>}

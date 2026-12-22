@@ -1,3 +1,4 @@
+import { outsideChoir } from '../logic/roster'
 import { CorrectionHistory } from './CorrectionHistory'
 import { useState } from 'react'
 import { useIsAdmin } from '../auth'
@@ -124,7 +125,8 @@ function AdminCotisations() {
   const saved = monthByMember(db.donations, prefix)
 
   // Active choir members, plus anyone who already has an entry this month.
-  const roster = db.people.filter((p) => p.status === 'member' || saved.has(p.id)).sort(byName)
+  const guests = outsideChoir(db.groups)
+  const roster = db.people.filter((p) => (p.status === 'member' && !guests.has(p.id)) || saved.has(p.id)).sort(byName)
   const known = new Set(roster.map((p) => p.id))
   const other = [...saved.entries()].filter(([id]) => !known.has(id)).reduce((s, [, n]) => s + n, 0)
 

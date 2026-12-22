@@ -103,9 +103,14 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
     return () => { alive = false }
   }, [])
   const serviceTeam = db.teams.find((x) => x.name === SERVICE_TEAM)
+  // A role starts with the person who usually takes it (the preacher, say), when the team names one.
+  const usually = (team: typeof serviceTeam, position: string) => {
+    const id = team?.usual?.[position]
+    return id && db.people.some((x) => x.id === id && x.status === 'member') ? id : ''
+  }
   const [rows, setRows] = useState<Row[]>(() => [
-    ...[...new Set([...SERVICE_ROLES, ...(serviceTeam?.positions ?? [])])].map((position) => ({ key: uid(), teamId: '', position, personId: '' })),
-    ...db.teams.filter((x) => x.name !== SERVICE_TEAM).flatMap((team) => team.positions.map((position) => ({ key: uid(), teamId: team.id, position, personId: '' }))),
+    ...[...new Set([...SERVICE_ROLES, ...(serviceTeam?.positions ?? [])])].map((position) => ({ key: uid(), teamId: '', position, personId: usually(serviceTeam, position) })),
+    ...db.teams.filter((x) => x.name !== SERVICE_TEAM).flatMap((team) => team.positions.map((position) => ({ key: uid(), teamId: team.id, position, personId: usually(team, position) }))),
   ])
 
   const people = db.people.filter((p) => p.status === 'member').sort(byName)

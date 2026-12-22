@@ -2380,3 +2380,8 @@ main .member-main, main .member-main strong { color:var(--ink); }
 .svc-row .answer-due { white-space:nowrap; }
 .svc-row .answer-due::before { content:' · '; white-space:pre; color:var(--muted); font-weight:500; }
 @media screen and (max-width:640px) { .svc-row .answer-due { display:block; } .svc-row .answer-due::before { content:none; } }
+
+/* Teams: who usually takes a role */
+.role-lines li { flex-wrap:wrap; }
+.role-lines li select.usual { flex-basis:100%; margin:0 0 .35rem; font-size:.85rem; padding:.35rem .5rem; }
+.role-chips .fact b { font-weight:700; color:var(--ink); }

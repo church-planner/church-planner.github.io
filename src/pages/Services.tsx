@@ -8,7 +8,7 @@ import { daysUntil, groupPlans, planSummary, serviceTiming, takePlans, type Plan
 import { openSpots, optionalRoles, roster } from '../logic/roster'
 import { remove, save, uid, update, useDB } from '../store'
 import type { Assignment, Plan, Team } from '../types'
-import { Empty, Field, Header, Modal, fmtTime, formData, today } from '../ui'
+import { Empty, Field, Header, Modal, fmtTime, formData, fullName, today } from '../ui'
 import { Availability, MySchedule, useMe } from './Mine'
 import NewPlan from './NewPlan'
 import TeamEditor from './TeamEditor'
@@ -277,7 +277,10 @@ export default function Services() {
                 {x.positions.length ? (
                   <span className="role-chips">
                     {x.positions.map((p) => (
-                      <span key={p} className={optionalRoles(x).includes(p) ? 'fact sometimes' : 'fact'} title={optionalRoles(x).includes(p) ? t('Only when needed') : undefined}>{p}</span>
+                      <span key={p} className={optionalRoles(x).includes(p) ? 'fact sometimes' : 'fact'} title={optionalRoles(x).includes(p) ? t('Only when needed') : undefined}>
+                        {x.name === 'Service' ? t(p) : p}
+                        {db.people.some((who) => who.id === x.usual?.[p]) && <b> · {fullName(db.people.find((who) => who.id === x.usual?.[p]))}</b>}
+                      </span>
                     ))}
                   </span>
                 ) : (
