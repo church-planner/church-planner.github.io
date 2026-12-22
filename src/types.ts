@@ -37,6 +37,8 @@ export interface Song {
   timeSignature?: string
   /** Where to listen: a Spotify, Apple Music, YouTube or other web link. */
   link?: string
+  /** The words, typed or pasted in by an administrator. */
+  lyrics?: string
 }
 
 export interface Team {

@@ -9,7 +9,7 @@ import SongPicker from './SongPicker'
 import PlanTimes from './PlanTimes'
 import { flushNow, remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
-import { spotifyCover } from '../logic/song'
+import { lyricsSearch, spotifyCover } from '../logic/song'
 import { openSpots, roster } from '../logic/roster'
 import { daysUntil, planSummary } from '../logic/services'
 import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes, SongLink, partOf, fmtTime, today } from '../ui'
@@ -436,7 +436,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                         )
                       ))}
                   </div>
-                  {song && <span className="no-print song-listen"><SongLink url={song.link} /></span>}
+                  {song && <span className="no-print song-listen"><a className="listen out lyrics-link" href={song.lyrics ? `#/songs/${song.id}` : lyricsSearch(song)} {...(song.lyrics ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>{t('Lyrics')}</a><SongLink url={song.link} /></span>}
                   {item.type !== 'header' && (
                     <input
                       className="mins no-print"

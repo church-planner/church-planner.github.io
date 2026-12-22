@@ -52,3 +52,9 @@ export function spotifyCover(value: unknown): string | undefined {
     return
   }
 }
+
+/** A web search for a song's words. Nothing is stored: it only opens the search in a new tab. */
+export function lyricsSearch(song: { title: string; artist?: string; author?: string }): string {
+  const q = [song.title, song.artist || song.author, 'lyrics'].map((x) => (x ?? '').trim()).filter(Boolean).join(' ')
+  return 'https://www.google.com/search?q=' + encodeURIComponent(q)
+}

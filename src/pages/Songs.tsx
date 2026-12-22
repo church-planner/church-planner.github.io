@@ -3,10 +3,10 @@ import { useIsAdmin } from '../auth'
 import { youtubeThumb } from '../logic/embed'
 import { nextSetlist, songUsage, type Usage } from '../logic/library'
 import { lookupTrack, trackId, trackLink, type Recording } from '../logic/recording'
-import { spotifyCover } from '../logic/song'
+import { lyricsSearch, spotifyCover } from '../logic/song'
 import { useEffect, useState } from 'react'
 import { t } from '../i18n'
-import { remove, save, uid, useDB } from '../store'
+import { remove, save, uid, update, useDB } from '../store'
 import type { Song } from '../types'
 import { Empty, Field, Header, Modal, SongLink, fmtDate, formData, fullName, today } from '../ui'
 import { embedFor } from '../logic/embed'
@@ -190,6 +190,7 @@ function SongDetail({ id }: { id: string }) {
   const db = useDB()
   const playing = usePlaying()
   const [editing, setEditing] = useState(false)
+  const [words, setWords] = useState<string | null>(null)
   const s = db.songs.find((x) => x.id === id)
   if (!s)
     return (
@@ -243,6 +244,7 @@ function SongDetail({ id }: { id: string }) {
               <a className="btn" href={target.href} target="_blank" rel="noopener noreferrer">{t('Open in {name}', { name: t(target.label) })}</a>
             )}
             {!target && <span className="fact wait">{t('No link to listen yet')}</span>}
+            <a className="btn" href={s.lyrics ? '#lyrics' : lyricsSearch(s)} {...(s.lyrics ? { onClick: (e: React.MouseEvent) => { e.preventDefault(); document.getElementById('lyrics')?.scrollIntoView({ behavior: 'smooth' }) } } : { target: '_blank', rel: 'noopener noreferrer' })}>{t('Lyrics')}</a>
           </div>
         </div>
       </div>
@@ -265,6 +267,42 @@ function SongDetail({ id }: { id: string }) {
           {past.length > 0 && (<><span className="label">{t('Sung before ({n})', { n: past.length })}</span>{past.slice(0, 3).map(useRow)}</>)}
         </div>
       </div>
+      <div className="card lyrics-card" id="lyrics">
+        <div className="spread">
+          <h2>{t('Lyrics')}</h2>
+          <div className="row">
+            <a className="btn sm" href={lyricsSearch(s)} target="_blank" rel="noopener noreferrer">{t('Find the lyrics online')}</a>
+            <button className="sm admin-only" onClick={() => setWords(s.lyrics ?? '')}>{s.lyrics ? t('Edit lyrics') : t('Add lyrics')}</button>
+          </div>
+        </div>
+        {s.lyrics ? <p className="song-lyrics">{s.lyrics}</p> : <p className="muted">{t('No lyrics saved for this song yet.')}</p>}
+      </div>
+      {words !== null && (
+        <Modal title={t('Lyrics')} onClose={() => setWords(null)}>
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const text = words.replace(/\r\n/g, '\n').trim().slice(0, 12000)
+              update((d) => {
+                const target = d.songs.find((x) => x.id === s.id)
+                if (!target) return
+                if (text) target.lyrics = text
+                else delete target.lyrics
+              })
+              setWords(null)
+            }}
+          >
+            <strong>{s.title}</strong>
+            <textarea className="lyrics-box" autoFocus rows={14} maxLength={12000} value={words} onChange={(e) => setWords(e.target.value)} placeholder={t('Type or paste the words here')} aria-label={t('Lyrics')} />
+            <p className="muted small">{t('Everyone on the team can read these. Only add words your church is allowed to display.')}</p>
+            <div className="spread">
+              <button type="button" onClick={() => setWords(null)}>{t('Cancel')}</button>
+              <button className="primary">{t('Save')}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
       {editing && <SongEditor song={s} onClose={() => setEditing(false)} onDelete={() => (location.hash = '#/songs')} />}
     </>
   )

@@ -2121,3 +2121,11 @@ img.choir-mark { width:40px; height:40px; flex:none; object-fit:contain; backgro
 .pick-list > button { display:grid; grid-template-columns:minmax(0,1fr) 16px; gap:.6rem; align-items:center; text-align:left; width:100%; }
 .pick-list > button span { display:grid; }
 .day-panel > button { margin-top:.5rem; width:100%; }
+
+/* Lyrics: the words of a song, typed or pasted in by an administrator. */
+.lyrics-card { margin-top:1rem; }
+.lyrics-card h2 { margin:0; }
+.lyrics-card .spread { flex-wrap:wrap; gap:.5rem; margin-bottom:.75rem; }
+.song-lyrics { white-space:pre-wrap; margin:0; max-width:none; font-size:1.05rem; line-height:1.65; }
+.lyrics-box { width:100%; font:inherit; line-height:1.5; resize:vertical; min-height:12rem; }
+.song-listen { display:inline-flex; gap:.35rem; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
