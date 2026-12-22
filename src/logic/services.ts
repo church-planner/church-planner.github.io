@@ -57,6 +57,6 @@ export function planSummary(plan: Plan) {
     confirmed: n('confirmed'),
     pending: n('pending'),
     declined: n('declined'),
-    songs: plan.items.filter((i) => i.type === 'song').length,
+    songs: plan.items.filter((i) => i.type === 'song' && i.songId).length,
   }
 }

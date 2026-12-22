@@ -82,7 +82,7 @@ export function rotate(db:Input, month:string, responses:string[], simulate=fals
     const plan:Plan=old ? {...old,micTeam:vocals,assignments:[...old.assignments]} : {
       id:crypto.randomUUID(),micTeam:vocals,date,title:'Sunday Service',time:'09:00',endTime:'11:00',callTime:'08:25',series:'',
       assignments:[],items:order.map(([title,minutes])=>({id:crypto.randomUUID(),title,minutes,
-        type:minutes?'item':'header',notes:title.startsWith('Worship song')?'Dan or Roland to select song and lead.':''}))
+        type:!minutes?'header':title.startsWith('Worship song')?'song':'item',notes:title.startsWith('Worship song')?'Dan or Roland to select song and lead.':''}))
     }
     const occupied=plan.assignments.filter(a=>a.status!=='declined')
     const used=new Set(occupied.map(a=>a.personId))

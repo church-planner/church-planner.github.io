@@ -28,7 +28,7 @@ describe('services list', () => {
     expect(daysUntil('2027-03-14', '2027-03-13')).toBe(1)
     const s = planSummary(
       plan('2026-12-23', {
-        items: [{ id: 'a', type: 'song' }, { id: 'b', type: 'header' }] as Plan['items'],
+        items: [{ id: 'a', type: 'song', songId: 's' }, { id: 'c', type: 'song' }, { id: 'b', type: 'header' }] as Plan['items'],
         assignments: [{ status: 'confirmed' }, { status: 'pending' }, { status: 'pending' }, { status: 'declined' }] as Plan['assignments'],
       }),
     )

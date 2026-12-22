@@ -20,7 +20,7 @@ function Thumb({ song }: { song: { cover?: string } }) {
  * Adds songs to one service. One box does three jobs: it searches the library (which holds the
  * songs imported from Spotify playlists), takes a typed title for a new song, or takes a pasted link.
  */
-export default function SongPicker({ planId, sectionId, onClose }: { planId: string; sectionId: string; onClose: () => void }) {
+export default function SongPicker({ planId, sectionId, slotId, onClose }: { planId: string; sectionId: string; /** An empty song slot to fill, instead of adding a new line. */ slotId?: string; onClose: () => void }) {
   const db = useDB()
   const auth = useAuth()
   const owner = auth.status === 'member' && auth.role === 'admin' ? auth.userId : ''
@@ -69,8 +69,9 @@ export default function SongPicker({ planId, sectionId, onClose }: { planId: str
     update((d) => {
       const plan = d.plans.find((p) => p.id === planId)
       if (!plan) return
-      const index = sectionEnd(plan.items, sectionId)
-      if (index < 0) return
+      const slot = slotId ? plan.items.find((i) => i.id === slotId && i.type === 'song') : undefined
+      const index = slot ? 0 : sectionEnd(plan.items, sectionId)
+      if ((slotId && !slot) || index < 0) return
       inserted = true
       if (isNew) {
         const match = song.link && songByLink(d.songs, song.link)
@@ -80,16 +81,20 @@ export default function SongPicker({ planId, sectionId, onClose }: { planId: str
           d.songs.push(song)
         }
       }
-      plan.items.splice(index, 0, { id: uid(), type: 'song', title: song.title, songId: song.id, minutes: 5, notes: '' })
+      if (slot) {
+        slot.title = song.title
+        slot.songId = song.id
+      } else plan.items.splice(index, 0, { id: uid(), type: 'song', title: song.title, songId: song.id, minutes: 5, notes: '' })
     })
     if (!inserted) return toast(t('Section no longer available.'))
     toast(t('Added “{title}”.', { title: song.title }))
+    if (slotId) return onClose()
     setText('')
     setTitle(null)
   }
 
   return (
-    <Modal title={t('Add a song')} onClose={onClose}>
+    <Modal title={slotId ? t('Choose the song') : t('Add a song')} onClose={onClose}>
       <div className="stack song-picker">
         {section && <strong>{section.title}</strong>}
         <div className="seg picker-tabs">

@@ -6,7 +6,7 @@ const person = (id: string, unavailable: string[] = []): Person => ({ id, firstN
 const a = (personId: string, status: Assignment['status']): Assignment => ({ id: personId + status, personId, teamId: '', position: '', status })
 const plan = (id: string, date: string, assignments: Assignment[], songs = 1): Plan => ({
   id, date, time: '09:00', title: id, series: '', assignments,
-  items: Array.from({ length: songs }, (_, i) => ({ id: `${id}${i}`, type: 'song' as const, title: 's', minutes: 4, notes: '' })),
+  items: Array.from({ length: songs }, (_, i) => ({ id: `${id}${i}`, type: 'song' as const, title: 's', songId: 's', minutes: 4, notes: '' })),
 })
 const kinds = (plans: Plan[], people: Person[] = []) => attentionLines(plans, people, '2026-12-20').map((l) => `${l.plan.id}:${l.kind}:${l.count}`)
 

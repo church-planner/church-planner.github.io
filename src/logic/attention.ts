@@ -29,7 +29,7 @@ export function attentionLines(plans: Plan[], people: Person[], today: string, d
     if (away.length) add('unavailable', 'red', away.length, true, away.map((a) => byId.get(a.personId)!.firstName).join(', '))
     if (count('pending')) add('pending', 'amber', count('pending'))
     if (!plan.assignments.length) add('empty', 'amber', 0, true)
-    else if (!plan.items.some((i) => i.type === 'song')) add('nosongs', 'amber', 0, true)
+    else if (!plan.items.some((i) => i.type === 'song' && i.songId)) add('nosongs', 'amber', 0, true)
   }
   return lines
 }

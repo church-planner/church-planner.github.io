@@ -55,6 +55,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
   const [delError, setDelError] = useState('')
   const [delBusy, setDelBusy] = useState(false)
   const auth = useAuth()
+  const [slot, setSlot] = useState('')
   const [picking, setPicking] = useState<string | null>(() =>
     edit && auth.status === 'member' ? returningPicker(auth.userId, id) ?? null : null)
   const [teamId, setTeamId] = useState('')
@@ -248,7 +249,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
   const attCount = (s: string) => att.filter((c) => c.status === s).length
   const when = days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : days > 1 ? t('In {n} days', { n: days }) : t('Past service')
   const myRoles = me ? plan.assignments.filter((a) => a.personId === me.id) : []
-  const songCount = plan.items.filter((i) => i.type === 'song').length
+  const songCount = plan.items.filter((i) => i.type === 'song' && i.songId).length
   const total = plan.items.reduce((sum, i) => sum + (i.minutes || 0), 0)
   const team = rotationTeams(plan, db.teams).find((t) => t.id === teamId)
   const people = [...db.people].filter((p) => p.status !== 'inactive').sort(byName)
@@ -380,6 +381,9 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                     {edit && admin && item.type === 'header' && (
                       <button className="section-song no-print" onClick={() => setPicking(item.id)}>+ {t('Add song')}</button>
                     )}
+                    {item.type === 'song' && !song && (edit && admin
+                      ? <button className="section-song no-print" onClick={() => setSlot(item.id)}>{t('Choose the song')}</button>
+                      : <div className="muted small">{t('Song not chosen yet')}</div>)}
                     {(song?.key || song?.artist || song?.lead || item.notes || (song && edit && admin)) && (
                       <div className="muted small item-meta">
                         {song && edit && admin ? (
@@ -510,6 +514,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
               </div>
             )}
             {admin && edit && picking !== null && <SongPicker planId={id} sectionId={picking} onClose={() => setPicking(null)} />}
+            {admin && edit && slot && <SongPicker planId={id} sectionId="" slotId={slot} onClose={() => setSlot('')} />}
           </div>
         </div>
 

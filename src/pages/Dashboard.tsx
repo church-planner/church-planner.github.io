@@ -47,7 +47,7 @@ export default function Dashboard() {
   const [pick, setPick] = useState('')
   const [showAll, setShowAll] = useState(false)
   const [more, setMore] = useState(false)
-  const hasSongs = (p: Plan) => p.items.some((i) => i.type === 'song')
+  const hasSongs = (p: Plan) => p.items.some((i) => i.type === 'song' && i.songId)
   const weekEnd = new Date((plan?.date ?? now) + 'T00:00')
   weekEnd.setDate(weekEnd.getDate() + 7)
   const withSongs = upcoming.filter((p) => hasSongs(p) && (p === plan || new Date(p.date + 'T00:00') < weekEnd)).slice(0, 6)
@@ -56,7 +56,7 @@ export default function Dashboard() {
   let heading = ''
   const songs = (songPlan?.items ?? []).flatMap((i) => {
     if (i.type === 'header') heading = i.title
-    return i.type === 'song' ? [{ ...i, section: heading }] : []
+    return i.type === 'song' && i.songId ? [{ ...i, section: heading }] : []
   })
   const LIMIT = phone ? 3 : 6
   const shown = showAll ? songs : songs.slice(0, LIMIT)

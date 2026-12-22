@@ -630,6 +630,8 @@ export const fr: Record<string, string> = {
   'Added to {service}. It shows on the service, the calendar and the weekly email.': "Ajouté à {service}. Visible sur le culte, le calendrier et l'e-mail de la semaine.",
   'For which service?': "Pour quel culte ?",
   'Choose a service…': "Choisir un culte…",
+  'Choose the song': 'Choisir le chant',
+  'Song not chosen yet': 'Chant pas encore choisi',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',
