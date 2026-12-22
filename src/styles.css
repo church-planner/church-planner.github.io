@@ -2339,3 +2339,11 @@ main .member-main, main .member-main strong { color:var(--ink); }
 /* Lyrics typed straight on the song page */
 .lyrics-card textarea.lyrics-box { width:100%; margin-top:.6rem; line-height:1.55; resize:vertical; }
 .lyrics-save { margin-top:.6rem; }
+
+/* Song library: A to Z headings and a jump strip */
+.az-strip { display:flex; gap:.25rem; overflow-x:auto; margin:0 0 .6rem; padding:.3rem; border-radius:12px; background:var(--card, #fff); scrollbar-width:none; }
+.az-strip::-webkit-scrollbar { display:none; }
+.az-strip button { all:unset; box-sizing:border-box; flex:none; min-width:2rem; height:2rem; display:grid; place-items:center; border-radius:8px; font-weight:750; font-size:.85rem; color:var(--accent-strong); cursor:pointer; }
+.az-strip button:hover, .az-strip button:focus-visible { background:var(--accent-soft); }
+.song-rows li.letter-head { grid-column:1 / -1; padding:.4rem 1rem .3rem; background:var(--sunken); font-size:.78rem; font-weight:750; letter-spacing:.1em; color:var(--accent-strong); scroll-margin-top:5rem; }
+.song-rows.two.lettered li { border-right:0; }

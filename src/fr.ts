@@ -732,6 +732,7 @@ export const fr: Record<string, string> = {
   'This one has not happened yet.': 'Celle-ci n’a pas encore eu lieu.',
   'Same amount for everyone': 'Même montant pour tous',
   'Fill {n} empty': 'Remplir {n} vides',
+  'Jump to a letter': 'Aller à une lettre',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',

@@ -4,7 +4,7 @@ import { youtubeThumb } from '../logic/embed'
 import { nextSetlist, songUsage, type Usage } from '../logic/library'
 import { lookupTrack, trackId, trackLink, type Recording } from '../logic/recording'
 import { lyricsSearch, spotifyCover } from '../logic/song'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { t } from '../i18n'
 import { remove, save, uid, update, useDB } from '../store'
 import type { Song } from '../types'
@@ -46,6 +46,13 @@ function SongLibrary() {
     // Coming up reads in the order the songs will be sung; everything else is A to Z.
     .sort((a, b) => (filter === 'soon' ? (usage.get(a.id)?.next ?? '').localeCompare(usage.get(b.id)?.next ?? '') : 0) || a.title.localeCompare(b.title))
   const shown = showAll || needle ? list : list.slice(0, FIRST)
+  // A to Z headings and a jump strip, only where the list is alphabetical and long enough to need them.
+  const lettered = filter !== 'soon' && !needle && list.length > FIRST
+  const letters = lettered ? [...new Set(list.map((s) => initial(s.title)))] : []
+  const jump = (letter: string) => {
+    setShowAll(true)
+    setTimeout(() => document.getElementById(`songs-${letter}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
   const pick = (f: typeof filter) => {
     setFilter(f)
     setShowAll(false)
@@ -90,14 +97,30 @@ function SongLibrary() {
         </a>
       )}
 
+      {lettered && (
+        <nav className="az-strip" aria-label={t('Jump to a letter')}>
+          {letters.map((l) => (
+            <button key={l} type="button" onClick={() => jump(l)}>{l}</button>
+          ))}
+        </nav>
+      )}
+
       <div className="card song-list">
         {list.length === 0 ? (
           <Empty>{db.songs.length === 0 ? t('No songs yet.') : filter === 'soon' && !needle ? t('No songs are on an upcoming service yet.') : t('No matches.')}</Empty>
         ) : (
-          <ul className="song-rows two">
-            {shown.map((s) => (
-              <SongRow key={s.id} song={s} usage={usage.get(s.id)} />
-            ))}
+          <ul className={lettered ? 'song-rows two lettered' : 'song-rows two'}>
+            {shown.map((s, i) => {
+              const l = initial(s.title)
+              return (
+                <Fragment key={s.id}>
+                  {lettered && (i === 0 || initial(shown[i - 1].title) !== l) && (
+                    <li className="letter-head" id={`songs-${l}`}>{l}</li>
+                  )}
+                  <SongRow song={s} usage={usage.get(s.id)} />
+                </Fragment>
+              )
+            })}
           </ul>
         )}
       </div>
@@ -338,6 +361,12 @@ function SongDetail({ id }: { id: string }) {
 }
 
 const FIRST = 20
+
+/** The heading a title files under: its first letter without accents, or # for anything else. */
+function initial(title: string): string {
+  const c = title.trim().normalize('NFD').replace(/[^A-Za-z0-9]/g, '').charAt(0).toUpperCase()
+  return /[A-Z]/.test(c) ? c : '#'
+}
 
 /** One song: picture, title, artist, what we know about it, and the play button. */
 function SongRow({ song: s, n, usage }: { song: Song; n?: number; usage?: Usage }) {
