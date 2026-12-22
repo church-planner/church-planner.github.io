@@ -8,6 +8,7 @@ import type { Assignment, Plan, Team } from '../types'
 import { Empty, Field, Header, Modal, fmtTime, formData, today } from '../ui'
 import { useMe } from './Mine'
 import NewPlan from './NewPlan'
+import TeamEditor from './TeamEditor'
 
 type Summary = ReturnType<typeof planSummary>
 
@@ -151,7 +152,6 @@ export default function Services() {
   const [showAll, setShowAll] = useState(false)
   const [kind, setKind] = useState('')
   const [fixing, setFixing] = useState(false)
-  const isNewTeam = team ? !db.teams.some((t) => t.id === team.id) : false
 
   const now = new Date().toTimeString().slice(0, 5)
   // The kinds of service this church runs, for the filter: any title used more than once.
@@ -240,82 +240,39 @@ export default function Services() {
         <details className="card teams-fold">
           <summary>
             <strong>{t('Teams and positions')}</strong>
-            <span className="muted small">{db.teams.map((x) => x.name).join(' · ') || t('No teams yet.')}</span>
+            <span className="muted small">
+              {db.teams.length ? t('{n} teams · {m} roles', { n: db.teams.length, m: db.teams.reduce((n, x) => n + x.positions.length, 0) }) : t('No teams yet.')}
+            </span>
           </summary>
-          {db.teams.length > 0 && (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{t('Team')}</th>
-                    <th>{t('Positions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {db.teams.map((t) => (
-                    <tr key={t.id} className="click" onClick={() => setTeam(t)}>
-                      <td>
-                        <strong>{t.name}</strong>
-                      </td>
-                      <td>{t.positions.join(', ')}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <button className="admin-only" style={{ margin: '.8rem 1rem 1rem' }} onClick={() => setTeam({ id: uid(), name: '', positions: [] })}>
-            {t('Add team')}
+          <ul className="team-cards">
+            {db.teams.map((x) => (
+              <li key={x.id}>
+                <div className="spread">
+                  <strong>{x.name === 'Service' ? t('Service') : x.name}</strong>
+                  <button className="sm admin-only" onClick={() => setTeam(x)}>{t('Edit')}</button>
+                </div>
+                {x.positions.length ? (
+                  <span className="role-chips">
+                    {x.positions.map((p) => (
+                      <span key={p} className={x.optional?.includes(p) ? 'fact sometimes' : 'fact'} title={x.optional?.includes(p) ? t('Only when needed') : undefined}>{p}</span>
+                    ))}
+                  </span>
+                ) : (
+                  <span className="muted small">{t('No roles yet.')}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {db.teams.some((x) => x.optional?.length) && <p className="muted small team-key">{t('Dashed roles are filled only when needed.')}</p>}
+          <button className="admin-only" style={{ margin: '.2rem 1rem 1rem' }} onClick={() => setTeam({ id: uid(), name: '', positions: [] })}>
+            + {t('Add team')}
           </button>
         </details>
       </div>
 
       {adding && <NewPlan onClose={() => setAdding(false)} />}
 
-      {team && (
-        <Modal title={isNewTeam ? t('Add team') : t('Edit team')} onClose={() => setTeam(null)}>
-          <form
-            className="form"
-            onSubmit={(e) => {
-              const f = formData(e)
-              const positions = f.positions.split(',').map((s) => s.trim()).filter(Boolean)
-              save('teams', { ...team, name: f.name, positions })
-              setTeam(null)
-            }}
-          >
-            <div className="full">
-              <Field label={t('Team name')}>
-                <input name="name" defaultValue={team.name} required autoFocus />
-              </Field>
-            </div>
-            <div className="full">
-              <Field label={t('Positions (separate with commas)')}>
-                <input name="positions" defaultValue={team.positions.join(', ')} placeholder={t('Leader, Vocals, Keys')} />
-              </Field>
-            </div>
-            <div className="form-actions">
-              {isNewTeam ? (
-                <span />
-              ) : (
-                <button
-                  type="button"
-                  className="danger"
-                  onClick={() => {
-                    if (confirm(t('Delete the {name} team? Its scheduled assignments are removed from all plans.', { name: team.name }))) {
-                      update((d) => d.plans.forEach((p) => (p.assignments = p.assignments.filter((a) => a.teamId !== team.id))))
-                      remove('teams', team.id)
-                      setTeam(null)
-                    }
-                  }}
-                >
-                  {t('Delete')}
-                </button>
-              )}
-              <button className="primary">{t('Save')}</button>
-            </div>
-          </form>
-        </Modal>
-      )}
+      {team && <TeamEditor team={team} onClose={() => setTeam(null)} />}
     </>
   )
 }

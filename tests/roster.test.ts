@@ -31,3 +31,14 @@ describe('service roster', () => {
     expect(roster({ assignments: [] }, [])).toEqual([])
   })
 })
+
+describe('roles filled only now and then', () => {
+  const teams = [{ id: 't', name: 'Service', positions: ['Prayer', 'Offering'], optional: ['Offering'] }]
+  it('are not an open spot when nobody holds them', () => {
+    expect(openSpots(roster({ assignments: [] }, teams))).toBe(1)
+  })
+  it('still show when someone is scheduled in them', () => {
+    const r = roster({ assignments: [{ id: 'a', personId: 'p', teamId: 't', position: 'Offering', status: 'pending' }] }, teams)
+    expect(r[0].slots.map((s) => s.position)).toEqual(['Prayer', 'Offering'])
+  })
+})

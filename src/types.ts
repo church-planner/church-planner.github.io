@@ -43,6 +43,8 @@ export interface Team {
   id: string
   name: string
   positions: string[]
+  /** Roles filled only now and then: they are not an open spot when nobody holds them. */
+  optional?: string[]
 }
 
 export interface PlanItem {

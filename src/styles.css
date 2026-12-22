@@ -2017,3 +2017,26 @@ button.fix-chip .count { background:#f6e3c5; color:#7a4500; border-radius:999px;
   .svc-filters { flex:1 1 100%; }
   .svc-filters select { flex:1 1 0; max-width:none; }
 }
+
+/* Teams and positions */
+.team-cards { list-style:none; margin:0; padding:0 1rem .6rem; display:grid; grid-template-columns:repeat(auto-fit, minmax(16rem, 1fr)); gap:.6rem; }
+.team-cards li { display:grid; gap:.5rem; align-content:start; padding:.7rem .8rem; border:1px solid var(--line); border-radius:12px; }
+.role-chips { display:flex; flex-wrap:wrap; gap:.35rem; }
+.fact.sometimes { background:transparent; border:1px dashed var(--line); color:var(--muted); }
+.team-key { margin:0 1rem .6rem; }
+.role-lines { list-style:none; margin:.3rem 0 .5rem; padding:0; display:grid; gap:.4rem; }
+.role-lines li { display:flex; align-items:center; gap:.35rem; }
+.role-lines li > input { flex:1 1 auto; min-width:0; }
+.role-lines .every { display:flex; align-items:center; gap:.3rem; font-size:.78rem; font-weight:600; white-space:nowrap; color:var(--muted); }
+.role-lines .every input { width:auto; margin:0; }
+.role-lines button { flex:none; padding-inline:.5rem; }
+.team-editor .form-actions { display:flex; justify-content:space-between; }
+@media screen and (max-width:640px) {
+  .role-lines li { flex-wrap:wrap; padding-bottom:.5rem; border-bottom:1px solid var(--line); }
+  .role-lines li > input { flex:1 1 100%; }
+  .role-lines .every { flex:1 1 auto; }
+}
+
+.overlay:has(.screening) { animation:none; }
+
+.new-plan .form-actions { bottom:0; padding:.7rem 0 .6rem; box-shadow:0 1.4rem 0 #fff; }

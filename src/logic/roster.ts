@@ -20,7 +20,8 @@ export interface TeamRoster {
 export function roster(plan: Pick<Plan, 'assignments'>, teams: Team[]): TeamRoster[] {
   const out: TeamRoster[] = teams.map((team) => {
     const mine = plan.assignments.filter((a) => a.teamId === team.id)
-    const positions = [...team.positions]
+    // A role filled only now and then shows up only on the services where someone holds it.
+    const positions = team.positions.filter((p) => !team.optional?.includes(p) || mine.some((a) => a.position === p))
     for (const a of mine) if (!positions.includes(a.position)) positions.push(a.position)
     return {
       teamId: team.id,
