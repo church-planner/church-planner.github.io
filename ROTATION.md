@@ -6,8 +6,8 @@ cannot go out twice. Times below are Phoenix time.
 
 | Row | When | What |
 |---|---|---|
-| `access` | Sat Dec 26, 3:10 PM | App invitation to everyone in People with an email and no login |
-| `blockout` | Sat Dec 26, 3:15 PM | "Which days can you not serve?" for the dates and month in `params`, plus this week's dates |
+| `access` | Sat Dec 26, 9:05 AM | App invitation to everyone in People with an email and no login |
+| `blockout` | Sat Dec 26, 9:10 AM | "Which days can you not serve?" for the dates and month in `params`, plus this week's dates |
 | `requests` | Mon Dec 28, 9:01 AM | Requests to serve, one email per person. Held for everybody until then |
 | `weekly` | Mondays, 7:00 PM | One email with the coming week: services, time to arrive, rehearsals |
 
