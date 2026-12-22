@@ -2347,3 +2347,4 @@ main .member-main, main .member-main strong { color:var(--ink); }
 .az-strip button:hover, .az-strip button:focus-visible { background:var(--accent-soft); }
 .song-rows li.letter-head { grid-column:1 / -1; padding:.4rem 1rem .3rem; background:var(--sunken); font-size:.78rem; font-weight:750; letter-spacing:.1em; color:var(--accent-strong); scroll-margin-top:5rem; }
 .song-rows.two.lettered li { border-right:0; }
+.az-strip button { flex:1 0 2rem; }
