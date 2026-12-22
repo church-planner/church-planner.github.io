@@ -52,7 +52,9 @@ export function calendarItems(db: { plans: Plan[]; events: ChurchEvent[]; people
   for (const e of db.events) {
     if (!e.date.startsWith(month)) continue
     const rehearsal = isRehearsal(e.title)
-    items.push({ key: 'event' + e.id, date: e.date, time: e.start, kind: rehearsal ? 'rehearsal' : 'event', title: e.title, event: e, room: e.room, mine: rehearsal })
+    items.push({ key: 'event' + e.id, date: e.date, time: e.start, kind: rehearsal ? 'rehearsal' : 'event', title: e.title, event: e, room: e.room, mine: rehearsal,
+      // An event that stands in for a service's own rehearsal says which service it is for.
+      planTitle: db.plans.find((p) => (p.times ?? []).some((x) => x.date === e.date && x.start === e.start && isRehearsal(x.label) === rehearsal))?.title })
   }
   const away = new Map<string, string[]>()
   for (const p of db.people) {

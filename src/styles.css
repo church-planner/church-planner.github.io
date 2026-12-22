@@ -2414,3 +2414,11 @@ main .member-main, main .member-main strong { color:var(--ink); }
   .blockout-form > button { min-height:44px; }
 }
 @media (max-width:380px) { .month-reply { flex-wrap:wrap; } .month-reply button { flex:1 1 100%; justify-content:center; } }
+
+/* Calendar agenda: events read like services (no capitals), and Today/Tomorrow fits its column */
+.agenda-list > button, .pick-list > button { text-transform:none; letter-spacing:0; font-weight:inherit; }
+.agenda-list > button strong { text-transform:none; letter-spacing:0; }
+@media (max-width:640px) {
+  .agenda-day { grid-template-columns:58px minmax(0,1fr); gap:.5rem; }
+  .agenda-day > time em { font-size:.56rem; letter-spacing:.02em; white-space:nowrap; }
+}
