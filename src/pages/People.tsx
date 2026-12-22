@@ -64,7 +64,7 @@ function PeopleList() {
   const serving = nextServing(db.plans, today())
   const active = db.people.filter((p) => p.status !== 'inactive')
   // The choir's own groups (Band, Singers, AVL…) are how people are sorted and filtered.
-  const rank = (name: string) => { const i = ['band', 'singers', 'avl'].indexOf(name.trim().toLowerCase()); return i < 0 ? 9 : i }
+  const rank = (name: string) => { const i = ['band', 'singer', 'avl'].findIndex((x) => name.trim().toLowerCase().startsWith(x)); return i < 0 ? 9 : i }
   const groups = db.groups.filter((g) => g.memberIds.some((id) => db.people.some((p) => p.id === id))).sort((x, y) => rank(x.name) - rank(y.name) || x.name.localeCompare(y.name))
   const groupsOf = (p: Person) => groups.filter((g) => g.memberIds.includes(p.id))
   const noEmail = active.filter((p) => !p.email.trim()).length

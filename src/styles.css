@@ -2276,3 +2276,14 @@ main button.screen-entry span { color:#6b6257 !important; }
 }
 .person-stats small { white-space:normal; overflow:visible; line-height:1.2; letter-spacing:.04em; font-size:.66rem; }
 .person-stats span { padding:.45rem .55rem; }
+
+/* Groups: name and size on top, who is in it by name, then what matters next. */
+.group-card { gap:.7rem; }
+.group-top { display:flex; align-items:flex-start; gap:.8rem; }
+.group-count { flex:none; text-align:center; background:var(--sunken); border-radius:12px; padding:.35rem .7rem; }
+.group-count b { display:block; font-family:var(--display); font-weight:800; font-size:1.35rem; line-height:1.1; font-variant-numeric:tabular-nums; color:var(--ink); }
+.group-count small { display:block; font-size:.62rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.group-people { display:flex; align-items:center; gap:.7rem; min-width:0; }
+.group-people .avatar-stack { flex:none; margin:0; }
+.group-names { min-width:0; color:var(--ink); font-size:.92rem; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.group-facts { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:auto; }
