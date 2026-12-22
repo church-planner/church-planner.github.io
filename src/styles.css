@@ -2388,3 +2388,12 @@ main .member-main, main .member-main strong { color:var(--ink); }
 
 /* Songs to prepare: the section label keeps its own line on a phone */
 @media (max-width:640px) { .setlist .songs li.starts-section { flex-wrap:wrap; } .setlist .songs li.starts-section .track-title { flex:1 1 0; min-width:0; } }
+
+/* My schedule: shorter rows */
+.my-row .serve-as { color:var(--ink); font-weight:700; }
+@media (max-width:640px) {
+  .my-row { row-gap:.5rem; padding-block:.7rem; }
+  .my-row .respond button { min-height:38px; padding-block:.3rem; }
+  .my-row.confirmed .respond, .my-row.declined .respond { justify-content:space-between; }
+  .my-row.confirmed .respond button, .my-row.declined .respond button { flex:0 0 auto; min-width:6.5rem; }
+}

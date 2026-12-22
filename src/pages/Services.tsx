@@ -240,8 +240,8 @@ export default function Services() {
       <div className="stack">
         {view === 'mine' ? (
           <>
-            <Availability />
             <MySchedule kind={kind} />
+            <Availability />
           </>
         ) : list.length > 0 ? (
           <Groups groups={showAll ? groups : takePlans(groups, FIRST)} meId={meId} admin={admin} teams={db.teams} past={view === 'past'} />

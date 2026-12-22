@@ -132,7 +132,6 @@ export function MySchedule({ kind = '' }: { kind?: string }) {
     : []
   const waiting = mine.filter((x) => x.a.status === 'pending')
   const rest = mine.filter((x) => x.a.status !== 'pending')
-  const accepted = rest.filter((x) => x.a.status === 'confirmed').length
   const months = [...new Set(rest.map((x) => x.plan.date.slice(0, 7)))]
 
   const acceptAll = async () => {
@@ -158,14 +157,15 @@ export function MySchedule({ kind = '' }: { kind?: string }) {
         <div className="grow">
           <a href={`#/services/${plan.id}`}><strong>{plan.title}</strong></a>
           <div className="muted small">
-            {fmtDate(plan.date, { weekday: 'long' })} · {plan.callTime
+            <span className="serve-as">{a.position}</span> · {fmtDate(plan.date, { weekday: 'short' })} · {plan.callTime
               ? t('Arrive by {time}', { time: fmtTime(plan.callTime) })
               : fmtTime(plan.time) || t('time to be confirmed')}
           </div>
-          <div className="my-role">
-            <span className="fact">{a.position}</span>
-            {unavailable && <span className="fact bad">{t('You said you cannot serve this day')}</span>}
-          </div>
+          {unavailable && (
+            <div className="my-role">
+              <span className="fact bad">{t('You said you cannot serve this day')}</span>
+            </div>
+          )}
         </div>
         <Respond plan={plan} a={a} compact />
       </li>
@@ -183,18 +183,6 @@ export function MySchedule({ kind = '' }: { kind?: string }) {
 
   return (
     <>
-      <div className="card my-summary">
-        <span className="big-total">{mine.length}</span>
-        <div className="grow">
-          <strong>{mine.length === 1 ? t('service coming up') : t('services coming up')}</strong>
-          <span className="facts-line">
-            {waiting.length > 0 && <span className="fact wait">{t('{n} need your answer', { n: waiting.length })}</span>}
-            {accepted > 0 && <span className="fact ok">{t('{n} accepted', { n: accepted })}</span>}
-            {rest.length - accepted > 0 && <span className="fact bad">{t('{n} declined', { n: rest.length - accepted })}</span>}
-          </span>
-        </div>
-      </div>
-
       {waiting.length > 0 && (
         <div className="card svc-group my-waiting">
           <div className="svc-head spread">
