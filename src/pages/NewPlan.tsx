@@ -86,7 +86,6 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
   const [songLead, setSongLead] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [like, setLike] = useState('')
-  const [rehOpen, setRehOpen] = useState(false)
   const [open, setOpen] = useState<string[]>([''])
   const serviceTeam = db.teams.find((x) => x.name === SERVICE_TEAM)
   const [rows, setRows] = useState<Row[]>(() => [
@@ -222,7 +221,7 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
         <Field label={t('Date')}>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </Field>
-        <Field label={t('Call time (optional)')}>
+        <Field label={t('Meeting time')}>
           <input type="time" value={callTime} onChange={(e) => setCallTime(e.target.value)} />
         </Field>
         <Field label={t('Starts')}>
@@ -239,20 +238,14 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
         <Field label={t('Ends')}>
           <input type="time" value={endTime} onChange={(e) => (setEndTime(e.target.value), setEndTouched(true))} />
         </Field>
-        {rehOpen || rehDate ? (
-          <>
+        <>
             <Field label={t('Rehearsal day')}>
               <input type="date" value={rehDate} max={date} onChange={(e) => setRehDate(e.target.value)} />
             </Field>
             <Field label={t('Rehearsal time')}>
               <input type="time" value={rehTime} disabled={!rehDate} onChange={(e) => setRehTime(e.target.value)} />
             </Field>
-          </>
-        ) : (
-          <div className="full">
-            <button type="button" className="ghost sm" onClick={() => setRehOpen(true)}>+ {t('Add a rehearsal')}</button>
-          </div>
-        )}
+        </>
         {sameDay.length > 0 && (
           <p className="full notice">{t('Already planned that day: {list}.', { list: sameDay.map((x) => [x.title, x.time && clock(x.time)].filter(Boolean).join(' ')).join(', ') })}</p>
         )}

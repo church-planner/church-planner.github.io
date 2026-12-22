@@ -25,7 +25,7 @@ const calendarEntry = (plan: Plan, a: Assignment, church: string) => ({
     end: plan.endTime,
     description:
       t('You are serving as {position} at {church}.', { position: a.position, church }) +
-      (plan.callTime && plan.time ? ' ' + t('Call time {call}, service starts {start}.', { call: fmtTime(plan.callTime), start: fmtTime(plan.time) }) : ''),
+      (plan.callTime && plan.time ? ' ' + t('Meeting time {call}, service starts {start}.', { call: fmtTime(plan.callTime), start: fmtTime(plan.time) }) : ''),
 })
 
 /** Apple's Calendar can only take an event from a website as a small file, which it opens itself. */

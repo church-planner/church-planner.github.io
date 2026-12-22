@@ -255,7 +255,7 @@ export function fmtTime(t?: string) {
 /** "9:00 AM – 11:00 AM · Call time 8:25 AM", or "Time to be confirmed" when the start is not set. */
 export function planTimes(p: { time: string; endTime?: string; callTime?: string }) {
   const range = p.time ? fmtTime(p.time) + (p.endTime ? ` – ${fmtTime(p.endTime)}` : '') : t('Time to be confirmed')
-  return p.callTime ? `${range} · ${t('Call time {time}', { time: fmtTime(p.callTime) })}` : range
+  return p.callTime ? `${range} · ${t('Meeting time {time}', { time: fmtTime(p.callTime) })}` : range
 }
 
 /**

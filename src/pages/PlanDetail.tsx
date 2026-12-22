@@ -291,7 +291,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
           <span className="eyebrow">{when}{edit && <> · {t('Editing. Changes save automatically.')}</>}</span>
           <div className="plan-times">
             <span><small>{t('Starts')}</small><strong>{plan.time ? fmtTime(plan.time) : '—'}</strong></span>
-            {plan.callTime && <span><small>{t('Call time')}</small><strong>{fmtTime(plan.callTime)}</strong></span>}
+            {plan.callTime && <span><small>{t('Meeting time')}</small><strong>{fmtTime(plan.callTime)}</strong></span>}
             {plan.endTime && <span><small>{t('Ends')}</small><strong>{fmtTime(plan.endTime)}</strong></span>}
             <span><small>{t('Songs')}</small><strong>{songCount}</strong></span>
             <span><small>{t('Length')}</small><strong>{t('{n} min', { n: total })}</strong></span>
@@ -742,7 +742,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             <Field label={t('Ends (optional)')}>
               <input name="endTime" type="time" defaultValue={plan.endTime} />
             </Field>
-            <Field label={t('Call time for the team (optional)')}>
+            <Field label={t('Meeting time')}>
               <input name="callTime" type="time" defaultValue={plan.callTime} />
             </Field>
             <div className="full">

@@ -99,7 +99,7 @@ function NextUp({ p, meId, admin }: { p: Plan; meId?: string; admin: boolean }) 
         <h2>{p.title}</h2>
         <span className="muted">
           {p.time ? fmtTime(p.time) : t('Time to be confirmed')}
-          {p.callTime ? ` · ${t('Call time {time}', { time: fmtTime(p.callTime) })}` : ''}
+          {p.callTime ? ` · ${t('Meeting time {time}', { time: fmtTime(p.callTime) })}` : ''}
         </span>
         <span className="facts-line">
           {mine && <span className="fact you">{mine.status === 'pending' ? t('Answer needed') : t('You: {role}', { role: mine.position })}</span>}

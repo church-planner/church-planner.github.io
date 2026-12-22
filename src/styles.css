@@ -1994,3 +1994,14 @@ button.chip.on { border-color:var(--accent); background:var(--accent-soft); }
 }
 
 .new-plan .form-actions { bottom:-1.6rem; margin:0; padding:.7rem 0 1.6rem; background:#fff; border-top:1px solid var(--line); }
+
+/* Times card: even space above and below, and the three times side by side */
+.plan-times-card { margin:0 0 1rem; }
+.time-list { display:grid; grid-template-columns:repeat(auto-fit, minmax(15rem, 1fr)); gap:.6rem; }
+.time-list li { flex-wrap:wrap; align-items:center; padding:.7rem .8rem; border:1px solid var(--line); border-radius:12px; }
+.time-list li:first-child { border-top:1px solid var(--line); }
+.time-list li.unset { border-style:dashed; }
+.time-list li.unset .time-day { background:transparent; color:var(--muted); }
+.time-list li.unset strong { color:var(--muted); }
+.time-list .time-edit { flex:1 1 100%; margin-top:.2rem; padding-top:.6rem; }
+.time-list .time-edit input { flex:1 1 7rem; min-width:0; }

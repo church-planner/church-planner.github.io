@@ -13,11 +13,22 @@ export default function PlanTimes({ plan, canEdit }: { plan: Plan; canEdit: bool
   const [ask, setAsk] = useState<CalendarEntry | null>(null)
   const [adding, setAdding] = useState(false)
   const church = db.churchName
+  const [editing, setEditing] = useState('')
+  const isRehearsal = (label: string) => /rehears|répét|repet/i.test(label)
+  const rehearsal = (plan.times ?? []).find((x) => isRehearsal(x.label))
+  // Rehearsal, meeting time and the service always show, side by side, even before they are set.
   const rows = [
-    { id: 'service', label: t('Service'), date: plan.date, start: plan.time, end: plan.endTime ?? '', own: true },
-    ...(plan.callTime ? [{ id: 'call', label: t('Call time'), date: plan.date, start: plan.callTime, end: plan.time, own: true }] : []),
-    ...(plan.times ?? []).map((x) => ({ ...x, own: false })),
-  ].sort((a, b) => (a.date + (a.start || '99')).localeCompare(b.date + (b.start || '99')))
+    rehearsal
+      ? { ...rehearsal, kind: 'rehearsal', set: true }
+      : { id: 'rehearsal', label: t('Rehearsal'), date: '', start: '', end: '', kind: 'rehearsal', set: false },
+    { id: 'call', label: t('Meeting time'), date: plan.date, start: plan.callTime ?? '', end: plan.callTime ? plan.time : '', kind: 'call', set: !!plan.callTime },
+    { id: 'service', label: t('Service'), date: plan.date, start: plan.time, end: plan.endTime ?? '', kind: 'service', set: true },
+    ...(plan.times ?? []).filter((x) => x !== rehearsal).map((x) => ({ ...x, kind: 'extra', set: true })),
+  ]
+  const mutPlan = (fn: (p: Plan) => void) => update((d) => {
+    const p = d.plans.find((x) => x.id === plan.id)
+    if (p) fn(p)
+  })
 
   return (
     <div className="card plan-times-card">
@@ -27,17 +38,24 @@ export default function PlanTimes({ plan, canEdit }: { plan: Plan; canEdit: bool
       </div>
       <ul className="time-list">
         {rows.map((r) => (
-          <li key={r.id} className={r.id === 'service' ? 'main' : ''}>
-            <span className="time-day">{fmtDate(r.date, { weekday: 'short' })}</span>
+          <li key={r.id} className={`${r.kind === 'service' ? 'main' : ''}${r.set ? '' : ' unset'}`}>
+            <span className="time-day">{r.set && r.date ? fmtDate(r.date, { weekday: 'short' }) : '—'}</span>
             <span className="grow">
               <strong>{r.label}</strong>
               <small>
-                {fmtDate(r.date, { month: 'short', day: 'numeric' })}
-                {r.start ? ` · ${fmtTime(r.start)}` : ` · ${t('time to be confirmed')}`}
-                {r.start && r.end ? ` – ${fmtTime(r.end)}` : ''}
+                {!r.set
+                  ? t('Not set yet')
+                  : <>
+                      {fmtDate(r.date, { month: 'short', day: 'numeric' })}
+                      {r.start ? ` · ${fmtTime(r.start)}` : ` · ${t('time to be confirmed')}`}
+                      {r.start && r.end ? ` – ${fmtTime(r.end)}` : ''}
+                    </>}
               </small>
             </span>
-            <button
+            {canEdit && (r.kind === 'rehearsal' || r.kind === 'call') && editing !== r.id && (
+              <button className="sm no-print" onClick={() => setEditing(r.id)}>{r.set ? t('Change') : t('Set')}</button>
+            )}
+            {r.set && <button
               className="sm no-print"
               onClick={() =>
                 setAsk({
@@ -51,8 +69,32 @@ export default function PlanTimes({ plan, canEdit }: { plan: Plan; canEdit: bool
               }
             >
               {t('Add to calendar')}
-            </button>
-            {canEdit && !r.own && (
+            </button>}
+            {canEdit && editing === r.id && (
+              <form
+                className="time-form time-edit no-print"
+                onSubmit={(e) => {
+                  const f = formData(e)
+                  if (r.kind === 'call') mutPlan((p) => (p.callTime = f.start))
+                  else
+                    mutPlan((p) => {
+                      const next = { id: rehearsal?.id ?? uid(), label: rehearsal?.label ?? t('Rehearsal'), date: f.date, start: f.start, end: f.end }
+                      p.times = rehearsal ? (p.times ?? []).map((x) => (x.id === rehearsal.id ? next : x)) : [next, ...(p.times ?? [])]
+                    })
+                  setEditing('')
+                }}
+              >
+                {r.kind === 'rehearsal' && <input name="date" type="date" defaultValue={r.date || plan.date} max={plan.date} aria-label={t('Date')} required />}
+                <input name="start" type="time" defaultValue={r.start} aria-label={t('Starts')} required autoFocus />
+                {r.kind === 'rehearsal' && <input name="end" type="time" defaultValue={r.end} aria-label={t('Ends')} />}
+                <button className="primary sm">{t('Save')}</button>
+                {r.kind === 'call' && r.set && (
+                  <button type="button" className="ghost sm danger" onClick={() => (mutPlan((p) => (p.callTime = '')), setEditing(''))}>{t('Remove')}</button>
+                )}
+                <button type="button" className="ghost sm" onClick={() => setEditing('')}>{t('Cancel')}</button>
+              </form>
+            )}
+            {canEdit && r.set && (r.kind === 'extra' || r.kind === 'rehearsal') && (
               <button
                 className="ghost sm danger no-print"
                 aria-label={t('Remove')}
