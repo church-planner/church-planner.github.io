@@ -40,8 +40,9 @@ function selectSingers(pool:Person[], locked:string[], history:Plan[], vocals:st
   const others=pool.filter(p=>!core.has(p.id))
   const served=(plan:Plan,id:string)=>plan.assignments.some(a=>a.teamId===vocals && a.personId===id && a.status!=='declined')
   const protectedRest=(id:string)=>week===1 && previous && !served(previous,id)
-  const fixedCore=locked.filter(id=>core.has(id)).length
-  const target=Math.min(slots,regulars.length,Math.max(0,(week===0?6:4)-fixedCore,slots-others.length))
+  // Nobody is rested automatically: every available core singer is scheduled. People rest by
+  // marking a day away or declining, and the other singers take the microphones that leaves free.
+  const target=Math.min(slots,regulars.length)
   let best:Person[]=[], cost=Infinity
   for(let mask=0;mask<2**regulars.length;mask++){
     const picked=regulars.filter((_,i)=>mask & (1<<i))

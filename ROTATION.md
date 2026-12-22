@@ -22,12 +22,10 @@ is not on the hourly :05 run.
 
 - Piano, bass and drums play every Sunday unless one is away. A band member may also cover AVL.
 - AVL: the AVL group first (Yedidiah), then Henock or Roland, then Deo.
-- Strongest singers: Claudia, Princia, Dan, Grady, Imani and Hope. All six sing on the first Sunday
-  of the month. On the other Sundays four of them sing and two rest, with the other singers on
-  microphones 5 and 6.
-- Claudia and Princia never rest on the same Sunday; neither do Dan and Grady.
-- Nobody rests two Sundays running, and whoever was off on the previous month's last Sunday is not
-  rested on the first rest Sunday.
+- Strongest singers: Claudia, Princia, Dan, Grady, Imani and Hope. All six are scheduled every
+  Sunday. Nobody is rested automatically: a singer rests by marking a day away or declining.
+- Other singers take the microphones that are left free. If more of the six are away than can be
+  covered, Claudia/Princia and Dan/Grady are kept from both being off where possible.
 - A day marked in "Days I can't serve" counts as away. No answer counts as available.
 - What an admin already put on a Sunday is kept; the rotation only fills what is empty.
 

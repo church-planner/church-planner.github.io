@@ -10,11 +10,11 @@ function fixture(){
 }
 const jan='2027-01'
 const core=[ids[0],...ids.slice(4)]
-it('opens with all six, protects both pairs and allows only instrument plus AVL overlap',()=>{
+it('schedules all six every Sunday, protects both pairs and allows only instrument plus AVL overlap',()=>{
  const rows=rotate(fixture(),jan,[],true)
  expect(rows.map(x=>x.plan.date.slice(-2))).toEqual(['03','10','17','24','31'])
  const rests=rows.map(x=>x.rest.filter(p=>core.includes(p.id)).map(p=>p.id))
- expect(rests.map(r=>r.length)).toEqual([0,2,2,2,2])
+ expect(rests.map(r=>r.length)).toEqual([0,0,0,0,0])
  for(const [index,{plan,rest,open}] of rows.entries()){
   expect(plan.items.reduce((n,i)=>n+i.minutes,0)).toBe(120)
   expect(rest).toHaveLength(3)
