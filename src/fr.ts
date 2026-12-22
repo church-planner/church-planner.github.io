@@ -661,6 +661,7 @@ export const fr: Record<string, string> = {
   Manage: 'Gérer',
   'Serving {date}': 'Servent {date}',
   'No meetings yet. Pick a date and add one to mark who came.': 'Pas encore de rencontre. Choisissez une date et ajoutez-en une pour noter les présents.',
+  'This one has not happened yet.': 'Celle-ci n’a pas encore eu lieu.',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',

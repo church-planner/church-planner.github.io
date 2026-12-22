@@ -2304,3 +2304,15 @@ main .member-main, main .member-main strong { color:var(--ink); }
 .member-next.on { color:var(--accent-strong); }
 .member-next.wait { color:#8a4b00; }
 .group-summary2 { margin-bottom:1rem; }
+
+/* Attendance: group headings; on a phone a marked person folds to one line with their answer. */
+.attendance .sheet li.att-head { color:var(--accent-strong); }
+.att-future { margin:.5rem 0 0; }
+@media screen and (max-width:640px) {
+  .attendance .sheet li.att-row.marked { flex-wrap:nowrap; padding-block:.45rem; }
+  .attendance .sheet li.att-row.marked .seg.small { display:flex; width:auto; flex:none; background:none; padding:0; box-shadow:none; }
+  .attendance .sheet li.att-row.marked .seg.small button:not(.on) { display:none; }
+  .attendance .sheet li.att-row.marked .seg.small button.on { min-height:34px; padding-inline:.8rem; border-radius:999px; }
+  .attendance .sheet li.att-row .seg.small button { min-height:38px; }
+  .attendance .sheet li.att-row { padding-block:.55rem; }
+}

@@ -44,9 +44,15 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
   // For a service: who is scheduled on it, and as what. They come first.
   const plan = kind === 'service' ? db.plans.find((p) => p.id === session?.id) : undefined
   const roleOf = new Map((plan?.assignments ?? []).filter((a) => a.status !== 'declined').map((a) => [a.personId, a.position]))
+  // At a rehearsal the sheet reads group by group (Band, Singers, AVL), like the People page.
+  const rank = (name: string) => { const i = ['band', 'singer', 'avl'].findIndex((x) => name.trim().toLowerCase().startsWith(x)); return i < 0 ? 9 : i }
+  const groups = [...db.groups].sort((x, y) => rank(x.name) - rank(y.name) || x.name.localeCompare(y.name))
+  const groupOf = (id: string) => groups.findIndex((g) => g.memberIds.includes(id))
+  const groupName = (id: string) => groups[groupOf(id)]?.name ?? t('Not in a group')
+  const place = (id: string) => (groupOf(id) < 0 ? 99 : groupOf(id))
   const roster = db.people
     .filter((p) => p.status === 'member' || marks.has(p.id))
-    .sort((a, b) => Number(roleOf.has(b.id)) - Number(roleOf.has(a.id)) || order(a.voice) - order(b.voice) || byName(a, b))
+    .sort((a, b) => Number(roleOf.has(b.id)) - Number(roleOf.has(a.id)) || (roleOf.size ? 0 : place(a.id) - place(b.id)) || order(a.voice) - order(b.voice) || byName(a, b))
   // How often each person has been here (present or late) across everything of this kind marked so far.
   const history = new Map<string, { n: number; here: number }>()
   for (const c of db.checkins) {
@@ -130,13 +136,14 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
                   {unmarked > 0 && <i className="none" style={{ flexGrow: unmarked }} />}
                 </span>
                 <div className="facts">
-                  {STATUSES.map(([s, label]) => (
+                  {STATUSES.filter(([s]) => count(s) > 0).map(([s, label]) => (
                     <span key={s} className={`att-${s}`}>
                       {count(s)} {t(label).toLowerCase()}
                     </span>
                   ))}
                   <span>{unmarked ? t('{n} not marked', { n: unmarked }) : t('All marked')}</span>
                 </div>
+                {session.date > today() && marks.size === 0 && <p className="muted small att-future">{t('This one has not happened yet.')}</p>}
                 {admin && marks.size > 0 && (
                   <button className="ghost sm att-clear" onClick={() => confirm(t('Clear every mark for this one?')) && mark(roster.map((p) => p.id), null)}>
                     {t('Clear all marks')}
@@ -163,8 +170,9 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
                   const h = history.get(p.id)
                   // On a service, the scheduled people come first under their own heading.
                   const head = roleOf.size > 0 && (i === 0 || roleOf.has(visible[i - 1].id) !== roleOf.has(p.id))
-                    ? roleOf.has(p.id) ? t('Scheduled') : t('Everyone else') : ''
-                  const sub = [roleOf.size ? roleOf.get(p.id) ?? t('Not scheduled') : partOf(p), h && h.n > 1 && t('Here {n} of {m} times', { n: h.here, m: h.n })].filter(Boolean).join(' · ')
+                    ? roleOf.has(p.id) ? t('Scheduled') : t('Everyone else')
+                    : !roleOf.size && groups.length > 0 && !query.trim() && (i === 0 || groupName(visible[i - 1].id) !== groupName(p.id)) ? groupName(p.id) : ''
+                  const sub = [roleOf.size ? roleOf.get(p.id) ?? t('Not scheduled') : groups.length ? (query.trim() ? groupName(p.id) : '') : partOf(p), h && h.n > 1 && t('Here {n} of {m} times', { n: h.here, m: h.n })].filter(Boolean).join(' · ')
                   return (
                   <Fragment key={p.id}>
                   {head && <li className="att-head">{head}</li>}
