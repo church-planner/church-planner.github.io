@@ -9,6 +9,7 @@ import { useSheetDraft, unsavedCount, unsavedPrivateCount, update, useDB, useSyn
 import { LangSwitch, Toasts, fmtTime, toast, today } from './ui'
 import { ProfileMenu } from './ProfileMenu'
 import { Bell } from './Bell'
+import { LiveIn, SearchButton } from './TopExtras'
 import { notices } from './logic/notices'
 import { Player } from './Player'
 import { refreshPush } from './push'
@@ -204,6 +205,8 @@ export default function App() {
         </button>
       </nav>
       <div className="top-actions no-print">
+      <LiveIn />
+      <SearchButton />
       <Bell {...bell} />
       <ProfileMenu name={me ? `${me.firstName} ${me.lastName}`.trim() : ''} email={auth.email} role={admin ? t('Admin') : t('View only')}
         admin={admin} church={db.churchName} onSignOut={confirmSignOut} />

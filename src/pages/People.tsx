@@ -79,9 +79,9 @@ function PeopleList() {
   const tabs: [string, string, number][] = [['all', t('All'), db.people.length], ...groups.slice(0, 4).map((g): [string, string, number] => [g.id, g.name, g.memberIds.filter((id) => db.people.some((p) => p.id === id)).length])]
   if (admin && noEmail > 0) tabs.push(['noemail', t('No email'), noEmail])
   // With nothing typed and no filter, the list reads group by group.
-  const sections: { name: string; people: Person[] }[] =
+  const sections: { name: string; leaderId?: string; href?: string; people: Person[] }[] =
     filter === 'all' && !needle && groups.length > 0
-      ? [...groups.map((g) => ({ name: g.name, people: list.filter((p) => groupsOf(p)[0]?.id === g.id) })), { name: t('Not in a group'), people: list.filter((p) => !groupsOf(p).length) }].filter((x) => x.people.length)
+      ? [...groups.map((g) => ({ name: g.name, leaderId: g.leaderId, href: `#/groups/${g.id}`, people: list.filter((p) => groupsOf(p)[0]?.id === g.id) })), { name: t('Not in a group'), people: list.filter((p) => !groupsOf(p).length) }].filter((x) => x.people.length)
       : [{ name: '', people: list }]
 
   return (
@@ -122,59 +122,61 @@ function PeopleList() {
         )}
       </div>
 
-      <div className="card song-list">
-        {list.length === 0 ? (
-          <Empty>{db.people.length ? t('No matches.') : t('No people yet.')}</Empty>
-        ) : (
-          <ul className="song-rows two people-rows">
-            {sections.flatMap((section) => [
-              section.name ? <li key={'head-' + section.name} className="group-head">{section.name}<span>{section.people.length}</span></li> : null,
-              ...section.people.map((p) => {
-              const next = serving.get(p.id)
-              const parts = [p.voice && t(p.voice), ...(p.instrument ?? '').split(',').map((x) => x.trim())].filter(Boolean) as string[]
-              // Someone with no voice or instrument filled in is described by their group.
-              const roles = parts.length ? parts : section.name ? [] : groupsOf(p).map((g) => g.name)
-              return (
-                <li key={p.id} className={p.status === 'inactive' ? 'inactive' : undefined}>
-                  <a className="song-main" href={`#/people/${p.id}`}>
-                    <Avatar name={fullName(p)} photo={p.photo} />
-                    <span className="song-text">
-                      <strong>
-                        {fullName(p)}
-                        {p.status !== 'member' && <em className={`badge ${p.status}`}>{t(STATUS_LABEL[p.status] ?? p.status)}</em>}
-                      </strong>
-                      {(roles.length > 0 || !groupsOf(p).length) && <small>{roles.length ? roles.join(' · ') : t('Not in a group yet')}</small>}
-                      {next ? (
-                        <small className={`facts ${next.pending ? 'wait' : 'on'}`}>
-                          {t('Next: {date} · {role}', { date: fmtDate(next.date, { weekday: 'short', month: 'short', day: 'numeric' }), role: next.position })}
-                          {next.upcoming > 1 ? ` · ${t('+{n} more', { n: next.upcoming - 1 })}` : ''}
-                        </small>
-                      ) : (
-                        p.status !== 'inactive' && <small className="facts">{t('Not scheduled')}</small>
-                      )}
+      {list.length === 0 ? (
+        <div className="card"><Empty>{db.people.length ? t('No matches.') : t('No people yet.')}</Empty></div>
+      ) : (
+        <div className="team-wall">
+          {sections.map((section) => {
+            const leader = db.people.find((x) => x.id === section.leaderId)
+            return (
+              <section key={section.name || 'all'}>
+                {section.name && (
+                  <header className="team-band">
+                    <h2>{section.name}</h2>
+                    <span>
+                      {section.people.length === 1 ? t('1 person') : t('{n} people', { n: section.people.length })}
+                      {leader ? ` · ${t('Led by {name}', { name: fullName(leader) })}` : ''}
                     </span>
-                  </a>
-                  <span className="contact">
-                    {p.phone.trim() && (
-                      <a className="listen out" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>
-                        {t('Call')}
-                      </a>
-                    )}
-                    {p.email.trim() ? (
-                      <a className="listen out" href={`mailto:${encodeURIComponent(p.email.trim()).replace('%40', '@')}`}>
-                        {t('Email')}
-                      </a>
-                    ) : (
-                      admin && p.status !== 'inactive' && <span className="fact wait">{t('No email')}</span>
-                    )}
-                  </span>
-                </li>
-              )
-            }),
-            ])}
-          </ul>
-        )}
-      </div>
+                    {section.href && <a href={section.href}>{t('Open group')} →</a>}
+                  </header>
+                )}
+                <ul className="face-grid">
+                  {/* The leader comes first in their own team. */}
+                  {[...section.people].sort((x, y) => Number(y.id === section.leaderId) - Number(x.id === section.leaderId)).map((p) => {
+                    const next = serving.get(p.id)
+                    const parts = [p.voice && t(p.voice), ...(p.instrument ?? '').split(',').map((x) => x.trim())].filter(Boolean) as string[]
+                    // Someone with no voice or instrument filled in is described by their group.
+                    const roles = parts.length ? parts : groupsOf(p).map((g) => g.name)
+                    return (
+                      <li key={p.id} className={p.status === 'inactive' ? 'inactive' : undefined}>
+                        <a href={`#/people/${p.id}`}>
+                          <span className="face"><Avatar name={fullName(p)} photo={p.photo} /></span>
+                          <span className="face-text">
+                            <strong>{fullName(p)}</strong>
+                            <small className="face-role">
+                              {p.id === section.leaderId ? `${t('Leader')} · ` : ''}
+                              {p.status !== 'member' ? `${t(STATUS_LABEL[p.status] ?? p.status)} · ` : ''}
+                              {roles.length ? roles.slice(0, 3).join(' · ') + (roles.length > 3 ? ` +${roles.length - 3}` : '') : t('Not in a group yet')}
+                            </small>
+                            {next ? (
+                              <small className={`face-next ${next.pending ? 'wait' : 'on'}`}>
+                                {t('Next: {date} · {role}', { date: fmtDate(next.date, { month: 'short', day: 'numeric' }), role: next.position })}
+                              </small>
+                            ) : (
+                              p.status !== 'inactive' && <small className="face-next">{t('Not scheduled')}</small>
+                            )}
+                            {admin && p.status !== 'inactive' && !p.email.trim() && <em className="fact wait">{t('No email')}</em>}
+                          </span>
+                        </a>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+            )
+          })}
+        </div>
+      )}
 
       {editing && <PersonEditor person={editing} onClose={() => setEditing(null)} />}
     </>
