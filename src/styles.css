@@ -2348,3 +2348,8 @@ main .member-main, main .member-main strong { color:var(--ink); }
 .song-rows li.letter-head { grid-column:1 / -1; padding:.4rem 1rem .3rem; background:var(--sunken); font-size:.78rem; font-weight:750; letter-spacing:.1em; color:var(--accent-strong); scroll-margin-top:5rem; }
 .song-rows.two.lettered li { border-right:0; }
 .az-strip button { flex:1 0 2rem; }
+
+/* Services list: one-word readiness, rotation preview folded at the bottom */
+.svc-side .ready-chip { font-size:.72rem; white-space:nowrap; }
+.rotation-fold > :not(summary) { margin-inline:1rem; }
+.rotation-fold > details { margin-bottom:.5rem; }

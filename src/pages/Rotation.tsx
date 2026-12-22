@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useDB } from '../store'
+import { locale, t } from '../i18n'
 import { nextMonth, rotate } from '../../supabase/functions/_shared/rotation'
 
 export function RotationPreview(){
@@ -21,8 +22,11 @@ export function RotationPreview(){
         </details>)
     } catch (err) {return <p>{String(err)}</p>}
   }
-  return <details className="card" onToggle={e=>setShow(e.currentTarget.open)}>
-    <summary>Sunday rotation preview · {month}</summary>
+  return <details className="card teams-fold rotation-fold" onToggle={e=>setShow(e.currentTarget.open)}>
+    <summary>
+      <strong>{t('Sunday rotation preview')}</strong>
+      <span className="muted small">{new Date(month+'-01T00:00').toLocaleDateString(locale(),{month:'long',year:'numeric'})}</span>
+    </summary>
     <p className="muted small">Example assuming everyone responds. Saved blockouts apply. Nothing is published or emailed.</p>
     {show && preview()}
   </details>

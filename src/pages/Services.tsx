@@ -61,10 +61,9 @@ function Row({ p, meId, admin, teams, past }: { p: Plan; meId?: string; admin: b
           {mine ? ` · ${t('You: {role}', { role: mine.position })}` : ''}
           {!admin && mine && p.callTime && ` · ${t('Meeting time {time}', { time: fmtTime(p.callTime) })}`}
         </span>
-        {admin && !past && <Readiness plan={p} open={open}/>}
-        {admin && !past && <TimingWarning timing={serviceTiming(p)} />}
       </span>
       <span className="svc-side">
+      {admin && !past && <Readiness plan={p} open={open} brief />}
       {mine?.status === 'pending' && <span className="badge pending">{t('Answer needed')}</span>}
       <span className="staffing">
         {s.total > 0 ? (
@@ -211,7 +210,6 @@ export default function Services() {
         </button>
       </Header>
 
-      {admin && view === 'upcoming' && <RotationPreview />}
       <div className="svc-tools">
         <div className="seg">
           <button className={view === 'upcoming' ? 'on' : ''} onClick={() => pick('upcoming')}>
@@ -300,6 +298,7 @@ export default function Services() {
             + {t('Add team')}
           </button>
         </details>
+        {admin && view === 'upcoming' && <RotationPreview />}
       </div>
       </Receipts.Provider>
 

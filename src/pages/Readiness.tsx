@@ -22,7 +22,7 @@ export function useReceipts(admin:boolean) {
   },[admin])
   return ids
 }
-export function Readiness({plan,open}:{plan:Plan;open:number}){
+export function Readiness({plan,open,brief=false}:{plan:Plan;open:number;brief?:boolean}){
   const db=useDB()
   const sent=useContext(Receipts)
   const pending=plan.assignments.filter(a=>a.status==='pending')
@@ -35,8 +35,10 @@ export function Readiness({plan,open}:{plan:Plan;open:number}){
   const label=conflict||open||plan.assignments.some(a=>a.status==='declined'&&!plan.assignments.some(b=>b.status!=='declined'&&a.teamId===b.teamId&&a.position===b.position))?t('Needs attention'):!plan.assignments.length||!plan.items.length?t('Draft'):
     incomplete||!timing.duration||timing.difference?t('Preparation incomplete'):
     pending.length?(!sent?t('Check requests'):unsent?t('Draft'):t('Awaiting responses')):t('Ready')
+  // In a list one word is enough; the service's own card and page carry the detail.
+  if(brief) return <span className={label===t('Ready')?'fact ok ready-chip':label===t('Awaiting responses')?'fact ready-chip':'fact wait ready-chip'}>{label}</span>
   return <span className="muted small" style={{display:'block',whiteSpace:'normal'}}>
     <b>{label}</b>{songs.length>0&&' · '+t('{n}/{total} songs',{n:chosen.length,total:songs.length})}
-    {!!pending.length&& (sent?' · '+t('{n} emailed · {m} without receipt',{n:pending.length-unsent,m:unsent}):' · '+t('Email status unavailable'))}
+    {!!pending.length&& (sent?(unsent?' · '+t('{n} requests not emailed yet',{n:unsent}):' · '+t('All requests emailed')):' · '+t('Email status unavailable'))}
   </span>
 }
