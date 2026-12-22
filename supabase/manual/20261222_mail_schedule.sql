@@ -11,14 +11,14 @@ alter table public.mail_jobs enable row level security;
 revoke all on public.mail_jobs from public, anon, authenticated;
 
 -- Times are Phoenix (UTC-7, no daylight saving):
---   access    Wed Dec 23, 3:10 PM  app invitations to people in People who have no login yet
---   blockout  Wed Dec 23, 3:15 PM  "which days can't you serve" for the dates and month below
---   requests  Fri Dec 25, 9:01 AM  requests to serve; held back for everyone until then
+--   access    Sat Dec 26, 3:10 PM  app invitations to people in People who have no login yet
+--   blockout  Sat Dec 26, 3:15 PM  "which days can't you serve" for the dates and month below
+--   requests  Mon Dec 28, 9:01 AM  requests to serve; held back for everyone until then
 --   weekly    Mondays, 7:00 PM     one email with the coming week, starting Mon Dec 28
 insert into public.mail_jobs (name, due, every, params) values
-  ('access',   '2026-12-23 22:10+00', null, '{}'),
-  ('blockout', '2026-12-23 22:15+00', null, '{"dates":["2026-12-25","2026-12-27","2026-12-31"],"month":"2027-01"}'),
-  ('requests', '2026-12-25 16:01+00', null, '{"month":"2027-01"}'),
+  ('access',   '2026-12-26 22:10+00', null, '{}'),
+  ('blockout', '2026-12-26 22:15+00', null, '{"dates":["2026-12-31"],"month":"2027-01"}'),
+  ('requests', '2026-12-28 16:01+00', null, '{"month":"2027-01"}'),
   ('weekly',   '2026-12-29 02:00+00', interval '7 days', '{}')
 on conflict (name) do nothing;
 
@@ -48,9 +48,9 @@ declare cmd text := $job$
 $job$;
 begin
   if exists (select from pg_catalog.pg_extension where extname = 'pg_cron') then
-    perform cron.schedule('mail-access', '10 22-23 23 12 *', replace(cmd, 'send-reminders', 'invite-member'));
-    perform cron.schedule('mail-blockout', '15 22 23 12 *', cmd);
-    perform cron.schedule('mail-requests', '1 16 25 12 *', cmd);
+    perform cron.schedule('mail-access', '10 22-23 26 12 *', replace(cmd, 'send-reminders', 'invite-member'));
+    perform cron.schedule('mail-blockout', '15 22 26 12 *', cmd);
+    perform cron.schedule('mail-requests', '1 16 28 12 *', cmd);
     perform cron.schedule('mail-weekly', '0 2 * * 2', cmd);
   end if;
 end $$;
