@@ -639,6 +639,8 @@ export const fr: Record<string, string> = {
   'No lyrics saved for this song yet.': 'Aucune parole enregistrée pour ce chant.',
   'Type or paste the words here': 'Écrivez ou collez les paroles ici',
   'Everyone on the team can read these. Only add words your church is allowed to display.': 'Toute l’équipe peut les lire. N’ajoutez que des paroles que votre église a le droit d’afficher.',
+  '1 more song still to be chosen': 'Encore 1 chant à choisir',
+  '{n} more songs still to be chosen': 'Encore {n} chants à choisir',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',

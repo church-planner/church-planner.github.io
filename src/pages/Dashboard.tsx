@@ -7,10 +7,21 @@ import type { Plan } from '../types'
 import { t } from '../i18n'
 import { attentionLines } from '../logic/attention'
 import { planSummary } from '../logic/services'
+import { youtubeThumb } from '../logic/embed'
+import { lyricsSearch, spotifyCover } from '../logic/song'
 import { Announcements } from './Announcements'
 import { NotificationPrompt } from './Notifications'
 import { Availability, Birthdays, Respond, useMe } from './Mine'
 import { SongLink, fmtDate, fmtTime, money, today } from '../ui'
+
+/** A song's picture, or its place in the set when it has none. */
+function Art({ song, n }: { song?: { cover?: string; link?: string }; n: number }) {
+  const [broken, setBroken] = useState(false)
+  const src = spotifyCover(song?.cover) ?? youtubeThumb(song?.link)
+  return src && !broken
+    ? <img className="track-art" src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+    : <span className="track-art num" aria-hidden="true">{n}</span>
+}
 
 const shortDate = (d: string) => fmtDate(d, { weekday: 'short', month: 'short', day: 'numeric' })
 const byStart = (a: Plan, b: Plan) => (a.date + a.time).localeCompare(b.date + b.time)
@@ -58,7 +69,11 @@ export default function Dashboard() {
     if (i.type === 'header') heading = i.title
     return i.type === 'song' && i.songId ? [{ ...i, section: heading }] : []
   })
-  const LIMIT = phone ? 3 : 6
+  // Slots in the order of service that are still waiting for a song.
+  const unchosen = (songPlan?.items ?? []).filter((i) => i.type === 'song' && !i.songId).length
+  const songDays = songPlan ? Math.round((new Date(songPlan.date + 'T00:00').getTime() - new Date(now + 'T00:00').getTime()) / 86400000) : 0
+  const ledBy = (leadId?: string, fallback?: string) => db.people.find((p) => p.id === leadId)?.firstName.trim() || fallback || ''
+  const LIMIT = phone ? 4 : 6
   const shown = showAll ? songs : songs.slice(0, LIMIT)
 
   const player = useRef<HTMLDialogElement>(null)
@@ -155,7 +170,7 @@ export default function Dashboard() {
                   <h2>{t('Songs to prepare')}</h2>
                   {songPlan && (
                     <a className="setlist-for" href={`#/services/${songPlan.id}`}>
-                      {songPlan.title} · {shortDate(songPlan.date)}
+                      {songPlan.title} · {songDays === 0 ? t('Today') : songDays === 1 ? t('Tomorrow') : shortDate(songPlan.date)}
                     </a>
                   )}
                 </div>
@@ -167,6 +182,8 @@ export default function Dashboard() {
                     <button
                       key={p.id}
                       className="pick"
+                      title={p.title}
+                      aria-label={`${p.title}, ${shortDate(p.date)}`}
                       aria-pressed={p === songPlan}
                       onClick={() => {
                         setPick(p.id)
@@ -174,7 +191,7 @@ export default function Dashboard() {
                         setShowAll(false)
                       }}
                     >
-                      {fmtDate(p.date, { weekday: 'short', day: 'numeric' })} · {p.title}
+                      <b>{fmtDate(p.date, { weekday: 'short' })}</b> {fmtDate(p.date, { day: 'numeric' })}
                     </button>
                   ))}
                 </div>
@@ -184,13 +201,12 @@ export default function Dashboard() {
                   const song = db.songs.find((s) => s.id === item.songId)
                   return (
                     <li key={item.id} className={item.section && item.section !== shown[i - 1]?.section ? 'starts-section' : ''} data-section={item.section}>
-                      <span className="num">{String(i + 1).padStart(2, '0')}</span>
+                      <Art song={song} n={i + 1} />
                       <button className="track-title" onClick={() => practice(i)}>
                         <strong>{item.title}</strong>
-                        <small>{[song?.lead || song?.artist || song?.author, song?.bpm && song.bpm + ' ' + t('BPM')].filter(Boolean).join(' · ')}</small>
-                        {song?.notes && <small>{song.notes}</small>}
+                        <small>{[song?.artist || song?.author, ledBy(item.leadId, song?.lead) && t('Led by {name}', { name: ledBy(item.leadId, song?.lead) })].filter(Boolean).join(' · ')}</small>
                       </button>
-                      {song?.key && <span className="key">{song.key}</span>}
+                      {song?.key && <span className="key" title={t('Key')}>{song.key}</span>}
                       <SongLink url={song?.link} />
                     </li>
                   )
@@ -200,6 +216,11 @@ export default function Dashboard() {
                 <button className="ghost sm" onClick={() => setShowAll(!showAll)}>
                   {showAll ? t('Show fewer') : t('Show all {n} songs', { n: songs.length })}
                 </button>
+              )}
+              {unchosen > 0 && songPlan && (
+                <a className="setlist-open" href={`#/services/${songPlan.id}`}>
+                  {unchosen === 1 ? t('1 more song still to be chosen') : t('{n} more songs still to be chosen', { n: unchosen })}
+                </a>
               )}
               <dialog className="practice" ref={player} aria-label={t('Practice')}>
                 <div className="spread">
@@ -214,9 +235,13 @@ export default function Dashboard() {
                     {track?.bpm && <b>{track.bpm} {t('BPM')}</b>}
                     {track?.timeSignature && <b>{track.timeSignature}</b>}
                   </div>
-                  {track?.lead && <p>{t('Lead: {name}', {name:track.lead})}</p>}
+                  {ledBy(item?.leadId, track?.lead) && <p>{t('Led by {name}', { name: ledBy(item?.leadId, track?.lead) })}</p>}
                   {track?.notes && <p style={{whiteSpace:'pre-wrap'}}>{track.notes}</p>}
-                  <SongLink url={track?.link} />
+                  <span className="practice-links">
+                    <SongLink url={track?.link} />
+                    {track && !track.lyrics && <a className="listen out" href={lyricsSearch(track)} target="_blank" rel="noopener noreferrer">{t('Lyrics')}</a>}
+                  </span>
+                  {track?.lyrics && <p className="practice-lyrics">{track.lyrics}</p>}
                 </section>
                 <div className="spread">
                   <button disabled={current === 0} onClick={() => setIndex(current-1)}>{t('Previous song')}</button>
