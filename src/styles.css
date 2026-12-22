@@ -1957,3 +1957,6 @@ input.item-note:focus, input.item-note:not(:placeholder-shown) { border-style:so
 .items li.can-drag .grip { margin-right:.4rem; color:var(--muted); font-size:.9em; }
 .items li.sec-drag { background:var(--sun-soft); box-shadow:0 6px 18px rgba(0,0,0,.14); position:relative; z-index:2; }
 .items li.sec-drag.header { cursor:grabbing; }
+
+/* Replace the person in a spot */
+select.swap-pick { width:auto; max-width:6.5rem; min-height:0; padding:.25rem 1.6rem .25rem .5rem; font-size:.78rem; }

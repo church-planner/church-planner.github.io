@@ -562,6 +562,8 @@ export const fr: Record<string, string> = {
   'Mark the rest on time': 'Marquer les autres à l’heure',
   'on time or late': 'à l’heure ou en retard',
   '{n} on time': '{n} à l’heure',
+  'Replace {name} with someone else': 'Remplacer {name} par quelqu’un d’autre',
+  Change: 'Changer',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',

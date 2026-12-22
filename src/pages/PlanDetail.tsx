@@ -156,6 +156,70 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
       if (p) fn(p)
     })
 
+  // Saves, then emails whoever has a request that was never sent. People already asked are not emailed again,
+  // because the server remembers every request it has sent.
+  const askNow = async (personId: string) => {
+    const who = db.people.find((x) => x.id === personId)
+    const name = fullName(who)
+    if (!who?.email) return toast(t('{name} has no email in People, so no request email can be sent.', { name }))
+    if ((await flushNow()) !== 'saved')
+      return toast(t('{name} is scheduled, but it is not saved yet. The request email goes out once you are back online.', { name }))
+    void supabase.functions.invoke('push', { body: { action: 'invite', planId: plan.id } })
+    const { data, error } = await supabase.functions.invoke('send-reminders', { body: {} })
+    toast(
+      !error && data?.status === 'ok' && !data.failed
+        ? t('Request emailed to {name}. They can accept or decline from the email.', { name })
+        : t('{name} is scheduled, but the email could not be sent now. It will be tried again within the hour.', { name }),
+    )
+  }
+
+  // The role someone holds when they lead a part of the service.
+  const roleFor = (item: { type: string; title: string }) => {
+    if (item.type === 'song') return 'Song lead'
+    const known: [string, string][] = [['Message', 'Preacher'], ['Sermon', 'Preacher'], ['Closing prayer', 'Closing'], ['Benediction', 'Closing']]
+    return known.find(([title]) => item.title === title || item.title === t(title))?.[1] ?? item.title
+  }
+
+  // Changing who leads a part: the new person gets a fresh request for it, and the person replaced
+  // comes off the schedule for that part. Nobody else is asked again.
+  const setLead = (index: number, personId: string) => {
+    let added = false
+    update((d) => {
+      const p = d.plans.find((x) => x.id === id)
+      const item = p?.items[index]
+      if (!p || !item) return
+      const role = roleFor(item)
+      const before = item.leadId
+      item.leadId = personId || undefined
+      const stillLeads = (pid: string) => p.items.some((x) => x.type !== 'header' && x.leadId === pid && roleFor(x) === role)
+      if (before && before !== personId && !stillLeads(before))
+        p.assignments = p.assignments.filter((a) => !(a.personId === before && a.position === role))
+      if (personId && !p.assignments.some((a) => a.personId === personId && a.position === role)) {
+        let service = d.teams.find((x) => x.name === 'Service')
+        if (!service) d.teams.push((service = { id: uid(), name: 'Service', positions: [] }))
+        if (!service.positions.includes(role)) service.positions.push(role)
+        p.assignments.push({ id: uid(), personId, teamId: service.id, position: role, status: 'pending' })
+        added = true
+      }
+    })
+    if (added) void askNow(personId)
+  }
+
+  // Putting someone else in a spot is a new request for the new person only.
+  const swapPerson = (assignmentId: string, personId: string) => {
+    const chosen = db.people.find((x) => x.id === personId)
+    if (chosen?.unavailable?.includes(plan.date) && !confirm(t('{name} said they cannot serve on this day. Schedule them anyway?', { name: fullName(chosen) }))) return
+    mut((p) => {
+      const i = p.assignments.findIndex((a) => a.id === assignmentId)
+      if (i < 0) return
+      const was = p.assignments[i]
+      // The parts of the service this person led in that role pass to the new person too.
+      for (const item of p.items) if (item.type !== 'header' && item.leadId === was.personId && roleFor(item) === was.position) item.leadId = personId
+      p.assignments[i] = { ...was, id: uid(), personId, status: 'pending' }
+    })
+    void askNow(personId)
+  }
+
   const move = (index: number, dir: -1 | 1) =>
     mut((p) => {
       const j = index + dir
@@ -356,7 +420,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                           className="lead-pick no-print"
                           value={item.leadId ?? ''}
                           aria-label={t('Who leads {title}', { title: item.title })}
-                          onChange={(e) => mut((p) => (p.items[i].leadId = e.target.value || undefined))}
+                          onChange={(e) => setLead(i, e.target.value)}
                         >
                           <option value="">{t('Who leads it?')}</option>
                           {people.map((x) => <option key={x.id} value={x.id}>{fullName(x)}</option>)}
@@ -493,6 +557,17 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                                   {t(STATUS_LABEL[a.status] ?? a.status)}
                                 </button>
                               )}
+                              {edit && admin && (
+                                <select
+                                  className="swap-pick no-print"
+                                  value=""
+                                  aria-label={t('Replace {name} with someone else', { name: fullName(who) })}
+                                  onChange={(e) => e.target.value && swapPerson(a.id, e.target.value)}
+                                >
+                                  <option value="">{t('Change')}</option>
+                                  {people.filter((x) => x.id !== a.personId).map((x) => <option key={x.id} value={x.id}>{fullName(x)}</option>)}
+                                </select>
+                              )}
                               <button className="ghost sm danger no-print admin-only" aria-label={t('Remove')} onClick={() => mut((p) => p.assignments.splice(i, 1))}>
                                 ✕
                               </button>
@@ -538,25 +613,8 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                 mut((p) =>
                   p.assignments.push({ id: uid(), personId: f.personId, teamId: f.teamId, position: f.position, status: 'pending' }),
                 )
-                const who = db.people.find((x) => x.id === f.personId)
-                const name = fullName(who)
-                if (!who?.email) toast(t('{name} has no email in People, so no request email can be sent.', { name }))
-                // Save first, then send the "asked to serve" email straight away (not at the next hourly run),
-                // and only say it was sent once the mail server has taken it.
-                void (async () => {
-                  if ((await flushNow()) !== 'saved') {
-                    if (who?.email) toast(t('{name} is scheduled, but it is not saved yet. The request email goes out once you are back online.', { name }))
-                    return
-                  }
-                  void supabase.functions.invoke('push', { body: { action: 'invite', planId: plan.id } })
-                  if (!who?.email) return
-                  const { data, error } = await supabase.functions.invoke('send-reminders', { body: {} })
-                  toast(
-                    !error && data?.status === 'ok' && !data.failed
-                      ? t('Request emailed to {name}. They can accept or decline from the email.', { name })
-                      : t('{name} is scheduled, but the email could not be sent now. It will be tried again within the hour.', { name }),
-                  )
-                })()
+                // Save first, then send the "asked to serve" email straight away (not at the next hourly run).
+                void askNow(f.personId)
               }}
             >
               <div className="label">{t('Schedule someone')}</div>
