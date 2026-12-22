@@ -303,12 +303,19 @@ const age = (birthdate: string, now: string) => {
   return now.slice(5) < birthdate.slice(5) ? years - 1 : years
 }
 
+/** Ten bare digits read as a phone number; anything already formatted is left as typed. */
+const nicePhone = (raw: string) => {
+  const x = raw.trim()
+  return /^\d{10}$/.test(x) ? `(${x.slice(0, 3)}) ${x.slice(3, 6)}-${x.slice(6)}` : x
+}
+
 /** One person on their own page: how to reach them, what they do, and when they serve. */
 function PersonDetail({ id }: { id: string }) {
   const db = useDB()
   const admin = useIsAdmin()
   const [editing, setEditing] = useState(false)
   const [action, setAction] = useState<'' | 'serve' | 'join'>('')
+  const [allDates, setAllDates] = useState(false)
   const me = useMe()
   const p = db.people.find((x) => x.id === id)
   // Anyone can set the picture on their own entry; the database only lets them touch their own.
@@ -346,7 +353,7 @@ function PersonDetail({ id }: { id: string }) {
   const instruments = (p.instrument ?? '').split(',').map((x) => x.trim()).filter(Boolean)
   const details: [string, string][] = ([
     [t('Email'), admin || me?.id === p.id ? p.email.trim() : ''],
-    [t('Phone'), p.phone.trim()],
+    [t('Phone'), nicePhone(p.phone)],
     [t('Birthday'), hasBirth ? fmtDate(p.birthdate, { month: 'long', day: 'numeric' }) + (admin ? ` · ${t('{n} years', { n: age(p.birthdate, now) })}` : '') : ''],
     [t('Sex'), p.sex === 'female' ? t('Female') : p.sex === 'male' ? t('Male') : ''],
   ] as [string, string][]).filter(([, v]) => v)
@@ -383,7 +390,7 @@ function PersonDetail({ id }: { id: string }) {
           <div className="person-stats">
             <span><b>{coming.length}</b><small>{t('Coming up')}</small></span>
             <span className={waiting ? 'wait' : undefined}><b>{waiting}</b><small>{t('To answer')}</small></span>
-            <span><b>{attendance.service.attended}</b><small>{t('Attended')}</small></span>
+            <span><b>{attendance.service.recorded ? `${attendance.service.attended}/${attendance.service.recorded}` : '–'}</b><small>{t('Attended')}</small></span>
           </div>
         </div>
         <div className="song-actions">
@@ -412,21 +419,34 @@ function PersonDetail({ id }: { id: string }) {
             </details>
           )}
           {ahead.length === 0 && <p className="muted">{t('Not scheduled')}</p>}
-          {ahead.slice(0, 6).map(({ plan, roles, status }) => (
+          {(allDates ? ahead : ahead.slice(0, 4)).map(({ plan, roles, status }) => (
             <a key={plan.id} className="use-row" href={`#/services/${plan.id}`}>
               <span className="next-date sm"><small>{fmtDate(plan.date, { month: 'short' })}</small><b>{fmtDate(plan.date, { day: 'numeric' })}</b></span>
               <span className="grow"><strong>{plan.title}</strong><small>{[fmtDate(plan.date, { weekday: 'short' }), ...roles].filter(Boolean).join(' · ')}</small></span>
               <em className={`fact ${STATUS[status][0]}`}>{t(STATUS[status][1])}</em>
             </a>
           ))}
-          {ahead.length > 6 && <p className="muted small more-line">{t('+{n} more', { n: ahead.length - 6 })}</p>}
+          {ahead.length > 4 && (
+            <button className="ghost sm show-all" aria-expanded={allDates} onClick={() => setAllDates(!allDates)}>
+              {allDates ? t('Show fewer') : t('Show all {n}', { n: ahead.length })}
+            </button>
+          )}
         </div>
         {(details.length > 0 || away.length > 0 || (admin && (p.notes || !p.email.trim()))) && (
           <div className="card">
             <h2>{t('Details')}</h2>
             {details.length > 0 && (
               <dl className="kv person-kv">
-                {details.map(([label, value]) => (<span key={label}><dt>{label}</dt><dd>{value}</dd></span>))}
+                {details.map(([label, value]) => (
+                  <span key={label}>
+                    <dt>{label}</dt>
+                    <dd>
+                      {label === t('Email') ? <a href={`mailto:${encodeURIComponent(value).replace('%40', '@')}`}>{value}</a>
+                        : label === t('Phone') ? <a href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>{value}</a>
+                        : value}
+                    </dd>
+                  </span>
+                ))}
               </dl>
             )}
             {admin && !p.email.trim() && <p><span className="fact wait">{t('No email')}</span></p>}
