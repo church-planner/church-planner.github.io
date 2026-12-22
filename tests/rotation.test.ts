@@ -5,7 +5,7 @@ const names=['Dan','Roland','Henock','Deo','Claudia','Princia','Grady','Imani','
 function fixture(){
  const people=names.map((firstName,i)=>({id:ids[i]||firstName,firstName,status:'member',instrument:['','Piano','Bass','Drums'][i]}))
  return {people,teams:['Vocals','Band','AVL'].map(name=>({id:name,name})),plans:[],groups:[
-  {name:'Singers',memberIds:[ids[0],...ids.slice(4),...names.slice(9,12)]},{name:'Band',memberIds:ids.slice(1,4)}
+  {name:'Singer',memberIds:[ids[0],...ids.slice(4)]},{name:'Band',memberIds:ids.slice(1,4)}
  ]} as any
 }
 const jan='2027-01'
@@ -17,7 +17,7 @@ it('schedules all six every Sunday, protects both pairs and allows only instrume
  expect(rests.map(r=>r.length)).toEqual([0,0,0,0,0])
  for(const [index,{plan,rest,open}] of rows.entries()){
   expect(plan.items.reduce((n,i)=>n+i.minutes,0)).toBe(120)
-  expect(rest).toHaveLength(3)
+  expect(rest).toHaveLength(0)
   expect(open).toEqual([])
   expect(plan.assignments).toHaveLength(10)
   expect(plan.assignments.filter(a=>a.teamId==='Band').map(a=>a.personId)).toEqual(ids.slice(1,4))

@@ -90,12 +90,16 @@ Deno.serve(async (req: Request) => {
   const secret = req.headers.get('x-cron-secret') ?? ''
   if (secret) {
     if (!same(secret, String(key?.value ?? ''))) return json({ error: 'Not allowed.' }, 403)
-    const { data: due } = await admin.rpc('claim_mail_job', { job: 'access' })
-    if (!due) return json({ status: 'not-due' })
-    const [{ data: peopleRows }, { data: memberRows }] = await Promise.all([
-      admin.from('records').select('data').eq('collection', 'people').eq('deleted', false),
+    const snapshot=new Date().toISOString()
+    const {data:job,error:readError}=await admin.from('mail_jobs').select('due,paused,done').eq('name','access').maybeSingle()
+    if(readError || !job) return json({error:'Schedule unavailable'},503)
+    if(job.paused || Date.parse(job.due)>Date.now()) return json({status:'not-due'})
+    const [{data:peopleRows,error:pe},{data:memberRows,error:me}]=await Promise.all([
+      admin.from('records').select('data').eq('collection','people').eq('deleted',false),
       admin.from('members').select('email'),
     ])
+    if(pe||me) return json({error:'Directory unavailable'},503)
+    const recipients:{address:string,batch:string}[]=[]
     const have = new Set((memberRows ?? []).map((m) => String(m.email ?? '').trim().toLowerCase()))
     const counts = { invited: 0, failed: 0 }
     for (const row of peopleRows ?? []) {
@@ -103,7 +107,16 @@ Deno.serve(async (req: Request) => {
       const email = String(p.email ?? '').trim().toLowerCase()
       if (p.status === 'inactive' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || have.has(email)) continue
       have.add(email)
-      const {data:ticket,error} = await admin.rpc('reserve_mail',{kind:'access',cycle:JSON.stringify(due),address:email})
+      recipients.push({address:email,batch:job.due})
+    }
+    if(!job.done){
+      const q=await admin.rpc('queue_mail',{kind:'access',expected_due:job.due,recipients})
+      if(q.error||!q.data)return json({error:'Batch unavailable'},503)
+    }
+    const check=await admin.rpc('reconcile_mail',{kind:'access',live:recipients,snapshot_time:snapshot})
+    if(check.error)return json({error:'Queue unavailable'},503)
+    for(const {address:email} of recipients){
+      const {data:ticket,error} = await admin.rpc('reserve_mail',{kind:'access',cycle:job.due,address:email})
       if (error) return json({error:'Unable to reserve invitation'},503)
       if (!ticket) continue
       const result = await invite(admin, email)

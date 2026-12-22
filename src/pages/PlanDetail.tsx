@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import { returningPicker } from '../spotify'
 import { useAuth, useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
+import ServiceDay from './ServiceDay'
 import { Respond, useMe } from './Mine'
 import SongPicker from './SongPicker'
 import PlanTimes from './PlanTimes'
@@ -330,6 +331,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
         ))}
       </div>
 
+      <ServiceDay key={plan.id} plan={plan} clocks={clocks} me={me?.id}/>
       <PlanTimes plan={plan} canEdit={admin && edit} />
 
       <button

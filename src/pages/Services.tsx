@@ -1,3 +1,4 @@
+import { Readiness, Receipts, useReceipts } from './Readiness'
 import TimingWarning from './TimingWarning'
 import { RotationPreview } from './Rotation'
 import { useState } from 'react'
@@ -60,6 +61,7 @@ function Row({ p, meId, admin, teams, past }: { p: Plan; meId?: string; admin: b
           {mine ? ` · ${t('You: {role}', { role: mine.position })}` : ''}
           {!admin && mine && p.callTime && ` · ${t('Meeting time {time}', { time: fmtTime(p.callTime) })}`}
         </span>
+        {admin && !past && <Readiness plan={p} open={open}/>}
         {admin && !past && <TimingWarning timing={serviceTiming(p)} />}
       </span>
       <span className="svc-side">
@@ -133,6 +135,7 @@ function NextUp({ p, meId, admin, teams }: { p: Plan; meId?: string; admin: bool
           {admin && s.pending > 0 && <span className="fact wait">{t('{n} waiting', { n: s.pending })}</span>}
           {admin && s.declined > 0 && <span className="fact bad">{t('{n} declined', { n: s.declined })}</span>}
           {open > 0 && s.total > 0 && <span className="fact wait">{t('{n} open', {n:open})}</span>}
+          {admin && <Readiness plan={p} open={open}/>}
           {admin && <TimingWarning timing={serviceTiming(p)} />}
           {s.total === 0 && admin && <span className="fact wait">{t('No one scheduled')}</span>}
           <span className={`fact${s.songs || !admin ? '' : ' wait'}`}>{s.songs ? t('{n} songs', { n: s.songs }) : t('No songs yet')}</span>
@@ -157,6 +160,7 @@ const FIRST = 8
 export default function Services() {
   const db = useDB()
   const admin = useIsAdmin()
+  const receipts=useReceipts(admin)
   const meId = useMe()?.id
   const [adding, setAdding] = useState(false)
   const [team, setTeam] = useState<Team | null>(null)
@@ -184,7 +188,7 @@ export default function Services() {
     const missingSong = p.items.some(i => i.type === 'song' && !i.songId)
     const away = p.assignments.some(a => a.status !== 'declined' &&
       db.people.find(x => x.id === a.personId)?.unavailable?.includes(p.date))
-    return !s.total || !s.songs || missingSong || away || !!serviceTiming(p).difference || openSpots(roster(p, db.teams)) > 0
+    return !s.total || s.pending>0 || !p.items.length || missingSong || p.items.some(i=>i.type==='song'&&(!db.songs.some(song=>song.id===i.songId)||(!i.leadId&&!db.songs.find(song=>song.id===i.songId)?.lead))) || away || !serviceTiming(p).duration || !!serviceTiming(p).difference || openSpots(roster(p, db.teams)) > 0
   }
   const toFix = admin ? all.filter(needsWork) : []
   const upcoming = fixing ? toFix : all
@@ -239,13 +243,14 @@ export default function Services() {
         )}
       </div>
 
+      <Receipts.Provider value={receipts}>
       {next && <NextUp teams={db.teams} p={next} meId={meId} admin={admin} />}
 
       <div className="stack">
         {view === 'mine' ? (
           <>
-            <MySchedule kind={kind} />
             <Availability />
+            <MySchedule kind={kind} />
           </>
         ) : list.length > 0 ? (
           <Groups groups={showAll ? groups : takePlans(groups, FIRST)} meId={meId} admin={admin} teams={db.teams} past={view === 'past'} />
@@ -296,6 +301,7 @@ export default function Services() {
           </button>
         </details>
       </div>
+      </Receipts.Provider>
 
       {adding && <NewPlan onClose={() => setAdding(false)} />}
 

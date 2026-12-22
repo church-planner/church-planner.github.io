@@ -16,8 +16,8 @@ export default function MailControls(){
   const [preview,setPreview] = useState<Preview>()
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState(false)
-  const names: Record<string,string> = { access:t('Account invitations'), blockout:t('Days away'), requests:t('Request to serve'), weekly:t('The week ahead') }
-  const states: Record<string,string> = { accepted:t('Accepted by mail server'), failed:t('Failed'), unknown:t('Delivery uncertain'), retry:t('Retry queued'), sending:t('Sending…') }
+  const names: Record<string,string> = { nudge:t('Availability reminder'), access:t('Account invitations'), blockout:t('Days away'), requests:t('Request to serve'), weekly:t('The week ahead') }
+  const states: Record<string,string> = { queued:t('Queued'),cancelled:t('Cancelled'), accepted:t('Accepted by mail server'), failed:t('Failed'), unknown:t('Delivery uncertain'), retry:t('Retry queued'), sending:t('Sending…') }
   async function load(action='list', target?:string) {
     if (action==='resume' && !confirm(t('Resume this job? Overdue messages may go out on the next run.'))) return
     if (action==='retry' && !confirm(t('Queue a retry for this recipient on the next run?'))) return
@@ -67,7 +67,7 @@ export default function MailControls(){
         <div className="grow"><strong>{names[a.job]} · {states[a.state]}</strong>
           <div className="muted small">{when(a.started)} · {a.recipient}</div>
         </div>
-        {a.state==='failed' && Date.now()-Date.parse(a.started)<86400000 &&
+        {a.job!=='access' && a.job!=='nudge' && a.state==='failed' && Date.now()-Date.parse(a.started)<86400000 &&
           <button className="sm" disabled={busy||error||data.jobs.find(j=>j.name===a.job)?.paused} onClick={()=>void load('retry',a.id)}>{t('Retry')}</button>}
       </div>)}
     </details>

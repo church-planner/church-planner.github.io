@@ -14,7 +14,7 @@ export function RotationPreview(){
           <p>Call {plan.callTime} · {plan.time} – {plan.endTime}</p>
           {plan.assignments.filter(a=>a.status!=='declined').map(a=>
             <div key={a.id}>{a.position} · {db.people.find(p=>p.id===a.personId)?.firstName}</div>)}
-          <p>Rest · {rest.map(p=>p.firstName).join(', ') || '—'}</p>
+          <p>Days away or declined · {rest.map(p=>p.firstName).join(', ') || '—'}</p>
           <p>Open · {open.join(', ') || '—'}</p>
           <strong>Order of service</strong>
           {plan.items.map(i=><div key={i.id}>{i.title} {i.minutes>0 && '· '+i.minutes+' min'}</div>)}

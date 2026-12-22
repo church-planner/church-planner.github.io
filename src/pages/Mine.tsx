@@ -1,3 +1,4 @@
+import { MonthReply } from './MonthReply'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../auth'
@@ -317,6 +318,8 @@ export function Availability() {
         <div className="label">{t("Days I can't serve")}</div>
         {days.length > 0 && <span className="fact">{days.length === 1 ? t('1 day') : t('{n} days', { n: days.length })}</span>}
       </div>
+      <p className="muted small">{t('Save days away below first, then confirm the month. Dan and Roland can serve without a reply.')}</p>
+      <MonthReply person={me.id} days={me.unavailable??[]} busy={busy||!!from}/>
       <form
         className="blockout-form"
         onSubmit={(e) => {

@@ -1,3 +1,4 @@
+import { CorrectionHistory } from './CorrectionHistory'
 import { useState } from 'react'
 import { useIsAdmin } from '../auth'
 import { useCotisationTotals } from '../cotisations'
@@ -230,6 +231,7 @@ function AdminCotisations() {
         </button>
       </Header>
 
+      <CorrectionHistory key={prefix} month={prefix} fmt={fmt}/>
       <div className="card dues-top">
        <div className="sheet-summary">
         <div>
@@ -237,6 +239,7 @@ function AdminCotisations() {
             {t(MONTHS[Number(month) - 1])} {year}
           </span>
           <div className="big-total">{fmt(newTotal)}</div>
+          <small>{t('{n} amounts recorded',{n:saved.size})}</small>
           {changes.length > 0 && <div className="muted small">{t('after saving')}</div>}
         </div>
         <div className="muted" style={{ textAlign: 'right' }}>

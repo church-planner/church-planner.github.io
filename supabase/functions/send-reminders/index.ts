@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import nodemailer from 'npm:nodemailer@6'
-import { rotate, type Input, type Plan as RotaPlan } from '../_shared/rotation.ts'
+import { leader, rotate, type Input, type Plan as RotaPlan } from '../_shared/rotation.ts'
 
 // The serving emails. Runs every hour and at the exact minutes in public.mail_jobs (pg_cron),
 // and right after an admin schedules someone.
@@ -10,7 +10,7 @@ import { rotate, type Input, type Plan as RotaPlan } from '../_shared/rotation.t
 //                 goes out as soon as a person is put on a plan.
 //   3. The week:  one email a week (the "weekly" job, Monday 7 PM) with every service the person is
 //                 on in the next seven days, the time to arrive, and every rehearsal.
-// A job is claimed in the database before anything is sent, so nothing can go out twice.
+// Atomically claim and persist each job's recipient list before starting SMTP.
 // Emails go to the address on the person's entry in People.
 //
 // Secrets (Supabase dashboard -> Edge Functions -> Secrets):
@@ -148,7 +148,8 @@ Deno.serve(async (req: Request) => {
         })
       : null
 
-  const { data: meta } = await admin.from('records').select('data').eq('collection', 'meta').eq('id', 'settings').maybeSingle()
+  const { data: meta, error: metaError } = await admin.from('records').select('data').eq('collection', 'meta').eq('id', 'settings').maybeSingle()
+  if(metaError)return json({error:'Settings unavailable'},503)
   const settings = (meta?.data ?? {}) as Rec
   const church = typeof settings.churchName === 'string' && settings.churchName ? settings.churchName.replace(/\s+/g, ' ').trim() : 'Your church'
   const tz = typeof settings.timezone === 'string' && settings.timezone ? settings.timezone : 'UTC'
@@ -185,36 +186,39 @@ Deno.serve(async (req: Request) => {
     return json({ status: 'sent', to: caller.email })
   }
 
+  if (caller && body.dry !== undefined && !['requests','weekly','blockout','nudge'].includes(String(body.dry)))
+    return json({error:'Unknown preview'},400)
   const dry = caller && typeof body.dry === 'string' ? body.dry : ''
+  const snapshot = new Date(Date.now()).toISOString()
   const reads = await Promise.all([
-    admin.from('records').select('data').eq('collection', 'plans').eq('deleted', false),
-    admin.from('records').select('data').eq('collection', 'people').eq('deleted', false),
+    admin.from('records').select('data,version').eq('collection', 'plans').eq('deleted', false),
+    admin.from('records').select('data,version').eq('collection', 'people').eq('deleted', false),
     admin.from('records').select('data').eq('collection', 'teams').eq('deleted', false),
     admin.from('records').select('data').eq('collection', 'groups').eq('deleted', false),
     admin.from('records').select('data').eq('collection', 'events').eq('deleted', false),
-    admin.from('reminders_sent').select('assignment_id, plan_start').eq('plan_start', 'request'),
+    admin.from('upcoming_request_receipts').select('assignment_id'),
     admin.from('mail_jobs').select('name, due, done, params, paused'),
-    admin.from('mail_attempts').select('job,batch,recipient').eq('state','retry').gt('started',new Date(Date.now()-86400000).toISOString()),
+    admin.from('mail_attempts').select('job,batch,recipient').in('state',['queued','retry']).gt('started',new Date(Date.now()-86400000).toISOString()),
+    admin.from('current_month_replies').select('person_id,period').gte('period',new Date(Date.now()-7*3600000).toISOString().slice(0,7)),
   ] as const)
-  if (reads.some(r => r.error)) return json({error:'Could not load the complete mail schedule.'},503)
+  if (reads.some(r => r.error || (r.data?.length??0)>=1000)) return json({error:'Could not load the complete mail schedule.'},503)
   if (!dry && !body.rotate && !mailer) return json({status:'no-mailer'},503)
-  const [{ data: planRows }, { data: peopleRows }, { data: teamRows }, { data: groupRows }, { data: eventRows }, { data: sentRows }, { data: jobs }, { data: retries }] = reads
+  const [{ data: planRows }, { data: peopleRows }, { data: teamRows }, { data: groupRows }, { data: eventRows }, { data: sentRows }, { data: jobs }, { data: retries }, {data: replies}] = reads
   let plans = (planRows ?? []).map((r) => r.data as Rec)
   const people = (peopleRows ?? []).map((r) => r.data as Rec)
   const teams = (teamRows ?? []).map((r) => r.data as Rec)
   const events = (eventRows ?? []).map((r) => r.data as Rec)
   const byId = new Map(people.map((p) => [String(p.id), p]))
   const teamName = new Map(teams.map((t) => [String(t.id), String(t.name ?? '')]))
-  const asked = new Set((sentRows ?? []).map((r) => String(r.assignment_id)))
+  const asked = new Set<string>((sentRows ?? []).map((r) => String(r.assignment_id)))
   const job = (name: string) => (jobs ?? []).find((j) => j.name === name)
   // No schedule row (or the table cannot be read): hold everything rather than send by mistake.
   let requestsOpen = !!job('requests')?.done && !job('requests')?.paused
-  const claim = async (name: string): Promise<Rec | null> => {
-    const { data, error } = await admin.rpc('claim_mail_job', { job: name })
-    if (error) console.error('claim failed', name, error.message)
-    return (data as Rec | null) ?? null
+  const replied = (id:string,month:string) => leader(id) || (replies??[]).some(r=>r.person_id===id && r.period===month)
+  const due = (kind:string) => {
+    const j=job(kind)
+    return !!j && !j.paused && !j.done && Date.parse(j.due)<=Date.now()
   }
-
   const now = Date.now()
   const counts = { daysAway: 0, requests: 0, weekly: 0, noEmail: 0, failed: 0 }
   const validEmail = (email: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && !/@(example\.(com|org|net)|.*\.(test|invalid))$/i.test(email)
@@ -239,7 +243,9 @@ Deno.serve(async (req: Request) => {
       `${dayName(date)} · ${okTime(start) ? clock(start) + (okTime(end) && end > start ? ` to ${clock(end)}` : '') : 'time to be confirmed'}`
     for (const plan of settings.reminders === false ? [] : plans) {
       if (!okDate(plan.date)) continue
-      const roles = mine(plan, String(person.id))
+      if(away.includes(plan.date)) continue
+      const roles = mine(plan, String(person.id)).filter(a=>a.status==='confirmed' ||
+        (requestsOpen && plan.date.slice(0,7)<=jobMonth('requests') && replied(String(person.id),plan.date.slice(0,7))))
       if (!roles.length) continue
       const at = zonedToUtc(plan.date, okTime(plan.time) ? plan.time : '09:00', tz)
       if (at > fromMs && at <= toMs) {
@@ -273,35 +279,23 @@ Deno.serve(async (req: Request) => {
   }
 
   // ---- The Sunday rotation: fills the month's Sunday services from who is free. ----
-  /** Saves the month's rotation. With `release`, people who marked a day away are first taken off
-   *  the requests they have not been sent yet, so they are never asked for a day they ruled out. */
-  async function fillRotation(month: string, release: boolean) {
+  async function fillRotation(month: string) {
     const changed = new Map<string, Rec>()
-    if (release) {
-      const today = new Date(now).toISOString().slice(0, 10)
-      for (const plan of plans) {
-        if (!okDate(plan.date) || plan.date < today) continue
-        const before = (plan.assignments ?? []) as Rec[]
-        const kept = before.filter((a) => {
-          const away = byId.get(String(a.personId))?.unavailable
-          return !(a.status === 'pending' && !asked.has(String(a.id)) && Array.isArray(away) && away.includes(plan.date))
-        })
-        if (kept.length !== before.length) {
-          plan.assignments = kept
-          changed.set(String(plan.id), plan)
-        }
-      }
-    }
+    const responses = people.filter(p=>replied(String(p.id),month)).map(p=>String(p.id))
     const input = { people, teams, groups: (groupRows ?? []).map((r) => r.data), plans } as unknown as Input
     const summary: Rec[] = []
-    for (const { plan, open, rest, existing } of rotate(input, month, [], true)) {
+    for (const { plan, open, rest, existing } of rotate(input, month, responses, false, asked)) {
       const old = plans.find((p) => p.id === plan.id)
       if (!existing || JSON.stringify(old?.assignments) !== JSON.stringify(plan.assignments) || old?.micTeam !== plan.micTeam) changed.set(plan.id, plan as unknown as Rec)
       summary.push({ date: plan.date, open, rest: rest.map((p) => p.firstName.trim()), on: (plan as RotaPlan).assignments.filter((a) => a.status !== 'declined').map((a) => `${a.position}: ${String(byId.get(a.personId)?.firstName ?? '?').trim()}`) })
     }
-    for (const [id, data] of changed) {
-      const { error } = await admin.from('records').upsert({ collection: 'plans', id, data, deleted: false })
-      if (error) throw Error(error.message)
+    if(changed.size) {
+      const {error}=await admin.rpc('save_rotation',{
+        expected_month:month,
+        roster_versions:Object.fromEntries((peopleRows??[]).map(r=>[r.data.id,r.version])),
+        changes:[...changed].map(([id,data])=>({data,base:planRows?.find(r=>r.data.id===id)?.version??null}))
+      })
+      if(error) throw Error(error.message)
     }
     plans = [...plans.filter((p) => !changed.has(String(p.id))), ...changed.values()]
     return summary
@@ -313,9 +307,10 @@ Deno.serve(async (req: Request) => {
 
   if (caller && body.rotate) {
     const month = jobMonth('requests')
+    if(!due('requests')&&!job('requests')?.done)return json({error:'Wait for the availability deadline before applying the rotation.'},409)
     if (!month) return json({ error: 'No month is set on the requests job.' }, 400)
     try {
-      return json({ status: 'rotated', month, nothingSent: true, sundays: await fillRotation(month, false) })
+      return json({ status: 'rotated', month, nothingSent: true, sundays: await fillRotation(month) })
     } catch (e) {
       return json({ error: (e as Error).message }, 400)
     }
@@ -325,9 +320,10 @@ Deno.serve(async (req: Request) => {
   const retryBatch = (kind: string, email: string) =>
     (retries ?? []).find(r => r.job === kind && r.recipient === email)?.batch
   const hasRetry = (kind: string) => !dry && !job(kind)?.paused && (retries ?? []).some(r => r.job === kind)
-  const blockoutClaim = dry ? null : await claim('blockout')
-  const blockoutParams = dry === 'blockout' || hasRetry('blockout') ? ((job('blockout')?.params ?? {}) as Rec) : blockoutClaim
-  if (blockoutParams) {
+  for (const kind of ['blockout','nudge']) {
+    if (dry ? dry!==kind : !due(kind) && !hasRetry(kind)) continue
+    const blockoutParams=(job(kind)?.params??{}) as Rec
+    if(kind==='nudge' && (job('blockout')?.paused || !job('blockout')?.done || Date.parse(job('requests')?.due??'')<=now)) continue
     const dates = (Array.isArray(blockoutParams.dates) ? blockoutParams.dates : []).filter(okDate)
     const month = /^\d{4}-\d{2}$/.test(String(blockoutParams.month ?? '')) ? String(blockoutParams.month) : ''
     const rows: Rows = dates.map((d) => [dayName(d, true), plans.filter((p) => p.date === d).map((p) => String(p.title)).join(', ') || 'Service'])
@@ -344,19 +340,20 @@ Deno.serve(async (req: Request) => {
     const next = job('requests')
     const deadline = next && !next.done ? new Date(next.due).toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: tz }).replace(/,? /, ' at ') : ''
     for (const { p, email, first } of reachable()) {
+      if(kind==='nudge' && replied(String(p.id),month)) continue
       const mail = compose({
         church,
         logo,
-        heading: 'Which days can you not serve?',
-        intro: `Hello ${first}, we are preparing the schedule for the dates below. If there is a day you cannot serve, please mark it in the app ${deadline ? `before ${deadline}` : 'as soon as you can'}. If every day works for you, there is nothing to do.`,
+        heading: 'Confirm your availability',
+        intro: `Hello ${first}, we are preparing the schedule for the dates below. Save days away and confirm each listed month in the app ${deadline ? `before ${deadline}` : 'as soon as you can'}. Please respond even if all dates work. Except for Dan and Roland, we only schedule members who respond.`,
         details: rows,
         more: { title: 'This week', rows: agenda(p, now, weekEnd) },
-        button: "Mark the days I can't serve",
+        button: "Confirm availability",
         url: `${appUrl}#/services/mine`,
         note: 'Sign in with this email address. If you have never signed in, first open the invitation email you received a few minutes ago and choose a password. Requests to serve follow once the schedule is set.',
       })
-      if (!dry && !blockoutClaim && !retryBatch('blockout',email)) continue
-      outbox.push({ kind:'blockout', batch:String(job('blockout')?.due), to: email, first, subject: `Which days can you not serve? ${[dates.length ? 'The holidays' : '', monthName].filter(Boolean).join(' and ')}`.trim(), ...mail })
+      if (!dry && !due(kind) && !retryBatch(kind,email)) continue
+      outbox.push({ kind, batch:String(job(kind)?.due), to: email, first, subject: `Which days can you not serve? ${[dates.length ? 'The holidays' : '', monthName].filter(Boolean).join(' and ')}`.trim(), ...mail })
     }
     if (dry) return preview(outbox)
     counts.daysAway = outbox.length
@@ -367,8 +364,9 @@ Deno.serve(async (req: Request) => {
   if (!dry && release && !release.done && !release.paused && Date.parse(release.due) <= now && settings.reminders !== false) {
     try {
       const month = jobMonth('requests')
-      if (month) await fillRotation(month, true)
-      requestsOpen = !!(await claim('requests'))
+      if (!month) throw Error('Missing month')
+      await fillRotation(month)
+      requestsOpen = true
     } catch {
       // Leave the gate closed. The next scheduled run can validate again.
       return json({error:'Schedule validation failed. Requests remain on hold.'},503)
@@ -381,9 +379,10 @@ Deno.serve(async (req: Request) => {
     for (const plan of plans) {
       if (!okDate(plan.date)) continue
       const at = zonedToUtc(plan.date, okTime(plan.time) ? plan.time : '23:59', tz)
-      if (at <= now) continue
+      if (at <= now || plan.date.slice(0,7)>jobMonth('requests')) continue
       for (const a of (plan.assignments ?? []) as Rec[]) {
         if (a.status !== 'pending' || asked.has(String(a.id))) continue
+        if(!replied(String(a.personId),plan.date.slice(0,7))) continue
         const person = byId.get(String(a.personId))
         const email = String(person?.email ?? '').trim().toLowerCase()
         // Skip missing addresses and the made-up ones in the sample church.
@@ -440,7 +439,7 @@ Deno.serve(async (req: Request) => {
   }
 
   // ---- 3. The week ahead: one email a week. ----
-  const weeklyClaim = dry ? null : await claim('weekly')
+  const weeklyClaim = !dry && due('weekly')
   if (dry === 'weekly' || weeklyClaim || hasRetry('weekly')) {
     const mark = outbox.length
     for (const { p, email, first } of reachable()) {
@@ -465,6 +464,20 @@ Deno.serve(async (req: Request) => {
   if (dry) return json({ error: 'Unknown preview.' }, 400)
 
   if (outbox.length && !mailer) return json({ status: 'no-mailer', ...counts })
+  // No SMTP until all due batches have been recorded. Rebuild queued mail from current
+  // data so removed assignments and newly blocked dates cannot be sent after recovery.
+  for (const kind of ['blockout','nudge','requests','weekly']) {
+    const j=job(kind)
+    if (!j || j.paused || (kind==='requests' && !requestsOpen)) continue
+    const recipients=outbox.filter(o=>o.kind===kind).map(o=>({batch:o.batch,address:o.to}))
+    if(kind==='nudge' && (job('blockout')?.paused || !job('blockout')?.done))continue
+    if(due(kind) || (kind==='requests' && recipients.length)){
+      const q=await admin.rpc('queue_mail',{kind,expected_due:j.due,recipients})
+      if(q.error || !q.data) return json({error:'Batch changed. Retry safely.'},503)
+    }
+    const check=await admin.rpc('reconcile_mail',{kind,live:recipients,snapshot_time:snapshot})
+    if(check.error) return json({error:'Queue unavailable'},503)
+  }
   for (const o of outbox) {
     const {data:ticket,error:reservation} = await admin.rpc('reserve_mail',{kind:o.kind,cycle:o.batch,address:o.to})
     if (reservation) return json({error:'Unable to reserve delivery'},503)

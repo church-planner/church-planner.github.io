@@ -18,58 +18,26 @@ export function nextMonth(now = new Date()) {
 
 export function rosterGroups(db: Input) {
   const members = db.people.filter(p=>p.status==='member')
-  function group(name:string) {
-    const ids = new Set(db.groups.filter(g=>g.name.trim().toLowerCase()===name).flatMap(g=>g.memberIds))
+  function group(...names:string[]) {
+    const ids = new Set(db.groups.filter(g=>names.includes(g.name.trim().toLowerCase())).flatMap(g=>g.memberIds))
     return members.filter(p=>ids.has(p.id)).sort((a,b)=>a.firstName.trim().localeCompare(b.firstName.trim()) || a.id.localeCompare(b.id))
   }
-  return {singers:group('singers'),band:group('band'),avl:group('avl')}
+  return {singers:group('singer','singers','vocals'),band:group('band'),avl:group('avl')}
 }
 
 // Stable directory IDs prevent a namesake inheriting leadership or fallback privileges.
 const dan='7621400e11b32b86edb3468884a72b6a', roland='215910dc0292ec96609cf2895c053edd'
 const henock='b92149985dcb4ac791cafa03f3003630', deo='e871fecf5cfd74411cebf4baf375ffa5'
-const claudia='5fc101bde533656e9be86e47ec6a95e8', princia='d7ed2cae3391d5a1ac122bff298bd475'
-const grady='67f3d1766ac47d515ad702d7fe50e86f', imani='ed879ab0e7bedbb498d897bed0fa6231', hope='mxxocsw0bjv42ssh'
-const core = new Set([claudia,princia,dan,grady,imani,hope])
-const pairs = [[claudia,princia],[dan,grady]]
+export const leader = (id:string) => id===dan || id===roland
 
-// Enumerate only the six core singers. Others fill the remaining microphones by workload.
-function selectSingers(pool:Person[], locked:string[], history:Plan[], vocals:string, week:number, previous?:Plan) {
-  const slots=Math.max(0,6-locked.length)
-  const regulars=pool.filter(p=>core.has(p.id))
-  const others=pool.filter(p=>!core.has(p.id))
-  const served=(plan:Plan,id:string)=>plan.assignments.some(a=>a.teamId===vocals && a.personId===id && a.status!=='declined')
-  const protectedRest=(id:string)=>week===1 && previous && !served(previous,id)
-  // Nobody is rested automatically: every available core singer is scheduled. People rest by
-  // marking a day away or declining, and the other singers take the microphones that leaves free.
-  const target=Math.min(slots,regulars.length)
-  let best:Person[]=[], cost=Infinity
-  for(let mask=0;mask<2**regulars.length;mask++){
-    const picked=regulars.filter((_,i)=>mask & (1<<i))
-    if(picked.length!==target) continue
-    const on=new Set([...locked,...picked.map(p=>p.id)])
-    // If one partner cannot serve, keep the available one on the team.
-    const pairMisses=pairs.filter(pair=>!pair.some(id=>on.has(id)) && regulars.some(p=>pair.includes(p.id))).length
-    const rested=regulars.filter(p=>!on.has(p.id))
-    const repeated=rested.filter(p=>history.length && !served(history[history.length-1],p.id)).length
-    const boundary=rested.filter(p=>protectedRest(p.id)).length
-    const score=pairMisses*10000+boundary*1000+repeated*100+picked.reduce((n,p)=>n+regulars.indexOf(p),0)
-    if(score<cost){cost=score;best=picked}
-  }
-  return [...best,...others.slice(0,slots-best.length)]
-}
-
-export function rotate(db:Input, month:string, responses:string[], simulate=false) {
+export function rotate(db:Input, month:string, responses:string[], simulate=false, notified:ReadonlySet<string>=new Set()) {
   if(!/^\d{4}-(0[1-9]|1[012])$/.test(month)) throw Error('Invalid month')
   const {singers,band,avl}=rosterGroups(db)
   const team=(name:string)=>db.teams.find(t=>t.name.trim().toLowerCase()===name)?.id
-  const vocals=team('singers') || team('vocals'), music=team('band'), sound=team('avl')
+  const vocals=team('singer') || team('singers') || team('vocals'), music=team('band'), sound=team('avl')
   if(!vocals || !music || !sound) throw Error('Check Vocals, Band and AVL teams')
   const history = db.plans.filter(p=>p.date<month && p.title.trim().toLowerCase()==='sunday service')
     .sort((a,b)=>a.date.localeCompare(b.date)).slice(-8)
-  const lastSunday=new Date(month+'-01T00:00Z')
-  lastSunday.setUTCDate(1-(lastSunday.getUTCDay() || 7))
-  const previous=history.find(h=>h.date===lastSunday.toISOString().slice(0,10))
   const result: {plan:Plan,open:string[],rest:Person[],missing:Person[],existing:boolean}[]=[]
   for(let day=1;day<=31;day++){
     const date=month+'-'+String(day).padStart(2,'0')
@@ -84,6 +52,13 @@ export function rotate(db:Input, month:string, responses:string[], simulate=fals
       assignments:[],items:order.map(([title,minutes])=>({id:crypto.randomUUID(),title,minutes,
         type:!minutes?'header':title.startsWith('Worship song')?'song':'item',notes:title.startsWith('Worship song')?'Dan or Roland to select song and lead.':''}))
     }
+    const replied=(p:Person)=>simulate || responses.includes(p.id) || leader(p.id)
+    const available=(p:Person)=>replied(p) && !p.unavailable?.includes(date) && !plan.assignments.some(a=>a.personId===p.id && a.status==='declined')
+    plan.assignments=plan.assignments.filter(a=>{
+      if(a.status!=='pending' || notified.has(a.id))return true
+      const p=db.people.find(x=>x.id===a.personId)
+      return p && p.status!=='inactive' && available(p)
+    })
     const occupied=plan.assignments.filter(a=>a.status!=='declined')
     const used=new Set(occupied.map(a=>a.personId))
     const canOverlap=(id:string,teamId:string)=>{
@@ -96,8 +71,6 @@ export function rotate(db:Input, month:string, responses:string[], simulate=fals
       if(roles.length>1 && !(roles.length===2 && band.some(p=>p.id===id) &&
         roles.some(a=>a.teamId===music) && roles.some(a=>a.teamId===sound))) throw Error('Double booking on '+date)
     }
-    const replied=(p:Person)=>simulate || responses.includes(p.id) || [dan,roland].includes(p.id)
-    const available=(p:Person)=>replied(p) && !p.unavailable?.includes(date) && !plan.assignments.some(a=>a.personId===p.id && a.status==='declined')
     const free=(p:Person)=>available(p) && !used.has(p.id)
     const eligible=(p:Person,teamId:string)=>available(p) && (!used.has(p.id) || canOverlap(p.id,teamId))
     const ranked=(pool:Person[],teamId:string)=>{
@@ -120,14 +93,28 @@ export function rotate(db:Input, month:string, responses:string[], simulate=fals
       assign(music,role,qualified.find(p=>p.id===id) ?? sub)
     }
     const locked=occupied.filter(a=>a.teamId===vocals).map(a=>a.personId)
-    const selected=selectSingers(ranked(singers,vocals),locked,history,vocals,result.length,previous)
+    // Six singers, six mics. Never impose rest or move a returning singer to another mic.
+    const selected=singers.filter(free)
+    if (selected.length+locked.length>6) throw Error('More singers than microphones on '+date+'. Review the roster.')
     let extras=occupied.filter(a=>a.teamId===vocals && !/^Mic [1-6]$/.test(a.position)).length
+    // Carry the latest microphone layout forward. Leave the absent singer's mic open.
+    const prior=new Map<string,string>()
+    for(const h of history)for(const a of h.assignments)
+      if(a.teamId===vocals && /^Mic [1-6]$/.test(a.position))prior.set(a.personId,a.position)
+    const pins=new Map<string,Person>()
+    if(!extras)for(const p of [...selected]){
+      const pos=prior.get(p.id)
+      if(pos && !pins.has(pos) && !occupied.some(a=>a.teamId===vocals&&a.position===pos)){
+        pins.set(pos,p)
+        selected.splice(selected.indexOf(p),1)
+      }
+    }
     for(let i=1;i<=6;i++){
       if(occupied.some(a=>a.teamId===vocals && a.position==='Mic '+i)) continue
       if(extras>0){extras--;continue}
-      assign(vocals,'Mic '+i,selected.shift())
+      assign(vocals,'Mic '+i,pins.get('Mic '+i)??selected.shift())
     }
-    result.push({plan,open,existing:!!old,rest:singers.filter(free),missing:[...singers,...band,...avl].filter(p=>!replied(p))})
+    result.push({plan,open,existing:!!old,rest:singers.filter(p=>p.unavailable?.includes(date)||plan.assignments.some(a=>a.personId===p.id&&a.status==='declined')),missing:[...singers,...band,...avl].filter(p=>!replied(p))})
     history.push(plan)
   }
   return result
