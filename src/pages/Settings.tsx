@@ -95,18 +95,22 @@ export default function Settings() {
             <Field label={t('Church name')}>
               <input value={db.churchName} onChange={(e) => update((d) => (d.churchName = e.target.value))} />
             </Field>
-            <Field label={t('Currency code (USD, EUR, KES, NGN, RWF…)')}>
+            <Field label={t('Currency')}>
               <input
                 value={db.currency}
                 maxLength={3}
+                placeholder="USD"
                 onChange={(e) => update((d) => (d.currency = e.target.value.toUpperCase()))}
               />
             </Field>
           </div>
         </div>
 
-        <div className="card">
-          <h2>{t('Social media')}</h2>
+        <details className="card teams-fold social-fold">
+          <summary>
+            <strong>{t('Social media')}</strong>
+            <span className="muted small">{t('{n} of {m} added', { n: (Object.keys(SOCIALS) as Social[]).filter((k) => socialUrl(k, db.socials?.[k] ?? '')).length, m: Object.keys(SOCIALS).length })}</span>
+          </summary>
           <p className="muted small">{t('Paste the full link to each page. Empty ones are hidden.')}</p>
           <div className="form" style={{ marginTop: '.8rem' }}>
             {(Object.keys(SOCIALS) as Social[]).map((kind) => {
@@ -120,7 +124,7 @@ export default function Settings() {
               )
             })}
           </div>
-        </div>
+        </details>
 
         <Reminders />
         </>}

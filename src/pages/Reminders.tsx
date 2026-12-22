@@ -42,7 +42,8 @@ export default function Reminders() {
   const nextService = db.plans.filter((p) => p.date >= now && p.assignments.some((a) => a.status !== 'declined')).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0]
   const when = (date: string, time: string) => fmtDate(date, { weekday: 'short', month: 'short', day: 'numeric' }) + (time ? ` · ${fmtTime(time)}` : '')
 
-  const line = (icon: IconName, title: string, text: string, on: boolean, next?: string) => (
+  // One line per kind of email, with its own switch: no second list of tick boxes to keep in step.
+  const line = (icon: IconName, title: string, text: string, on: boolean, set: (v: boolean) => void, next?: string) => (
     <li className={on ? undefined : 'off'}>
       <span className="notice-icon"><Icon name={icon} /></span>
       <div className="grow">
@@ -50,7 +51,10 @@ export default function Reminders() {
         <small>{text}</small>
         {on && next && <small className="next">{next}</small>}
       </div>
-      <span className={`fact ${on ? 'ok' : ''}`}>{on ? t('On') : t('Off')}</span>
+      <label className="switch">
+        <input type="checkbox" checked={on} aria-label={title} onChange={(e) => set(e.target.checked)} />
+        <span>{on ? t('On') : t('Off')}</span>
+      </label>
     </li>
   )
 
@@ -64,23 +68,13 @@ export default function Reminders() {
 
       <MailControls />
       <ul className="about-list remind-list">
-        {line('inbox', t('Request to serve'), t('Requests wait for the scheduled release, then follow new assignments.'), serving)}
-        {line('calendar', t('The week ahead'), t('One weekly email with your services and arrival times.'), serving,
+        {line('calendar', t('Serving emails'), t('A request when someone is scheduled, then one weekly email with services and arrival times.'), serving,
+          (v) => update((d) => (d.reminders = v)),
           nextService && t('Next: {what}', { what: `${nextService.title} · ${when(nextService.date, nextService.time)}` }))}
-        {line('songs', t('Practice reminder'), t('Rehearsals are included in the weekly email.'), practice,
+        {line('songs', t('Practice reminders'), t('Rehearsals are included in the weekly email.'), practice,
+          (v) => update((d) => (d.practiceReminders = v)),
           nextPractice ? t('Next: {what}', { what: `${nextPractice.title} · ${when(nextPractice.date, nextPractice.start)}` }) : t('No rehearsal on the calendar yet.'))}
       </ul>
-
-      <div className="announce-options">
-        <label>
-          <input type="checkbox" checked={serving} onChange={(e) => update((d) => (d.reminders = e.target.checked))} />
-          <span><strong>{t('Send serving emails automatically')}</strong><small>{t('Requests to serve and service reminders.')}</small></span>
-        </label>
-        <label>
-          <input type="checkbox" checked={practice} onChange={(e) => update((d) => (d.practiceReminders = e.target.checked))} />
-          <span><strong>{t('Send practice reminders automatically')}</strong><small>{t('Any calendar event with "rehearsal" or "practice" in its name.')}</small></span>
-        </label>
-      </div>
 
       <div className="remind-foot">
         <Field label={t('Church time zone')}>
