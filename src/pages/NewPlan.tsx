@@ -1,8 +1,8 @@
 import RequiredRoles from './RequiredRoles'
 import { addServiceRoles } from '../logic/roster'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../cloud'
-import { t } from '../i18n'
+import { locale, t } from '../i18n'
 import { flushNow, uid, update, useDB } from '../store'
 import type { Assignment, Plan, PlanItem, Song } from '../types'
 import { Field, Modal, byName, fullName, toast, today } from '../ui'
@@ -90,6 +90,18 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
   const [requiredRoles, setRequiredRoles] = useState<NonNullable<Plan['requiredRoles']>>({})
   const [like, setLike] = useState('')
   const [open, setOpen] = useState<string[]>([''])
+  const [songQ, setSongQ] = useState('')
+  // While the scheduled release of requests has not happened, creating a plan emails and notifies nobody.
+  const [hold, setHold] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    void supabase.rpc('mail_controls', { action: 'list', target: null }).then(({ data }) => {
+      const job = (data as { jobs?: { name: string; due: string; done: string | null; paused: boolean }[] } | null)?.jobs?.find((x) => x.name === 'requests')
+      if (alive && job && (!job.done || job.paused))
+        setHold(job.done ? '' : new Date(job.due).toLocaleString(locale(), { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))
+    })
+    return () => { alive = false }
+  }, [])
   const serviceTeam = db.teams.find((x) => x.name === SERVICE_TEAM)
   const [rows, setRows] = useState<Row[]>(() => [
     ...[...new Set([...SERVICE_ROLES, ...(serviceTeam?.positions ?? [])])].map((position) => ({ key: uid(), teamId: '', position, personId: '' })),
@@ -102,6 +114,8 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
   const chosen = rows.filter((r) => r.personId && r.position.trim())
   const songs = songIds.map((id) => db.songs.find((s) => s.id === id)).filter((s): s is Song => !!s)
   const library = db.songs.filter((s) => !songIds.includes(s.id)).sort((a, b) => a.title.localeCompare(b.title))
+  const songNeedle = songQ.trim().toLowerCase()
+  const found = songNeedle ? library.filter((s) => `${s.title} ${s.artist ?? ''} ${s.author}`.toLowerCase().includes(songNeedle)).slice(0, 6) : []
   const asked = [...new Set([...chosen.map((r) => r.personId), ...songIds.map((id) => songLead[id]).filter(Boolean)])]
   const withEmail = asked.filter((pid) => db.people.find((p) => p.id === pid)?.email).length
 
@@ -193,10 +207,12 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
     setBusy(true)
     const saved = (await flushNow()) === 'saved'
     if (saved && (chosen.length || songOnly.length)) {
-      void supabase.functions.invoke('push', { body: { action: 'invite', planId: id } })
+      if (hold === null) void supabase.functions.invoke('push', { body: { action: 'invite', planId: id } })
       const { data, error } = await supabase.functions.invoke('send-reminders', { body: {} })
       toast(
-        error || data?.status !== 'ok'
+        hold !== null || data?.hold
+          ? t('Plan created. Requests to serve are on hold, so nobody was emailed.')
+          : error || data?.status !== 'ok'
           ? t('Plan created, but the request emails could not be sent now. They will be tried again within the hour.')
           : withEmail === 0
             ? t('Plan created. Nobody chosen has an email in People, so no request was sent.')
@@ -358,12 +374,27 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
               ))}
             </ol>
           )}
-          <select value="" aria-label={t('Add a song')} onChange={(e) => e.target.value && setSongIds((ids) => [...ids, e.target.value])}>
-            <option value="">+ {t('Add a song')}</option>
-            {library.map((s) => (
-              <option key={s.id} value={s.id}>{s.title}{s.artist ? ` · ${s.artist}` : ''}</option>
-            ))}
-          </select>
+          <input type="search" value={songQ} placeholder={t('Search a song to add')} aria-label={t('Add a song')} onChange={(e) => setSongQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return
+              // Enter adds the first match; it must not create the plan.
+              e.preventDefault()
+              if (found[0]) { setSongIds((ids) => [...ids, found[0].id]); setSongQ('') }
+            }} />
+          {songNeedle && (
+            <ul className="song-found">
+              {found.map((s) => (
+                <li key={s.id}>
+                  <button type="button" onClick={() => { setSongIds((ids) => [...ids, s.id]); setSongQ('') }}>
+                    <strong>{s.title}</strong>
+                    {s.artist && <small>{s.artist}</small>}
+                    <span aria-hidden="true">+</span>
+                  </button>
+                </li>
+              ))}
+              {found.length === 0 && <li className="muted small">{t('No matches.')}</li>}
+            </ul>
+          )}
         </div>
 
         <label className="full check-line">
@@ -373,9 +404,9 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
 
         <div className="form-actions">
           <span className="muted small">
-            {asked.length === 0 ? t('Nobody is asked yet.') : withEmail === 0 ? t('Nobody chosen has an email yet, so no request can be sent.') : withEmail === 1 ? t('1 person will be emailed a request.') : t('{n} people will be emailed a request.', { n: withEmail })}
+            {asked.length === 0 ? t('Nobody is asked yet.') : hold !== null ? (hold ? t('Requests to serve are on hold until {when}. Nobody is emailed before then.', { when: hold }) : t('Requests to serve are paused. Nobody is emailed.')) : withEmail === 0 ? t('Nobody chosen has an email yet, so no request can be sent.') : withEmail === 1 ? t('1 person will be emailed a request.') : t('{n} people will be emailed a request.', { n: withEmail })}
           </span>
-          <button className="primary" disabled={busy}>{busy ? t('Creating…') : asked.length ? t('Create and send requests') : t('Create plan')}</button>
+          <button className="primary" disabled={busy}>{busy ? t('Creating…') : asked.length && hold === null ? t('Create and send requests') : t('Create plan')}</button>
         </div>
       </form>
     </Modal>

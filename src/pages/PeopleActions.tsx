@@ -81,17 +81,20 @@ export function AskToServe({ person, onClose }: { person: Person; onClose: () =>
     setBusy(true)
     const saved = (await flushNow()) === 'saved'
     let mailed = false
+    let held = false
     if (saved) {
-      void supabase.functions.invoke('push', { body: { action: 'invite', planId: plan.id } })
-      if (person.email) {
-        const { data, error } = await supabase.functions.invoke('send-reminders', { body: {} })
-        mailed = !error && data?.status === 'ok' && !data.failed
-      }
+      const { data, error } = await supabase.functions.invoke('send-reminders', { body: {} })
+      // While requests are on hold, neither the email nor the phone notification goes out.
+      if (!data?.hold) void supabase.functions.invoke('push', { body: { action: 'invite', planId: plan.id } })
+      held = !!data?.hold
+      mailed = !!person.email && !error && data?.status === 'ok' && !data.failed && !data.hold
     }
     setBusy(false)
     setDone(
       !saved
         ? t('{name} is scheduled, but it is not saved yet. The request email goes out once you are back online.', { name })
+        : held
+          ? t('{name} is scheduled. Requests to serve are on hold, so nothing was sent.', { name })
         : !person.email
           ? t('{name} has no email in People, so no request email can be sent.', { name })
           : mailed

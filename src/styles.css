@@ -2361,3 +2361,13 @@ main .member-main, main .member-main strong { color:var(--ink); }
   .time-list li > .grow { flex:1 1 5.5rem; }
   .time-list li > button { flex:none; }
 }
+
+/* New plan: songs found by typing */
+.song-found { list-style:none; margin:.35rem 0 0; padding:0; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.song-found li + li { border-top:1px solid var(--line); }
+.song-found li.muted { padding:.6rem .8rem; }
+.song-found button { all:unset; box-sizing:border-box; display:flex; align-items:baseline; gap:.5rem; width:100%; padding:.6rem .8rem; cursor:pointer; }
+.song-found button:hover, .song-found button:focus-visible { background:var(--accent-soft); }
+.song-found strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.song-found small { flex:1; min-width:0; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.song-found span { font-weight:700; color:var(--accent-strong); }

@@ -170,8 +170,10 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
     if (!who?.email) return toast(t('{name} has no email in People, so no request email can be sent.', { name }))
     if ((await flushNow()) !== 'saved')
       return toast(t('{name} is scheduled, but it is not saved yet. The request email goes out once you are back online.', { name }))
-    void supabase.functions.invoke('push', { body: { action: 'invite', planId: plan.id } })
     const { data, error } = await supabase.functions.invoke('send-reminders', { body: {} })
+    // While requests are on hold, the phone is not notified either.
+    if (data?.hold) return toast(t('{name} is scheduled. Requests to serve are on hold, so nothing was sent.', { name }))
+    void supabase.functions.invoke('push', { body: { action: 'invite', planId: plan.id } })
     toast(
       !error && data?.status === 'ok' && !data.failed
         ? t('Request emailed to {name}. They can accept or decline from the email.', { name })
