@@ -43,7 +43,8 @@ function SongLibrary() {
   const noKey = db.songs.filter((s) => !s.key)
   const list = (filter === 'soon' ? soon : filter === 'nokey' ? noKey : db.songs)
     .filter((s) => !needle || `${s.title} ${s.artist ?? ''} ${s.author} ${s.lead ?? ''}`.toLowerCase().includes(needle))
-    .sort((a, b) => a.title.localeCompare(b.title))
+    // Coming up reads in the order the songs will be sung; everything else is A to Z.
+    .sort((a, b) => (filter === 'soon' ? (usage.get(a.id)?.next ?? '').localeCompare(usage.get(b.id)?.next ?? '') : 0) || a.title.localeCompare(b.title))
   const shown = showAll || needle ? list : list.slice(0, FIRST)
   const pick = (f: typeof filter) => {
     setFilter(f)
@@ -57,25 +58,6 @@ function SongLibrary() {
           {t('Add song')}
         </button>
       </Header>
-
-      {set && !needle && filter === 'all' && (
-        <section className="card setlist">
-          <div className="setlist-head">
-            <div>
-              <span className="eyebrow">{t('Songs to practise')}</span>
-              <h2>{set.plan.title}</h2>
-            </div>
-            <a className="btn" href={`#/services/${set.plan.id}`}>
-              {fmtDate(set.plan.date, { weekday: 'short', month: 'short', day: 'numeric' })} →
-            </a>
-          </div>
-          <ol className="song-rows">
-            {set.songs.map((s, i) => (
-              <SongRow key={s.id + i} song={s} n={i + 1} />
-            ))}
-          </ol>
-        </section>
-      )}
 
       <div className="song-tools">
         <input type="search" placeholder={t('Search title, artist or singer')} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -93,6 +75,20 @@ function SongLibrary() {
           )}
         </div>
       </div>
+
+      {set && !needle && filter === 'all' && (
+        <a className="next-set" href={`#/services/${set.plan.id}`}>
+          <span className="next-set-art" aria-hidden="true">
+            {set.songs.slice(0, 3).map((x, i) => <SongCover key={x.id + i} url={x.cover} link={x.link} title={x.title} />)}
+          </span>
+          <span className="grow">
+            <small>{t('Songs to practise')}</small>
+            <strong>{set.plan.title} · {fmtDate(set.plan.date, { weekday: 'short', month: 'short', day: 'numeric' })}</strong>
+            <span className="next-set-titles">{set.songs.map((x) => x.title).join(' · ')}</span>
+          </span>
+          <span aria-hidden="true">→</span>
+        </a>
+      )}
 
       <div className="card song-list">
         {list.length === 0 ? (

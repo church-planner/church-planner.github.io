@@ -2218,3 +2218,28 @@ span.track-art.num { display:grid; place-items:center; width:46px; color:var(--a
   .song-facts > span, .song-facts > label { min-width:2.7rem; padding:.4rem .55rem; }
   .song-facts input { width:2.7rem; font-size:1.2rem; }
 }
+
+/* Song library: search first, then one slim strip for the next service, then the list. */
+.next-set { display:flex; align-items:center; gap:.9rem; margin-bottom:1rem; padding:.7rem 1rem .7rem .8rem; border-radius:16px; background:var(--surface); box-shadow:inset 4px 0 0 var(--accent), var(--shadow-1); text-decoration:none; color:inherit; }
+.next-set:hover { background:var(--sunken); }
+.next-set-art { display:flex; flex:0 0 auto; }
+.next-set-art .song-cover { width:44px; height:44px; border-radius:10px; object-fit:cover; margin-left:-16px; box-shadow:0 0 0 2px var(--surface); float:none; }
+.next-set-art .song-cover:first-child { margin-left:0; }
+.next-set-art .song-cover.tile { display:grid; place-items:center; font-weight:800; }
+.next-set .grow { min-width:0; display:grid; gap:.05rem; }
+.next-set small { font-size:.68rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--accent-strong); }
+.next-set strong { font-size:1rem; line-height:1.25; }
+.next-set-titles { color:var(--muted); font-size:.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.next-set > span:last-child { font-size:1.2rem; color:var(--accent-strong); }
+.library-link { display:flex; align-items:center; gap:.7rem; margin-top:1rem; padding:.8rem 1rem; border-radius:14px; background:var(--surface); box-shadow:var(--shadow-1); text-decoration:none; color:inherit; font-weight:650; }
+.library-link span:first-of-type { flex:1; }
+.library-link:hover { background:var(--sunken); }
+@media screen and (max-width:640px) {
+  .song-rows .listen.out { display:none; }
+  .next-set-art .song-cover:nth-child(3) { display:none; }
+}
+main a.library-link, main a.next-set { color:var(--ink); }
+main a.library-link svg { color:var(--accent-strong); }
+main a.next-set strong { color:var(--ink); }
+main a.next-set .next-set-titles { color:#6b6257; opacity:1; }
+main a.next-set small { color:var(--accent-strong); opacity:1; }

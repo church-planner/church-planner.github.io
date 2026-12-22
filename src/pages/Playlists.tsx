@@ -19,7 +19,7 @@ function Cover({ url }: { url?: string }) {
 }
 
 export default function Playlists() {
-  const { playlists } = useDB()
+  const { playlists, songs } = useDB()
   const admin = useIsAdmin()
   const importer = usePlaylistImport()
   const [active, setActive] = useState('')
@@ -137,7 +137,7 @@ export default function Playlists() {
               )}
               {admin && (
                 <div className="playlist-admin">
-                  {valid && <button className="ghost sm" disabled={importer.busy} onClick={() => void importer.run(item.spotifyId)}>{t('Import songs')}</button>}
+                  {valid && <button className="ghost sm" disabled={importer.busy} title={t('Adds any new songs from this playlist to the library.')} onClick={() => void importer.run(item.spotifyId)}>{importer.busy ? t('Importing…') : t('Import songs')}</button>}
                   <button className="ghost sm" disabled={importer.busy} onClick={() => edit(item)} aria-label={t('Edit playlist') + ' · ' + item.title}>{t('Edit playlist')}</button>
                 </div>
               )}
@@ -145,6 +145,13 @@ export default function Playlists() {
           )
         })}
       </div>
+      {playlists.length > 0 && (
+        <a className="library-link" href="#/songs">
+          <Icon name="songs" size={20} />
+          <span>{t('{n} songs in the library', { n: songs.length })}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      )}
       {admin && editing && (!editing.id || playlists.some(p => p.id === editing.id)) && (
         <Modal title={editing.id ? t('Edit playlist') : t('Add playlist')} onClose={() => edit(null)}>
           <form className="form playlist-form" onSubmit={e => {
