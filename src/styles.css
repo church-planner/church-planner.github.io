@@ -2040,3 +2040,24 @@ button.fix-chip .count { background:#f6e3c5; color:#7a4500; border-radius:999px;
 .overlay:has(.screening) { animation:none; }
 
 .new-plan .form-actions { bottom:0; padding:.7rem 0 .6rem; box-shadow:0 1.4rem 0 #fff; }
+
+/* My schedule */
+.my-summary { display:flex; align-items:center; gap:1rem; }
+.my-summary .big-total { font-size:2.6rem; line-height:1; }
+.my-summary .grow { display:grid; gap:.35rem; }
+.my-list { list-style:none; margin:0; padding:0; }
+.my-row { display:flex; align-items:center; gap:.9rem; padding:.75rem 1rem; border-top:1px solid var(--line); }
+.my-row:first-child { border-top:0; }
+.my-row a { color:inherit; text-decoration:none; }
+.my-row .date-tile { flex:none; }
+.my-row.declined .grow, .my-row.declined .date-tile { opacity:.55; }
+.my-role { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.3rem; }
+.my-waiting { box-shadow:inset 3px 0 0 var(--sun, #d99a2b); }
+.svc-head.spread { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+.svc-head.spread button { text-transform:none; letter-spacing:0; }
+a.all-mine { display:inline-block; margin-top:.7rem; font-weight:700; font-size:.86rem; color:var(--accent-strong); text-decoration:none; }
+@media screen and (max-width:640px) {
+  .my-row { flex-wrap:wrap; }
+  .my-row .respond { flex:1 1 100%; padding-left:calc(46px + .9rem); }
+  .my-row .respond button { flex:1; justify-content:center; }
+}

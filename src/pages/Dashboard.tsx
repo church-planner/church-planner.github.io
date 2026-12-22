@@ -131,6 +131,7 @@ export default function Dashboard() {
                       <div className="service-role">{t('Your role')} <b>{next.a.position || (me?.voice && t(me.voice)) || t('To be confirmed')}</b></div>
                     )}
                     <Respond plan={plan} a={next.a} showBadge={false} />
+                    <a className="all-mine" href="#/services" onClick={() => sessionStorage.setItem('svc-view', 'mine')}>{t('My schedule')} →</a>
                   </>
                 )}
               </>

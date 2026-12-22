@@ -72,7 +72,7 @@ function AddToCalendar({ plan, a, church, onClose }: { plan: Plan; a: Assignment
  * Accept / Decline for one of the signed-in person's own serving requests. Both answers stay
  * one click away at all times, so changing your mind after accepting is as easy as accepting.
  */
-export function Respond({ plan, a, showBadge = true }: { plan: Plan; a: Assignment; showBadge?: boolean }) {
+export function Respond({ plan, a, showBadge = true, compact = false }: { plan: Plan; a: Assignment; showBadge?: boolean; compact?: boolean }) {
   const db = useDB()
   const [busy, setBusy] = useState(false)
   const [ask, setAsk] = useState(false)
@@ -104,7 +104,7 @@ export function Respond({ plan, a, showBadge = true }: { plan: Plan; a: Assignme
           {t('Decline')}
         </button>
       )}
-      {a.status === 'confirmed' && (
+      {a.status === 'confirmed' && !compact && (
         <button className="ghost sm" onClick={() => setAsk(true)}>
           {t('Add to my calendar')}
         </button>
@@ -114,45 +114,107 @@ export function Respond({ plan, a, showBadge = true }: { plan: Plan; a: Assignme
   )
 }
 
-/** The signed-in person's own serving requests. */
-export function MySchedule() {
+/** Everything the signed-in person is asked to serve at: what still needs an answer first, then the rest by month. */
+export function MySchedule({ kind = '' }: { kind?: string }) {
   const auth = useAuth()
   const db = useDB()
   const me = useMe()
+  const [busy, setBusy] = useState(false)
   if (auth.status !== 'member') return null
 
+  const now = new Date().toTimeString().slice(0, 5)
   const mine = me
     ? db.plans
-        .filter((p) => p.date >= today())
+        .filter((p) => (p.date > today() || (p.date === today() && (!p.time || (p.endTime || '23:59') > now))) && (!kind || p.title.trim() === kind))
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
         .flatMap((plan) => plan.assignments.filter((a) => a.personId === me.id).map((a) => ({ plan, a })))
     : []
+  const waiting = mine.filter((x) => x.a.status === 'pending')
+  const rest = mine.filter((x) => x.a.status !== 'pending')
+  const accepted = rest.filter((x) => x.a.status === 'confirmed').length
+  const months = [...new Set(rest.map((x) => x.plan.date.slice(0, 7)))]
 
-  return (
-    <div className="card">
-      <div className="label">{t('My schedule')}</div>
-      {mine.length === 0 ? (
+  const acceptAll = async () => {
+    setBusy(true)
+    let failed = 0
+    for (const { plan, a } of waiting) {
+      const { error } = await supabase.rpc('respond_to_assignment', { plan_id: plan.id, assignment_id: a.id, new_status: 'confirmed' })
+      if (error) failed++
+    }
+    await syncNow()
+    setBusy(false)
+    toast(failed ? t('{n} could not be accepted. Try again.', { n: failed }) : t('All accepted. Thank you.'))
+  }
+
+  const row = ({ plan, a }: { plan: Plan; a: Assignment }) => {
+    const unavailable = me?.unavailable?.includes(plan.date)
+    return (
+      <li key={a.id} className={`my-row ${a.status}`}>
+        <a className="date-tile" href={`#/services/${plan.id}`} aria-label={fmtDate(plan.date)}>
+          <small>{fmtDate(plan.date, { month: 'short' })}</small>
+          <strong>{fmtDate(plan.date, { day: 'numeric' })}</strong>
+        </a>
+        <div className="grow">
+          <a href={`#/services/${plan.id}`}><strong>{plan.title}</strong></a>
+          <div className="muted small">
+            {fmtDate(plan.date, { weekday: 'long' })} · {plan.callTime
+              ? t('Arrive by {time}', { time: fmtTime(plan.callTime) })
+              : fmtTime(plan.time) || t('time to be confirmed')}
+          </div>
+          <div className="my-role">
+            <span className="fact">{a.position}</span>
+            {unavailable && <span className="fact bad">{t('You said you cannot serve this day')}</span>}
+          </div>
+        </div>
+        <Respond plan={plan} a={a} compact />
+      </li>
+    )
+  }
+
+  if (mine.length === 0)
+    return (
+      <div className="card">
         <p className="muted" title={me ? undefined : t('No entry in People uses {email} yet', { email: auth.email })}>
           {t("You're not scheduled for anything yet.")}
         </p>
-      ) : (
-        <ul className="items">
-          {mine.map(({ plan, a }) => (
-            <li key={a.id} className="wrap">
-              <div className="grow">
-                <a href={`#/services/${plan.id}`}>
-                  <strong>{plan.title}</strong>
-                </a>
-                <div className="muted small">
-                  {fmtDate(plan.date, { weekday: 'short', month: 'short', day: 'numeric' })}, {fmtTime(plan.callTime || plan.time) || t('time to be confirmed')} · {a.position}
-                </div>
-              </div>
-              <Respond plan={plan} a={a} />
-            </li>
-          ))}
-        </ul>
+      </div>
+    )
+
+  return (
+    <>
+      <div className="card my-summary">
+        <span className="big-total">{mine.length}</span>
+        <div className="grow">
+          <strong>{mine.length === 1 ? t('service coming up') : t('services coming up')}</strong>
+          <span className="facts-line">
+            {waiting.length > 0 && <span className="fact wait">{t('{n} need your answer', { n: waiting.length })}</span>}
+            {accepted > 0 && <span className="fact ok">{t('{n} accepted', { n: accepted })}</span>}
+            {rest.length - accepted > 0 && <span className="fact bad">{t('{n} declined', { n: rest.length - accepted })}</span>}
+          </span>
+        </div>
+      </div>
+
+      {waiting.length > 0 && (
+        <div className="card svc-group my-waiting">
+          <div className="svc-head spread">
+            <span>{t('Needs your answer')}</span>
+            {waiting.length > 1 && (
+              <button className="primary sm" disabled={busy} onClick={() => void acceptAll()}>
+                {busy ? t('Accepting…') : t('Accept all {n}', { n: waiting.length })}
+              </button>
+            )}
+          </div>
+          <ul className="my-list">{waiting.map(row)}</ul>
+        </div>
       )}
-    </div>
+
+      {months.map((m) => (
+        <div key={m} className="card svc-group">
+          <div className="svc-head">{fmtDate(`${m}-01`, { month: 'long', year: 'numeric' })}</div>
+          <ul className="my-list">{rest.filter((x) => x.plan.date.startsWith(m)).map(row)}</ul>
+        </div>
+      ))}
+    </>
   )
 }
 

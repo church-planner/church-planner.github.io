@@ -6,7 +6,7 @@ import { openSpots, roster } from '../logic/roster'
 import { remove, save, uid, update, useDB } from '../store'
 import type { Assignment, Plan, Team } from '../types'
 import { Empty, Field, Header, Modal, fmtTime, formData, today } from '../ui'
-import { useMe } from './Mine'
+import { Availability, MySchedule, useMe } from './Mine'
 import NewPlan from './NewPlan'
 import TeamEditor from './TeamEditor'
 
@@ -148,7 +148,12 @@ export default function Services() {
   const meId = useMe()?.id
   const [adding, setAdding] = useState(false)
   const [team, setTeam] = useState<Team | null>(null)
-  const [view, setView] = useState<'upcoming' | 'mine' | 'past'>('upcoming')
+  // A link elsewhere (Home) can ask for this page to open on My schedule.
+  const [view, setView] = useState<'upcoming' | 'mine' | 'past'>(() => {
+    const asked = sessionStorage.getItem('svc-view') === 'mine'
+    sessionStorage.removeItem('svc-view')
+    return asked ? 'mine' : 'upcoming'
+  })
   const [showAll, setShowAll] = useState(false)
   const [kind, setKind] = useState('')
   const [fixing, setFixing] = useState(false)
@@ -192,7 +197,7 @@ export default function Services() {
             {t('Upcoming')}
           </button>
           <button className={view === 'mine' ? 'on' : ''} onClick={() => pick('mine')}>
-            {t('Mine only')}
+            {t('My schedule')}
             {mine.length > 0 && <span className="count">{mine.length}</span>}
           </button>
           <button className={view === 'past' ? 'on' : ''} onClick={() => pick('past')}>
@@ -220,18 +225,23 @@ export default function Services() {
       {next && <NextUp p={next} meId={meId} admin={admin} />}
 
       <div className="stack">
-        {list.length > 0 ? (
+        {view === 'mine' ? (
+          <>
+            <MySchedule kind={kind} />
+            <Availability />
+          </>
+        ) : list.length > 0 ? (
           <Groups groups={showAll ? groups : takePlans(groups, FIRST)} meId={meId} admin={admin} teams={db.teams} past={view === 'past'} />
         ) : (
           !next && (
             <div className="card">
               <Empty>
-                {view === 'mine' ? t('You are not scheduled on any upcoming service.') : view === 'past' ? t('No past services.') : t('No upcoming services.')}
+                {view === 'past' ? t('No past services.') : t('No upcoming services.')}
               </Empty>
             </div>
           )
         )}
-        {list.length > FIRST && (
+        {view !== 'mine' && list.length > FIRST && (
           <button className="ghost on-photo" onClick={() => setShowAll(!showAll)}>
             {showAll ? t('Show fewer') : t('Show all {n}', { n: list.length })}
           </button>
