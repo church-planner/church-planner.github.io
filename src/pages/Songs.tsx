@@ -191,6 +191,7 @@ function SongDetail({ id }: { id: string }) {
   const playing = usePlaying()
   const [editing, setEditing] = useState(false)
   const [words, setWords] = useState<string | null>(null)
+  const admin = useIsAdmin()
   const s = db.songs.find((x) => x.id === id)
   if (!s)
     return (
@@ -206,18 +207,24 @@ function SongDetail({ id }: { id: string }) {
   const days = next ? dayNumber(next.date) - dayNumber(now) : 0
   const target = songTarget(s.link)
   const embed = target ? embedFor(target.href) : null
-  const facts: [string, string][] = [
-    [t('Key'), s.key],
-    [t('BPM'), s.bpm],
-    [t('Time'), s.timeSignature ?? ''],
-    [t('Lead'), s.lead ?? ''],
-  ]
-  const useRow = (p: (typeof uses)[number]) => (
-    <a key={p.id} className="use-row" href={`#/services/${p.id}`}>
-      <span className="next-date sm"><small>{fmtDate(p.date, { month: 'short' })}</small><b>{fmtDate(p.date, { day: 'numeric' })}</b></span>
-      <span><strong>{p.title}</strong><small>{fmtDate(p.date, { weekday: 'long' })}</small></span>
-    </a>
-  )
+  const facts = [['key', t('Key')], ['bpm', t('BPM')], ['timeSignature', t('Time')]] as const
+  // Administrators fill these in right on the page; everyone else sees only what is known.
+  const setFact = (field: (typeof facts)[number][0], value: string) =>
+    update((d) => {
+      const target = d.songs.find((x) => x.id === s.id)
+      if (target) target[field] = value.trimStart().slice(0, 8)
+    })
+  const useRow = (p: (typeof uses)[number]) => {
+    const leadId = p.items.find((i) => i.songId === s.id)?.leadId
+    const lead = db.people.find((x) => x.id === leadId)?.firstName.trim()
+    return (
+      <a key={p.id} className="use-row" href={`#/services/${p.id}`}>
+        <span className="next-date sm"><small>{fmtDate(p.date, { month: 'short' })}</small><b>{fmtDate(p.date, { day: 'numeric' })}</b></span>
+        <span><strong>{p.title}</strong><small>{[fmtDate(p.date, { weekday: 'long' }), lead && t('Led by {name}', { name: lead })].filter(Boolean).join(' · ')}</small></span>
+      </a>
+    )
+  }
+  const credits = (!!s.author && s.author !== s.artist) || !!s.ccli
   return (
     <>
       <Header title={s.title} sub={s.artist || s.author}>
@@ -231,34 +238,65 @@ function SongDetail({ id }: { id: string }) {
           <span className="eyebrow">
             {next ? (days === 0 ? t('Sung today') : days === 1 ? t('Sung tomorrow') : t('Sung in {n} days', { n: days })) : past[0] ? t('Last sung {date}', { date: fmtDate(past[0].date, { month: 'short', day: 'numeric' }) }) : t('Not sung yet')}
           </span>
-          <div className="plan-times">
-            {facts.map(([label, value]) => (
-              <span key={label} className={value ? undefined : 'unset'}><small>{label}</small><strong>{value || '—'}</strong></span>
-            ))}
-          </div>
-          <div className="song-actions">
-            {embed && (
-              <button className="primary" onClick={() => playing?.src !== embed.src && play(embed)}>▶ {t('Play here')}</button>
+          <div className="song-facts">
+            {facts.map(([field, label]) =>
+              admin ? (
+                <label key={field}>
+                  <small>{label}</small>
+                  <input value={s[field] ?? ''} placeholder="—" maxLength={8} inputMode={field === 'bpm' ? 'numeric' : undefined} aria-label={label} onChange={(e) => setFact(field, e.target.value)} />
+                </label>
+              ) : s[field] ? (
+                <span key={field}><small>{label}</small><strong>{s[field]}</strong></span>
+              ) : null,
             )}
-            {target && (
-              <a className="btn" href={target.href} target="_blank" rel="noopener noreferrer">{t('Open in {name}', { name: t(target.label) })}</a>
+            {s.lead ? (
+              <span><small>{t('Lead')}</small><strong>{s.lead}</strong></span>
+            ) : (
+              admin && <button className="ghost sm fact-add" onClick={() => setEditing(true)}>+ {t('Lead')}</button>
             )}
-            {!target && <span className="fact wait">{t('No link to listen yet')}</span>}
-            <a className="btn" href={s.lyrics ? '#lyrics' : lyricsSearch(s)} {...(s.lyrics ? { onClick: (e: React.MouseEvent) => { e.preventDefault(); document.getElementById('lyrics')?.scrollIntoView({ behavior: 'smooth' }) } } : { target: '_blank', rel: 'noopener noreferrer' })}>{t('Lyrics')}</a>
           </div>
+        </div>
+        <div className="song-actions">
+          {embed && (
+            <button className="primary" onClick={() => playing?.src !== embed.src && play(embed)}>▶ {t('Play here')}</button>
+          )}
+          {target && (
+            <a className="btn" href={target.href} target="_blank" rel="noopener noreferrer">{t('Open in {name}', { name: t(target.label) })}</a>
+          )}
+          {!target && (admin ? <button onClick={() => setEditing(true)}>+ {t('Add a link to listen')}</button> : <span className="fact wait">{t('No link to listen yet')}</span>)}
+          {s.lyrics
+            ? <button onClick={() => document.getElementById('lyrics')?.scrollIntoView({ behavior: 'smooth' })}>{t('Lyrics')}</button>
+            : <a className="btn" href={lyricsSearch(s)} target="_blank" rel="noopener noreferrer">{t('Lyrics')}</a>}
         </div>
       </div>
 
-      <div className="two-col">
-        <div className="card">
-          <h2>{t('Rehearsal notes')}</h2>
-          {s.notes ? <p className="song-notes">{s.notes}</p> : <p className="muted">{t('No notes for this song yet.')}</p>}
-          {(s.author || s.ccli) && (
-            <dl className="kv song-credits">
-              {s.author && (<><dt>{t('Author')}</dt><dd>{s.author}</dd></>)}
-              {s.ccli && (<><dt>CCLI</dt><dd>{s.ccli}</dd></>)}
-            </dl>
+      <div className="two-col song-cols">
+        <div className="stack">
+          {(s.notes || credits || admin) && (
+            <div className="card">
+              <div className="spread">
+                <h2>{t('Rehearsal notes')}</h2>
+                {admin && <button className="sm" onClick={() => setEditing(true)}>{s.notes ? t('Edit') : t('Add notes')}</button>}
+              </div>
+              {s.notes ? <p className="song-notes">{s.notes}</p> : <p className="muted">{t('No notes for this song yet.')}</p>}
+              {credits && (
+                <dl className="kv song-credits">
+                  {s.author && s.author !== s.artist && (<><dt>{t('Author')}</dt><dd>{s.author}</dd></>)}
+                  {s.ccli && (<><dt>CCLI</dt><dd>{s.ccli}</dd></>)}
+                </dl>
+              )}
+            </div>
           )}
+          <div className="card lyrics-card" id="lyrics">
+            <div className="spread">
+              <h2>{t('Lyrics')}</h2>
+              <div className="row">
+                {!s.lyrics && <a className="btn sm" href={lyricsSearch(s)} target="_blank" rel="noopener noreferrer">{t('Find the lyrics online')}</a>}
+                <button className="sm admin-only" onClick={() => setWords(s.lyrics ?? '')}>{s.lyrics ? t('Edit lyrics') : t('Add lyrics')}</button>
+              </div>
+            </div>
+            {s.lyrics ? <p className="song-lyrics">{s.lyrics}</p> : <p className="muted">{t('No lyrics saved for this song yet.')}</p>}
+          </div>
         </div>
         <div className="card">
           <h2>{t('On the schedule')}</h2>
@@ -266,16 +304,6 @@ function SongDetail({ id }: { id: string }) {
           {ahead.length > 0 && (<><span className="label">{t('Coming up')}</span>{ahead.slice(0, 4).map(useRow)}</>)}
           {past.length > 0 && (<><span className="label">{t('Sung before ({n})', { n: past.length })}</span>{past.slice(0, 3).map(useRow)}</>)}
         </div>
-      </div>
-      <div className="card lyrics-card" id="lyrics">
-        <div className="spread">
-          <h2>{t('Lyrics')}</h2>
-          <div className="row">
-            <a className="btn sm" href={lyricsSearch(s)} target="_blank" rel="noopener noreferrer">{t('Find the lyrics online')}</a>
-            <button className="sm admin-only" onClick={() => setWords(s.lyrics ?? '')}>{s.lyrics ? t('Edit lyrics') : t('Add lyrics')}</button>
-          </div>
-        </div>
-        {s.lyrics ? <p className="song-lyrics">{s.lyrics}</p> : <p className="muted">{t('No lyrics saved for this song yet.')}</p>}
       </div>
       {words !== null && (
         <Modal title={t('Lyrics')} onClose={() => setWords(null)}>

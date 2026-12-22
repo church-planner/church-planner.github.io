@@ -645,6 +645,8 @@ export const fr: Record<string, string> = {
   'Up next': 'Ensuite',
   'Last song': 'Dernier chant',
   'Led by': 'Conduit par',
+  'Add notes': 'Ajouter des notes',
+  'Add a link to listen': 'Ajouter un lien d’écoute',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',

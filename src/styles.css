@@ -2193,3 +2193,28 @@ span.track-art.num { display:grid; place-items:center; width:46px; color:var(--a
   .practice[open] { width:100vw; max-width:100vw; max-height:100dvh; height:100dvh; margin:0; border-radius:0; padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
   .practice-song img, .practice-art { width:76px; height:76px; }
 }
+
+/* Song page: a compact top card, facts an administrator fills in on the spot, lyrics beside the schedule. */
+.song-hero { flex-wrap:wrap; align-items:flex-start; gap:1rem 1.2rem; }
+.song-hero .song-cover { width:104px; height:104px; }
+.song-hero > .grow { width:auto; flex:1 1 12rem; min-width:0; }
+.song-hero .song-actions { flex:0 0 100%; }
+.song-facts { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.55rem; align-items:stretch; }
+.song-facts > span, .song-facts > label { display:block; margin:0; background:var(--sunken); border-radius:12px; padding:.45rem .75rem; min-width:4.4rem; }
+.song-facts small { display:block; font-size:.68rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
+.song-facts strong { display:block; font-family:var(--display); font-size:1.35rem; line-height:1.2; }
+.song-facts input { display:block; width:4.4rem; min-height:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; font-family:var(--display); font-weight:800; font-size:1.35rem; line-height:1.2; color:var(--ink); }
+.song-facts input::placeholder { color:var(--muted); opacity:.5; }
+.song-facts label:focus-within { outline:2px solid var(--accent); outline-offset:1px; }
+.song-facts input:focus { outline:0; }
+.song-facts .fact-add { align-self:center; }
+.song-cols .card .spread { flex-wrap:wrap; gap:.5rem; margin-bottom:.6rem; }
+.song-cols .card .spread h2 { margin:0; }
+.song-cols .lyrics-card { margin-top:0; }
+@media screen and (max-width:640px) {
+  .song-hero { flex-direction:row; }
+  .song-hero .song-cover { width:84px; height:84px; }
+  .song-facts { gap:.4rem; }
+  .song-facts > span, .song-facts > label { min-width:2.7rem; padding:.4rem .55rem; }
+  .song-facts input { width:2.7rem; font-size:1.2rem; }
+}
