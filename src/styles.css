@@ -2335,3 +2335,7 @@ main .member-main, main .member-main strong { color:var(--ink); }
   .fill-row label { flex:1 1 0; font-size:.85rem; line-height:1.2; }
   .fill-row .amount-box input.amount { width:4.2rem; }
 }
+
+/* Lyrics typed straight on the song page */
+.lyrics-card textarea.lyrics-box { width:100%; margin-top:.6rem; line-height:1.55; resize:vertical; }
+.lyrics-save { margin-top:.6rem; }
