@@ -8,8 +8,9 @@ import { t } from '../i18n'
 import { attentionLines } from '../logic/attention'
 import { planSummary } from '../logic/services'
 import { youtubeThumb } from '../logic/embed'
-import { lyricsSearch, spotifyCover } from '../logic/song'
+import { spotifyCover } from '../logic/song'
 import { Announcements } from './Announcements'
+import Practice from './Practice'
 import { NotificationPrompt } from './Notifications'
 import { Availability, Birthdays, Respond, useMe } from './Mine'
 import { SongLink, fmtDate, fmtTime, money, today } from '../ui'
@@ -78,9 +79,6 @@ export default function Dashboard() {
 
   const player = useRef<HTMLDialogElement>(null)
   const [index, setIndex] = useState(0)
-  const current = Math.min(index, Math.max(0, songs.length - 1))
-  const item = songs[current]
-  const track = item && db.songs.find(s => s.id === item.songId)
   const practice = (i: number) => {
     setIndex(i)
     player.current?.showModal()
@@ -222,32 +220,7 @@ export default function Dashboard() {
                   {unchosen === 1 ? t('1 more song still to be chosen') : t('{n} more songs still to be chosen', { n: unchosen })}
                 </a>
               )}
-              <dialog className="practice" ref={player} aria-label={t('Practice')}>
-                <div className="spread">
-                  <strong>{t('Practice')} · {current + 1} / {songs.length}</strong>
-                  <button onClick={() => player.current?.close()}>{t('Close')}</button>
-                </div>
-                <section key={item?.id} aria-live="polite">
-                  <h2>{item?.title || t('Songs')}</h2>
-                  <p>{track?.artist || track?.author}</p>
-                  <div className="metrics">
-                    {track?.key && <b>{track.key}</b>}
-                    {track?.bpm && <b>{track.bpm} {t('BPM')}</b>}
-                    {track?.timeSignature && <b>{track.timeSignature}</b>}
-                  </div>
-                  {ledBy(item?.leadId, track?.lead) && <p>{t('Led by {name}', { name: ledBy(item?.leadId, track?.lead) })}</p>}
-                  {track?.notes && <p style={{whiteSpace:'pre-wrap'}}>{track.notes}</p>}
-                  <span className="practice-links">
-                    <SongLink url={track?.link} />
-                    {track && !track.lyrics && <a className="listen out" href={lyricsSearch(track)} target="_blank" rel="noopener noreferrer">{t('Lyrics')}</a>}
-                  </span>
-                  {track?.lyrics && <p className="practice-lyrics">{track.lyrics}</p>}
-                </section>
-                <div className="spread">
-                  <button disabled={current === 0} onClick={() => setIndex(current-1)}>{t('Previous song')}</button>
-                  <button disabled={current >= songs.length-1} onClick={() => setIndex(current+1)}>{t('Next song')}</button>
-                </div>
-              </dialog>
+              <Practice dialog={player} plan={songPlan} items={songs} index={index} setIndex={setIndex} />
             </div>
           )}
 

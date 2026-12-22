@@ -11,6 +11,9 @@ let current: Embed | null = null
 const listeners = new Set<() => void>()
 const set = (next: Embed | null) => { current = next; listeners.forEach((l) => l()) }
 export const play = (embed: Embed) => set(embed)
+export const stop = () => set(null)
+/** The address to load in a player frame. */
+export const frameSrc = (e: Embed) => (e.kind === 'youtube' ? `${IOS ? e.src.replace('autoplay=1&', '') : e.src}&origin=${encodeURIComponent(location.origin)}` : e.src)
 export const usePlaying = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, () => current)
 
 export function Player() {
@@ -23,7 +26,7 @@ export function Player() {
         <a href={now.href} target="_blank" rel="noopener noreferrer">{now.kind === 'spotify' ? t('Full song in Spotify') : t('Open in YouTube')} ↗</a>
         <button className="ghost sm" onClick={() => set(null)} aria-label={t('Close player')}>✕</button>
       </div>
-      <iframe key={now.src} src={now.kind === 'youtube' ? `${IOS ? now.src.replace('autoplay=1&', '') : now.src}&origin=${encodeURIComponent(location.origin)}` : now.src} title={t('Player')} referrerPolicy="strict-origin-when-cross-origin"
+      <iframe key={now.src} src={frameSrc(now)} title={t('Player')} referrerPolicy="strict-origin-when-cross-origin"
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
     </aside>
   )
