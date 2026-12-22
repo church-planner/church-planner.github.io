@@ -144,7 +144,7 @@ Deno.serve(async (req: Request) => {
         church,
         heading: "You've been asked to serve",
         intro: 'Hello, this is a sample of the email people receive when they are scheduled. Nobody else received it.',
-        details: [['Service', 'Sunday Service'], ['When', 'Sunday, January 3 at 9:00 AM'], ['Call time', '8:25 AM (please arrive by then)'], ['Your role', 'Choir · Soprano']],
+        details: [['Service', 'Sunday Service'], ['When', 'Sunday, January 3 at 9:00 AM'], ['Meeting time', '8:25 AM (please arrive by then)'], ['Your role', 'Choir · Soprano']],
         button: 'Accept or decline',
         url: appUrl,
         note: 'Reminders follow automatically 24 hours before each service and each practice.',
@@ -173,6 +173,10 @@ Deno.serve(async (req: Request) => {
   const now = Date.now()
   const counts = { requests: 0, reminders: 0, practices: 0, noEmail: 0, failed: 0 }
   const validEmail = (email: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && !/@(example\.(com|org|net)|.*\.(test|invalid))$/i.test(email)
+
+  // New requests are gathered per person, so someone put on many services gets one email, not one per service.
+  interface Ask { aId: string; planId: string; title: string; day: string; when: string; role: string; details: [string, string][]; url: string; date: string }
+  const asks = new Map<string, { first: string; list: Ask[] }>()
 
   for (const row of settings.reminders === false ? [] : plans ?? []) {
     const plan = row.data as Rec
@@ -205,45 +209,73 @@ Deno.serve(async (req: Request) => {
       const first = String(person.firstName ?? '').trim() || 'there'
       const role = [teamName.get(String(a.teamId)), a.position].filter(Boolean).join(' · ')
       const details: [string, string][] = [['Service', String(plan.title ?? 'Service')], ['When', when]]
-      if (callTime) details.push(['Call time', `${clock(callTime)} (please arrive by then)`])
+      if (callTime) details.push(['Meeting time', `${clock(callTime)} (please arrive by then)`])
       details.push(['Your role', role])
-      const mail =
-        kind === 'request'
-          ? compose({
-              church,
-              heading: "You've been asked to serve",
-              intro: `Hello ${first}, you have been scheduled to serve at ${church}. Please let us know whether you are available.`,
-              details,
-              button: 'Accept or decline',
-              url,
-              note: 'Sign in with this email address to respond. Accepting adds the service to your calendar, and you can still decline later if your plans change.',
-            })
-          : compose({
-              church,
-              heading: 'You are serving tomorrow',
-              intro:
-                a.status === 'pending'
-                  ? `Hello ${first}, this is a reminder about a serving request you have not answered yet. Please accept or decline so your leader can plan.`
-                  : `Hello ${first}, this is a friendly reminder that you are serving within the next 24 hours. Thank you for being part of the team.`,
-              details,
-              button: a.status === 'pending' ? 'Accept or decline' : 'View the service plan',
-              url,
-              note: 'If you can no longer make it, please decline in the app so your leader knows.',
-            })
-      const subject = kind === 'request' ? `You've been asked to serve: ${plan.title}, ${day}` : `Reminder: ${plan.title}, ${when}`
+      if (kind === 'request') {
+        const box = asks.get(email) ?? { first, list: [] }
+        box.list.push({ aId: String(a.id), planId: String(plan.id), title: String(plan.title ?? 'Service'), day, when, role, details, url, date: `${date} ${time}` })
+        asks.set(email, box)
+        continue
+      }
+      const mail = compose({
+        church,
+        heading: 'You are serving tomorrow',
+        intro:
+          a.status === 'pending'
+            ? `Hello ${first}, this is a reminder about a serving request you have not answered yet. Please accept or decline so your leader can plan.`
+            : `Hello ${first}, this is a friendly reminder that you are serving within the next 24 hours. Thank you for being part of the team.`,
+        details,
+        button: a.status === 'pending' ? 'Accept or decline' : 'View the service plan',
+        url,
+        note: 'If you can no longer make it, please decline in the app so your leader knows.',
+      })
+      const subject = `Reminder: ${plan.title}, ${when}`
       try {
         await mailer.sendMail({ from, to: email, subject, ...mail })
       } catch (e) {
-        console.error(`${kind} failed`, a.id, (e as Error).message)
+        console.error('reminder failed', a.id, (e as Error).message)
         counts.failed++
         continue
       }
-      counts[kind === 'request' ? 'requests' : 'reminders']++
-      const rowsToMark = [{ assignment_id: String(a.id), plan_id: String(plan.id), plan_start: kind === 'request' ? 'request' : planStart, channel: 'email' }]
+      counts.reminders++
       // A reminder covers the request too: no point asking again after reminding.
-      if (kind === 'reminder') rowsToMark.push({ ...rowsToMark[0], plan_start: 'request' })
-      await admin.from('reminders_sent').upsert(rowsToMark)
+      const mark = { assignment_id: String(a.id), plan_id: String(plan.id), plan_start: planStart, channel: 'email' }
+      await admin.from('reminders_sent').upsert([mark, { ...mark, plan_start: 'request' }])
     }
+  }
+
+  for (const [email, { first, list }] of asks) {
+    list.sort((x, y) => x.date.localeCompare(y.date))
+    const one = list.length === 1 ? list[0] : null
+    const mail = one
+      ? compose({
+          church,
+          heading: "You've been asked to serve",
+          intro: `Hello ${first}, you have been scheduled to serve at ${church}. Please let us know whether you are available.`,
+          details: one.details,
+          button: 'Accept or decline',
+          url: one.url,
+          note: 'Sign in with this email address to respond. Accepting adds the service to your calendar, and you can still decline later if your plans change.',
+        })
+      : compose({
+          church,
+          heading: `You've been asked to serve at ${list.length} services`,
+          intro: `Hello ${first}, you have been scheduled to serve at ${church} on the dates below. Please let us know which ones you are available for.`,
+          details: list.map((x) => [new Date(`${x.date.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }), [x.title, x.role].filter(Boolean).join(' · ')] as [string, string]),
+          button: 'Answer in the app',
+          url: `${appUrl}#/services/mine`,
+          note: 'Sign in with this email address. My schedule lists every request, with Accept all or an answer for each one. You can still decline later if your plans change.',
+        })
+    const subject = one ? `You've been asked to serve: ${one.title}, ${one.day}` : `You've been asked to serve at ${list.length} services`
+    try {
+      await mailer.sendMail({ from, to: email, subject, ...mail })
+    } catch (e) {
+      console.error('request failed', email.replace(/^[^@]*/, '…'), (e as Error).message)
+      counts.failed += list.length
+      continue
+    }
+    counts.requests += list.length
+    await admin.from('reminders_sent').upsert(list.map((x) => ({ assignment_id: x.aId, plan_id: x.planId, plan_start: 'request', channel: 'email' })))
   }
 
   // Practices: every rehearsal on the calendar, 24 hours ahead, to everyone who is not inactive.

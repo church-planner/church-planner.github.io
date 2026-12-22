@@ -58,7 +58,14 @@ const SYNC_LABEL: Record<SyncStatus, string> = {
 
 // Hash routing (#/people) works on any static host without server rewrites.
 function useRoute() {
-  const read = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
+  // The bundled request email links to #/services/mine: open Services on My schedule.
+  const read = () => {
+    if (/^#\/?services\/mine\/?$/.test(location.hash)) {
+      sessionStorage.setItem('svc-view', 'mine')
+      history.replaceState(null, '', '#/services')
+    }
+    return location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
+  }
   const [parts, setParts] = useState(read)
   useEffect(() => {
     const onChange = () => setParts(read())
