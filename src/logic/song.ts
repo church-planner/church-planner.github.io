@@ -41,11 +41,24 @@ export function spotifyPlaylistId(value: string): string | null {
   }
 }
 
+/** The list id from a YouTube playlist link, or null. Only the id is kept, never tracking parameters. */
+export function youtubePlaylistId(value: string): string | null {
+  try {
+    const url = new URL(value.trim())
+    const host = url.hostname.replace(/^(www|m|music)\./, '')
+    if (url.protocol !== 'https:' || (host !== 'youtube.com' && host !== 'youtu.be') || url.username || url.password) return null
+    const id = url.searchParams.get('list') ?? ''
+    return /^(PL|OLAK5uy_|UU|FL)[A-Za-z0-9_-]{10,60}$/.test(id) ? id : null
+  } catch {
+    return null
+  }
+}
+
 export function spotifyCover(value: unknown): string | undefined {
   if (typeof value !== 'string') return
   try {
     const url = new URL(value)
-    const hosts = ['i.scdn.co', 'mosaic.scdn.co', 'image-cdn-ak.spotifycdn.com', 'image-cdn-fa.spotifycdn.com']
+    const hosts = ['i.scdn.co', 'mosaic.scdn.co', 'image-cdn-ak.spotifycdn.com', 'image-cdn-fa.spotifycdn.com', 'i.ytimg.com']
     if (url.protocol === 'https:' && hosts.includes(url.hostname) && !url.username && !url.password && !url.port)
       return url.href
   } catch {

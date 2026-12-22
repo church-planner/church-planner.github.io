@@ -3,12 +3,22 @@ import { usePlaylistImport } from '../usePlaylistImport'
 import { useIsAdmin } from '../auth'
 import { t } from '../i18n'
 import { Icon } from '../icons'
-import { spotifyCover, spotifyPlaylistId } from '../logic/song'
+import { spotifyCover, spotifyPlaylistId, youtubePlaylistId } from '../logic/song'
 import { remove, save, uid, useDB } from '../store'
 import type { Playlist } from '../types'
 import { Field, Header, Modal } from '../ui'
 
 const link = (id: string) => `https://open.spotify.com/playlist/${id}`
+const ytLink = (id: string) => `https://www.youtube.com/playlist?list=${id}`
+
+/** Where a saved playlist plays: Spotify or YouTube, or null when its link is not usable. */
+function source(item: Playlist) {
+  if (/^[A-Za-z0-9]{22}$/.test(item.spotifyId))
+    return { name: 'Spotify', href: link(item.spotifyId), embed: `https://open.spotify.com/embed/playlist/${item.spotifyId}`, height: 352 }
+  if (item.youtubeId && youtubePlaylistId(ytLink(item.youtubeId)))
+    return { name: 'YouTube', href: ytLink(item.youtubeId), embed: `https://www.youtube.com/embed/videoseries?list=${item.youtubeId}&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`, height: 230 }
+  return null
+}
 
 function Cover({ url }: { url?: string }) {
   const [failed, setFailed] = useState('')
@@ -28,10 +38,12 @@ export default function Playlists() {
   const [url, setUrl] = useState('')
   const [custom, setCustom] = useState<string | null>(null)
   const [preview, setPreview] = useState<{ id: string; title: string; cover?: string } | null>(null)
-  const id = spotifyPlaylistId(url)
+  const spotify = spotifyPlaylistId(url)
+  const youtube = spotify ? null : youtubePlaylistId(url)
+  const id = spotify ?? (youtube ? `yt:${youtube}` : null)
   const details = preview?.id === id ? preview : null
   const loading = !!id && !details
-  const cover = details?.cover || (id === editing?.spotifyId ? editing?.cover : undefined)
+  const cover = details?.cover || (editing && id === (editing.spotifyId || (editing.youtubeId ? `yt:${editing.youtubeId}` : '')) ? editing.cover : undefined)
 
   useEffect(() => {
     if (!id) return
@@ -40,7 +52,10 @@ export default function Playlists() {
     const timer = window.setTimeout(() => controller.abort(), 6500)
     async function lookup(spotifyId: string) {
       try {
-        const response = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent(link(spotifyId)), {
+        const lookupUrl = spotifyId.startsWith('yt:')
+          ? 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(ytLink(spotifyId.slice(3)))
+          : 'https://open.spotify.com/oembed?url=' + encodeURIComponent(link(spotifyId))
+        const response = await fetch(lookupUrl, {
           signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
         })
         if (!response.ok) throw new Error('Spotify unavailable')
@@ -63,7 +78,7 @@ export default function Playlists() {
 
   const edit = (item: Playlist | null) => {
     setError('')
-    setUrl(item?.spotifyId ? link(item.spotifyId) : '')
+    setUrl(item?.spotifyId ? link(item.spotifyId) : item?.youtubeId ? ytLink(item.youtubeId) : '')
     setCustom(item?.title || null)
     setPreview(null)
     setEditing(item)
@@ -71,8 +86,8 @@ export default function Playlists() {
 
   return (
     <>
-      <Header title={t('Playlists')} sub={t('Listen together on Spotify. Songs from these playlists are added to the library.')}>
-        {admin && playlists.length > 0 && <button disabled={importer.busy} onClick={() => void importer.refreshAll()}>{t('Refresh from Spotify')}</button>}
+      <Header title={t('Playlists')} sub={t('Spotify and YouTube playlists the choir can listen to here.')}>
+        {admin && playlists.some(p => p.spotifyId) && <button disabled={importer.busy} onClick={() => void importer.refreshAll()}>{t('Refresh from Spotify')}</button>}
         {admin && <button className="primary" disabled={importer.busy} onClick={() => edit({ id: '', title: '', spotifyId: '' })}>{t('Add playlist')}</button>}
       </Header>
       {admin && importer.connected && (
@@ -99,7 +114,7 @@ export default function Playlists() {
           <Icon name="songs" size={34} />
           <h2>{t('No playlists yet.')}</h2>
           <p className="muted">{admin
-            ? t('Add a Spotify playlist so the choir can listen to the songs before a service.')
+            ? t('Add a Spotify or YouTube playlist so the choir can listen to the songs before a service.')
             : t('Your leader has not added a playlist yet.')}</p>
           {admin && <button className="primary" onClick={() => edit({ id: '', title: '', spotifyId: '' })}>{t('Add playlist')}</button>}
         </div>
@@ -107,37 +122,39 @@ export default function Playlists() {
       <div className="playlist-grid">
         {playlists.map(item => {
           const open = active === item.id
-          const valid = /^[A-Za-z0-9]{22}$/.test(item.spotifyId)
+          const from = source(item)
+          const valid = !!from
+          const onSpotify = from?.name === 'Spotify'
           return (
             <section key={item.id} className={open ? 'card playlist open' : 'card playlist'}>
               <div className="playlist-heading">
                 <span className="playlist-art"><Cover url={item.cover} /></span>
                 <div className="playlist-text">
-                  <span className="eyebrow">{t('Spotify playlist')}</span>
+                  <span className="eyebrow">{from?.name === 'YouTube' ? t('YouTube playlist') : t('Spotify playlist')}</span>
                   <h2>{item.title}</h2>
                   {valid ? (
                     <div className="playlist-actions">
                       <button className="primary" aria-expanded={open} onClick={() => setActive(open ? '' : item.id)}>
                         {open ? t('Hide player') : <>▶ {t('Play here')}</>}
                       </button>
-                      <a className="btn" href={link(item.spotifyId)} target="_blank" rel="noopener noreferrer">
-                        {t('Open in Spotify')} <span aria-hidden="true">↗</span>
+                      <a className="btn" href={from.href} target="_blank" rel="noopener noreferrer">
+                        {onSpotify ? t('Open in Spotify') : t('Open in {name}', { name: 'YouTube' })} <span aria-hidden="true">↗</span>
                       </a>
                     </div>
-                  ) : <p className="notice">{t('Paste a full open.spotify.com playlist link.')}</p>}
+                  ) : <p className="notice">{t('Paste a full Spotify or YouTube playlist link.')}</p>}
                 </div>
               </div>
-              {valid && open && (
+              {from && open && (
                 <>
-                  <iframe title={'Spotify · ' + item.title} src={`https://open.spotify.com/embed/playlist/${item.spotifyId}`}
-                    width="100%" height="352" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                  <iframe title={from.name + ' · ' + item.title} src={from.embed}
+                    width="100%" height={from.height} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
                     allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
-                  <p className="muted small">{t('Playback depends on Spotify. Open Spotify if the player only offers previews.')}</p>
+                  {onSpotify && <p className="muted small">{t('Playback depends on Spotify. Open Spotify if the player only offers previews.')}</p>}
                 </>
               )}
               {admin && (
                 <div className="playlist-admin">
-                  {valid && <button className="ghost sm" disabled={importer.busy} title={t('Adds any new songs from this playlist to the library.')} onClick={() => void importer.run(item.spotifyId)}>{importer.busy ? t('Importing…') : t('Import songs')}</button>}
+                  {onSpotify && <button className="ghost sm" disabled={importer.busy} title={t('Adds any new songs from this playlist to the library.')} onClick={() => void importer.run(item.spotifyId)}>{importer.busy ? t('Importing…') : t('Import songs')}</button>}
                   <button className="ghost sm" disabled={importer.busy} onClick={() => edit(item)} aria-label={t('Edit playlist') + ' · ' + item.title}>{t('Edit playlist')}</button>
                 </div>
               )}
@@ -158,18 +175,20 @@ export default function Playlists() {
             e.preventDefault()
             const data = new FormData(e.currentTarget)
             const title = String(data.get('title') ?? '').trim()
-            const spotifyId = spotifyPlaylistId(String(data.get('url') ?? ''))
+            const entered = String(data.get('url') ?? '')
+            const spotifyId = spotifyPlaylistId(entered) ?? ''
+            const youtubeId = spotifyId ? '' : youtubePlaylistId(entered) ?? ''
             if (loading) return
-            if (!spotifyId) return setError(t('Paste a full open.spotify.com playlist link.'))
+            if (!spotifyId && !youtubeId) return setError(t('Paste a full Spotify or YouTube playlist link.'))
             if (!title) return setError(t('Enter a playlist title.'))
-            if (playlists.some(p => p.id !== editing.id && p.spotifyId === spotifyId))
+            if (playlists.some(p => p.id !== editing.id && (spotifyId ? p.spotifyId === spotifyId : p.youtubeId === youtubeId)))
               return setError(t('This playlist is already in Songs.'))
-            save('playlists', { id: editing.id || uid(), title, spotifyId, ...(cover ? { cover } : {}) })
+            save('playlists', { id: editing.id || uid(), title, spotifyId, ...(youtubeId ? { youtubeId } : {}), ...(cover ? { cover } : {}) })
             edit(null)
-            if (data.has('import')) void importer.run(spotifyId)
+            if (spotifyId && data.has('import')) void importer.run(spotifyId)
           }}>
-            <Field label={t('Spotify playlist link')}>
-              <input name="url" inputMode="url" required autoFocus placeholder="https://open.spotify.com/playlist/…"
+            <Field label={t('Spotify or YouTube playlist link')}>
+              <input name="url" inputMode="url" required autoFocus placeholder="https://…"
                 value={url} onChange={e => {
                   const value = e.target.value
                   if (spotifyPlaylistId(value) !== id) {
@@ -180,7 +199,7 @@ export default function Playlists() {
                   setError('')
                 }} />
             </Field>
-            <p className="muted small">{t('Use Share → Copy link in Spotify. Choose a playlist your choir can access.')}</p>
+            <p className="muted small">{t('Use Share → Copy link in Spotify or YouTube. Choose a playlist your choir can open.')}</p>
             <div className="playlist-preview">
               <Cover url={cover} />
               <Field label={t('Title')}>
@@ -190,19 +209,21 @@ export default function Playlists() {
             </div>
             <div role="status" className="muted small">
               {loading ? t('Getting playlist details…') :
-                details && !details.title ? t('Spotify could not load this playlist. Enter a title to save it manually.') :
+                details && !details.title ? t('The playlist details could not be loaded. Enter a title to save it anyway.') :
                 details && !cover ? t('No cover available.') : null}
             </div>
-            <label className="row">
-              <input type="checkbox" name="import" defaultChecked={!editing.id} />
-              {t('Import tracks into Songs for all choir members')}
-            </label>
+            {!youtube && (
+              <label className="row">
+                <input type="checkbox" name="import" defaultChecked={!editing.id} />
+                {t('Import tracks into Songs for all choir members')}
+              </label>
+            )}
             {error && <p role="alert" className="notice bad">{error}</p>}
             <div className="row">
               <button className="primary" disabled={loading}>{t('Save')}</button>
               <button type="button" onClick={() => edit(null)}>{t('Cancel')}</button>
               {editing.id && <button type="button" className="danger" onClick={() => {
-                if (!confirm(t('Remove “{name}” from Church Planner? The original stays on Spotify.', { name: editing.title }))) return
+                if (!confirm(t('Remove “{name}” from Church Planner? The original playlist is not deleted.', { name: editing.title }))) return
                 remove('playlists', editing.id)
                 edit(null)
               }}>{t('Remove')}</button>}

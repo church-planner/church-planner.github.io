@@ -181,6 +181,8 @@ export interface Playlist {
   id: string
   title: string
   spotifyId: string
+  /** Set instead of spotifyId when the playlist lives on YouTube. */
+  youtubeId?: string
   cover?: string
 }
 
