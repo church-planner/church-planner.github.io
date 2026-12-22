@@ -2287,3 +2287,20 @@ main button.screen-entry span { color:#6b6257 !important; }
 .group-people .avatar-stack { flex:none; margin:0; }
 .group-names { min-width:0; color:var(--ink); font-size:.92rem; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .group-facts { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:auto; }
+
+/* Group page: three numbers on top, members first, tools behind Manage. */
+.group-summary2 { display:grid; gap:.5rem; box-shadow:inset 5px 0 0 var(--accent), var(--shadow-1); }
+.group-summary2 .person-stats { margin-top:.2rem; max-width:34rem; }
+.group-summary2 .person-stats a { flex:1 1 0; min-width:0; background:var(--sunken); border-radius:12px; padding:.45rem .55rem; text-decoration:none; color:var(--ink); }
+.group-summary2 .person-stats a.ok { background:var(--mint-soft); }
+.group-summary2 .person-stats a.ok b { color:#0b6b52; }
+.group-meets { margin:0; font-weight:600; }
+.card-head { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+.card-head h2 { margin:0; }
+.member-list li { padding-block:.5rem; }
+.member-main { display:flex; align-items:center; gap:.7rem; flex:1; min-width:0; text-decoration:none; color:inherit; }
+main .member-main, main .member-main strong { color:var(--ink); }
+.member-next { display:block; color:var(--muted); }
+.member-next.on { color:var(--accent-strong); }
+.member-next.wait { color:#8a4b00; }
+.group-summary2 { margin-bottom:1rem; }

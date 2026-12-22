@@ -4,7 +4,8 @@ import { t } from '../i18n'
 import { remove, uid, update, useDB } from '../store'
 import type { Group } from '../types'
 import { useMe } from './Mine'
-import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, partOf, today } from '../ui'
+import { nextServing } from '../logic/people'
+import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, today } from '../ui'
 
 export default function GroupDetail({ id }: { id: string }) {
   const db = useDB()
@@ -13,6 +14,7 @@ export default function GroupDetail({ id }: { id: string }) {
   const group = db.groups.find((g) => g.id === id)
   const [editing, setEditing] = useState(false)
   const [addId, setAddId] = useState('')
+  const [managing, setManaging] = useState(false)
   const [sessionDate, setSessionDate] = useState(today())
 
   if (!group)
@@ -42,6 +44,10 @@ export default function GroupDetail({ id }: { id: string }) {
   const candidates = db.people.filter((p) => !group.memberIds.includes(p.id)).sort(byName)
   const sessions = [...group.sessions].sort((a, b) => b.date.localeCompare(a.date))
   const emails = members.map((p) => p.email.trim()).filter((e) => /^[^@\s,;]+@[^@\s,;]+$/.test(e))
+  const serving = nextServing(db.plans, today())
+  const nextPlan = db.plans.filter((p) => p.date >= today()).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0]
+  const onNext = new Set((nextPlan?.assignments ?? []).filter((a) => a.status !== 'declined').map((a) => a.personId))
+  const servingNext = members.filter((p) => onNext.has(p.id)).length
   const setPresent = (sessionId: string, ids: string[]) =>
     mut((g) => {
       const sess = g.sessions.find((x) => x.id === sessionId)
@@ -63,26 +69,91 @@ export default function GroupDetail({ id }: { id: string }) {
           {t('Edit details')}
         </button>
       </Header>
-      <div className="card next-up plan-summary group-summary">
-        <div className="avatar-stack big" aria-hidden="true">
-          {members.slice(0, 5).map((p) => <Avatar key={p.id} name={fullName(p)} photo={p.photo} />)}
-          {members.length > 5 && <span className="avatar more">+{members.length - 5}</span>}
+      <div className="card group-summary2">
+        <span className="eyebrow">{[mine ? t('Your group') : t('Group'), leader && t('Led by {name}', { name: fullName(leader) })].filter(Boolean).join(' · ')}</span>
+        {group.description && <p className="muted group-about">{group.description}</p>}
+        <div className="person-stats">
+          <span><b>{members.length}</b><small>{t('Members')}</small></span>
+          {nextPlan && members.length > 0 && (
+            <a href={`#/services/${nextPlan.id}`} className={servingNext === members.length ? 'ok' : undefined}>
+              <b>{servingNext}/{members.length}</b>
+              <small>{t('Serving {date}', { date: fmtDate(nextPlan.date, { weekday: 'short', month: 'short', day: 'numeric' }) })}</small>
+            </a>
+          )}
+          {average !== null && <span><b>{average}%</b><small>{t('Attendance')}</small></span>}
         </div>
-        <div className="grow">
-          <span className="eyebrow">{mine ? t('Your group') : t('Group')}</span>
-          <div className="plan-times">
-            <span><small>{t('Members')}</small><strong>{members.length}</strong></span>
-            <span><small>{t('Leader')}</small><strong>{leader ? fullName(leader) : '—'}</strong></span>
-            {group.meetingDay && <span><small>{t('Meets')}</small><strong>{group.meetingDay}</strong></span>}
-            {group.location && <span><small>{t('Where')}</small><strong>{group.location}</strong></span>}
-            {average !== null && <span><small>{t('Attendance')}</small><strong>{average}%</strong></span>}
-          </div>
-          {group.description && <p className="muted group-about">{group.description}</p>}
-          {members.length === 0 && <span className="fact wait">{t('Add members first.')}</span>}
-        </div>
+        {(group.meetingDay || group.location) && <p className="group-meets">{[group.meetingDay, group.location].filter(Boolean).join(' · ')}</p>}
+        {admin && members.length > 0 && !leader && <span className="fact wait">{t('No leader yet')}</span>}
       </div>
 
       <div className="two-col">
+        <div className="card">
+          <div className="card-head">
+            <h2>{t('Members ({n})', { n: members.length })}</h2>
+            {admin && members.length > 0 && <button className="ghost sm" aria-pressed={managing} onClick={() => setManaging(!managing)}>{managing ? t('Done') : t('Manage')}</button>}
+          </div>
+          {members.length === 0 ? (
+            <Empty>{t('No members yet.')}</Empty>
+          ) : (
+            <ul className="items member-list">
+              {members.map((p) => (
+                <li key={p.id}>
+                  <a className="member-main" href={`#/people/${p.id}`}>
+                    <Avatar name={fullName(p)} photo={p.photo} />
+                    <span className="grow">
+                      <strong>{fullName(p)}</strong> {group.leaderId === p.id && <span className="badge">{t('Leader')}</span>}
+                      <span className={`small member-next ${serving.get(p.id) ? (serving.get(p.id)!.pending ? 'wait' : 'on') : ''}`}>
+                        {serving.get(p.id)
+                          ? t('Next: {date} · {role}', { date: fmtDate(serving.get(p.id)!.date, { weekday: 'short', month: 'short', day: 'numeric' }), role: serving.get(p.id)!.position })
+                          : t('Not scheduled')}
+                        {sessions.length > 0 && ` · ${t('Came to {n} of {m}', { n: cameTo(p.id), m: sessions.length })}`}
+                      </span>
+                    </span>
+                  </a>
+                  {managing && group.leaderId !== p.id && (
+                    <button className="ghost sm admin-only" onClick={() => mut((g) => (g.leaderId = p.id))}>
+                      {t('Make leader')}
+                    </button>
+                  )}
+                  {managing && (
+                    <button
+                      className="ghost sm danger admin-only"
+                      aria-label={t('Remove {name}', { name: fullName(p) })}
+                      onClick={() =>
+                        confirm(t('Remove {name}', { name: fullName(p) }) + '?') &&
+                        mut((g) => {
+                          g.memberIds = g.memberIds.filter((m) => m !== p.id)
+                          if (g.leaderId === p.id) g.leaderId = ''
+                        })
+                      }
+                    >
+                      ✕
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {(managing || members.length === 0) && <div className="row admin-only add-member" style={{ marginTop: '.75rem' }}>
+            <select className="grow" value={addId} onChange={(e) => setAddId(e.target.value)} aria-label={t('Person to add')}>
+              <option value="">{t('Add a member…')}</option>
+              {candidates.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {fullName(p)}
+                </option>
+              ))}
+            </select>
+            <button
+              disabled={!addId}
+              onClick={() => {
+                mut((g) => g.memberIds.push(addId))
+                setAddId('')
+              }}
+            >
+              {t('Add')}
+            </button>
+          </div>}
+        </div>
         <div className="card">
           <h2>{t('Attendance')}</h2>
           <div className="row admin-only add-meeting" style={{ marginBottom: '.75rem' }}>
@@ -95,7 +166,7 @@ export default function GroupDetail({ id }: { id: string }) {
             </button>
           </div>
           {sessions.length === 0 ? (
-            <Empty>{t('No meetings yet.')}</Empty>
+            <p className="muted small">{admin ? t('No meetings yet. Pick a date and add one to mark who came.') : t('No meetings yet.')}</p>
           ) : (
             <div className="meetings">
               {sessions.map((s, i) => {
@@ -149,68 +220,6 @@ export default function GroupDetail({ id }: { id: string }) {
           )}
         </div>
 
-        <div className="card">
-          <h2>{t('Members ({n})', { n: members.length })}</h2>
-          {members.length === 0 ? (
-            <Empty>{t('No members yet.')}</Empty>
-          ) : (
-            <ul className="items">
-              {members.map((p) => (
-                <li key={p.id}>
-                  <Avatar name={fullName(p)} photo={p.photo} />
-                  <div className="grow">
-                    <strong>{fullName(p)}</strong> {group.leaderId === p.id && <span className="badge">{t('Leader')}</span>}
-                    <div className="muted small">
-                      {[partOf(p), sessions.length > 0 && t('Came to {n} of {m}', { n: cameTo(p.id), m: sessions.length })].filter(Boolean).join(' · ')}
-                    </div>
-                    {sessions.length > 0 && (
-                      <span className="staff-meter member-meter" aria-hidden="true">
-                        {cameTo(p.id) > 0 && <i className="ok" style={{ flexGrow: cameTo(p.id) }} />}
-                        {sessions.length - cameTo(p.id) > 0 && <i className="none" style={{ flexGrow: sessions.length - cameTo(p.id) }} />}
-                      </span>
-                    )}
-                  </div>
-                  {group.leaderId !== p.id && (
-                    <button className="ghost sm admin-only" onClick={() => mut((g) => (g.leaderId = p.id))}>
-                      {t('Make leader')}
-                    </button>
-                  )}
-                  <button
-                    className="ghost sm danger admin-only"
-                    aria-label={t('Remove {name}', { name: fullName(p) })}
-                    onClick={() =>
-                      mut((g) => {
-                        g.memberIds = g.memberIds.filter((m) => m !== p.id)
-                        if (g.leaderId === p.id) g.leaderId = ''
-                      })
-                    }
-                  >
-                    ✕
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="row admin-only add-member" style={{ marginTop: '.75rem' }}>
-            <select className="grow" value={addId} onChange={(e) => setAddId(e.target.value)} aria-label={t('Person to add')}>
-              <option value="">{t('Add a member…')}</option>
-              {candidates.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {fullName(p)}
-                </option>
-              ))}
-            </select>
-            <button
-              disabled={!addId}
-              onClick={() => {
-                mut((g) => g.memberIds.push(addId))
-                setAddId('')
-              }}
-            >
-              {t('Add')}
-            </button>
-          </div>
-        </div>
       </div>
 
       {editing && (
