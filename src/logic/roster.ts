@@ -17,8 +17,14 @@ export interface TeamRoster {
  * A service's schedule laid out role by role: every role of every team, with who holds it,
  * so a role nobody has taken (or that someone declined) shows up as an open spot.
  */
+export function rotationTeams(plan: Pick<Plan, 'assignments'> & { micTeam?: string }, teams: Team[]) {
+  return teams.map(team => team.id === plan.micTeam || plan.assignments.some(a => a.teamId === team.id && /^Mic [1-6]$/.test(a.position))
+    ? { ...team, name: 'Singers', positions: Array.from({length: 6}, (_, i) => 'Mic ' + (i+1)), optional: [] }
+    : team)
+}
+
 export function roster(plan: Pick<Plan, 'assignments'>, teams: Team[]): TeamRoster[] {
-  const out: TeamRoster[] = teams.map((team) => {
+  const out: TeamRoster[] = rotationTeams(plan, teams).map((team) => {
     const mine = plan.assignments.filter((a) => a.teamId === team.id)
     // A role filled only now and then shows up only on the services where someone holds it.
     const positions = team.positions.filter((p) => !team.optional?.includes(p) || mine.some((a) => a.position === p))

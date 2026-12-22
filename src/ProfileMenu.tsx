@@ -70,7 +70,7 @@ export function ProfileMenu({ name, email, role, admin, church, onSignOut }: {
             <ul className="about-list">
               <li><span className="notice-icon"><Icon name="chat" /></span><div><strong>{t('Chat')}</strong><small>{t('Stays inside the app.')}</small></div></li>
               <li><span className="notice-icon"><Icon name="bell" /></span><div><strong>{t('Announcements')}</strong><small>{t('Shown on Home and sent to everyone by email.')}</small></div></li>
-              <li><span className="notice-icon"><Icon name="calendar" /></span><div><strong>{t('Reminders')}</strong><small>{t('Emailed 24 hours before you serve.')}</small></div></li>
+              <li><span className="notice-icon"><Icon name="calendar" /></span><div><strong>{t('Reminders')}</strong><small>{t('One email each Monday with your week.')}</small></div></li>
               <li><span className="notice-icon"><Icon name="home" /></span><div><strong>{t('On your phone')}</strong><small>{t('Open the browser menu and choose Add to Home Screen.')}</small></div></li>
             </ul>
             <p className="about-help">{t('Questions or a problem? Ask your choir administrator.')}</p>

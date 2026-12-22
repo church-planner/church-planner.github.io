@@ -63,9 +63,9 @@ export default function Reminders() {
 
       <ul className="about-list remind-list">
         {line('inbox', t('Request to serve'), t('Sent as soon as you schedule someone.'), serving)}
-        {line('calendar', t('Service reminder'), t('24 hours before, to everyone scheduled who has not declined.'), serving,
+        {line('calendar', t('The week ahead'), t('One email every Monday evening with the week ahead: each service you are on and the time to arrive.'), serving,
           nextService && t('Next: {what}', { what: `${nextService.title} · ${when(nextService.date, nextService.time)}` }))}
-        {line('songs', t('Practice reminder'), t('24 hours before each rehearsal on the calendar, to everyone.'), practice,
+        {line('songs', t('Practice reminder'), t('Rehearsals are listed in the same Monday email, for everyone.'), practice,
           nextPractice ? t('Next: {what}', { what: `${nextPractice.title} · ${when(nextPractice.date, nextPractice.start)}` }) : t('No rehearsal on the calendar yet.'))}
       </ul>
 

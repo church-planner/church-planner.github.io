@@ -36,8 +36,6 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 export function ChoirMark() {
-  return <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" className="choir-mark">
-    <path fill="currentColor" d="M2 32V18a16 16 0 0 1 32 0v14Z"/>
-    <path d="M9 24v-6m6 9V11m6 13V8m6 15v-8" stroke="var(--navy)" strokeWidth="3" strokeLinecap="round"/>
-  </svg>
+  // The church's own emblem (the globe over the open book), on a white tile so it reads on any background.
+  return <img src="./logo-mark.png" alt="" width="40" height="40" className="choir-mark" />
 }

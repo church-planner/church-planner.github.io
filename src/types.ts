@@ -78,6 +78,7 @@ export interface PlanTime {
 }
 
 export interface Plan {
+  micTeam?: string
   id: string
   date: string
   /** Service start, 24-hour HH:MM; empty when not decided yet. */

@@ -85,6 +85,12 @@ Deno.serve(async (req: Request) => {
         `${appUrl}#/services/${r.id}`,
       ].filter(Boolean).join('\n')
       add(`plan-${r.id}`, role ? `${title} · ${role}` : title, d.date, String(d.time ?? ''), String(d.endTime ?? ''), 120, notes)
+      // Rehearsals and other times set on the service, unless the same slot is already a calendar event.
+      for (const x of (Array.isArray(d.times) ? d.times : []) as Record<string, unknown>[]) {
+        if (!okDate(x.date) || x.date < since) continue
+        if (all.some((e) => e.collection === 'events' && (e.data as Record<string, unknown>).date === x.date && (e.data as Record<string, unknown>).start === x.start)) continue
+        add(`time-${r.id}-${String(x.id ?? '').replace(/[^A-Za-z0-9]/g, '')}`, `${String(x.label ?? 'Rehearsal').slice(0, 120)} · ${title}`, x.date, String(x.start ?? ''), String(x.end ?? ''), 120, `For ${title}\n${appUrl}#/services/${r.id}`)
+      }
     } else if (r.collection === 'events') {
       add(`event-${r.id}`, title, d.date, String(d.start ?? ''), String(d.end ?? ''), 60, String(d.description ?? '').slice(0, 1000), String(d.room ?? '').slice(0, 200))
     }

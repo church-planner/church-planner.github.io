@@ -1,3 +1,4 @@
+import { RotationPreview } from './Rotation'
 import { useState } from 'react'
 import { useIsAdmin } from '../auth'
 import { locale, t } from '../i18n'
@@ -23,7 +24,12 @@ function Meter({ s }: { s: Summary }) {
   )
 }
 
-const mineOn = (p: Plan, meId?: string): Assignment | undefined => (meId ? p.assignments.find((a) => a.personId === meId && a.status !== 'declined') : undefined)
+function mineOn(p: Plan, meId?: string): Assignment | undefined {
+  if (!meId) return
+  const roles = p.assignments.filter(a => a.personId === meId && a.status !== 'declined')
+  if (roles.length < 2) return roles[0]
+  return { ...(roles.find(a => a.status === 'pending') ?? roles[0]), position: roles.map(a => a.position).join(' + ') }
+}
 
 /** Over once its end has passed; a service with no end is taken to last two hours. */
 const isOver = (p: Plan, day: string, now: string) => {
@@ -191,6 +197,7 @@ export default function Services() {
         </button>
       </Header>
 
+      {admin && view === 'upcoming' && <RotationPreview />}
       <div className="svc-tools">
         <div className="seg">
           <button className={view === 'upcoming' ? 'on' : ''} onClick={() => pick('upcoming')}>

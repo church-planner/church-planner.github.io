@@ -1,3 +1,4 @@
+import { rotationTeams } from '../logic/roster'
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
 import { returningPicker } from '../spotify'
@@ -246,10 +247,10 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
   const att = db.checkins.filter((c) => c.sessionId === plan.id)
   const attCount = (s: string) => att.filter((c) => c.status === s).length
   const when = days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : days > 1 ? t('In {n} days', { n: days }) : t('Past service')
-  const mine = me ? plan.assignments.find((a) => a.personId === me.id) : undefined
+  const myRoles = me ? plan.assignments.filter((a) => a.personId === me.id) : []
   const songCount = plan.items.filter((i) => i.type === 'song').length
   const total = plan.items.reduce((sum, i) => sum + (i.minutes || 0), 0)
-  const team = db.teams.find((t) => t.id === teamId)
+  const team = rotationTeams(plan, db.teams).find((t) => t.id === teamId)
   const people = [...db.people].filter((p) => p.status !== 'inactive').sort(byName)
 
   return (
@@ -316,13 +317,13 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             {sum.total === 0 && <span className="fact wait">{t('No one scheduled')}</span>}
           </span>
         </div>
-        {!edit && mine && (
-          <div className="my-part no-print">
+        {!edit && myRoles.map(mine => (
+          <div key={mine.id} className="my-part no-print">
             <small>{t('Your role')}</small>
             <strong>{mine.position}</strong>
             <Respond plan={plan} a={mine} />
           </div>
-        )}
+        ))}
       </div>
 
       <PlanTimes plan={plan} canEdit={admin && edit} />
@@ -635,7 +636,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                   <option value="" disabled>
                     {t('Team…')}
                   </option>
-                  {db.teams.map((tm) => (
+                  {rotationTeams(plan, db.teams).map((tm) => (
                     <option key={tm.id} value={tm.id}>
                       {tm.name}
                     </option>

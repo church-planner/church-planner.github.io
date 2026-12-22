@@ -1,19 +1,28 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import nodemailer from 'npm:nodemailer@6'
+import { rotate, type Input, type Plan as RotaPlan } from '../_shared/rotation.ts'
 
-// Sends the two serving emails. Runs every hour (pg_cron) and right after an admin schedules someone.
-//   1. Request:  "you've been asked to serve", once, as soon as a person is put on a plan.
-//   2. Reminder: once, 24 hours before the service, to everyone who has not declined.
-//   3. Practice: once, 24 hours before each rehearsal on the calendar, to every active person.
+// The serving emails. Runs every hour and at the exact minutes in public.mail_jobs (pg_cron),
+// and right after an admin schedules someone.
+//   1. Days away: once, when the "blockout" job is due: asks everyone which days they cannot serve.
+//   2. Request:   "you've been asked to serve", one email per person however many services.
+//                 Held back for everybody until the "requests" job is due; from then on a request
+//                 goes out as soon as a person is put on a plan.
+//   3. The week:  one email a week (the "weekly" job, Monday 7 PM) with every service the person is
+//                 on in the next seven days, the time to arrive, and every rehearsal.
+// A job is claimed in the database before anything is sent, so nothing can go out twice.
 // Emails go to the address on the person's entry in People.
 //
 // Secrets (Supabase dashboard -> Edge Functions -> Secrets):
 //   SMTP_USER, SMTP_PASS   a Gmail address and its app password
 //   SMTP_HOST              optional, defaults to smtp.gmail.com
 //
-// Only the hourly job (which sends a private key kept in the database) or a signed-in administrator
-// can trigger it; anyone else is turned away. It only ever sends what is due and not yet sent.
-// { "test": true } with an admin's sign-in sends that admin one sample email instead.
+// Only the scheduled job (which sends a private key kept in the database) or a signed-in administrator
+// can trigger it; anyone else is turned away.
+//   { "test": true }          sends the calling admin one sample email
+//   { "dry": "blockout" | "requests" | "weekly" }  sends nothing: returns who would get that email
+//                             and what the calling admin's own copy looks like
+//   { "rotate": true }        fills the month's Sunday rotation now (no email)
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -33,6 +42,7 @@ const json = (body: unknown, status = 200) =>
 
 const DEFAULT_APP_URL = 'https://church-planner.github.io/'
 type Rec = Record<string, unknown>
+type Rows = [string, string][]
 
 /** Milliseconds since epoch for a wall-clock date and time in the given time zone. */
 function zonedToUtc(date: string, time: string, tz: string): number {
@@ -49,16 +59,24 @@ function zonedToUtc(date: string, time: string, tz: string): number {
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
+const okDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+const okTime = (v: unknown): v is string => typeof v === 'string' && /^\d{2}:\d{2}$/.test(v)
 const clock = (time: string) => {
   const [h, m] = time.split(':').map(Number)
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
+const dayName = (date: string, long = false) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: long ? 'long' : 'short', month: long ? 'long' : 'short', day: 'numeric', timeZone: 'UTC' })
+const isRehearsal = (title: string) => /rehears|r[ée]p[ée]t|practi[cs]e/i.test(title)
 
 interface Mail {
   church: string
+  logo: string
   heading: string
   intro: string
-  details: [string, string][]
+  details: Rows
+  /** A second list under its own small title. */
+  more?: { title: string; rows: Rows }
   button: string
   url: string
   note: string
@@ -67,25 +85,34 @@ interface Mail {
 /** One branded layout shared by every serving email, with a plain-text twin for simple mail apps. */
 function compose(m: Mail) {
   // Label above value, one per line: two columns wrap badly on a phone.
-  const rows = m.details
-    .map(
-      ([k, v], i) =>
-        `<tr><td style="padding:${i ? 10 : 0}px 0 10px;${i ? 'border-top:1px solid #e6dfd5;' : ''}"><div style="font-size:11px;line-height:1.3;letter-spacing:1px;text-transform:uppercase;font-weight:bold;color:#857a6c;">${esc(k)}</div><div style="margin-top:2px;font-size:16px;line-height:1.35;font-weight:bold;color:#17130f;">${esc(v)}</div></td></tr>`,
-    )
-    .join('')
+  const list = (rows: Rows) =>
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;"><tr><td style="background:#f7f3ee;border-radius:12px;padding:14px 16px 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows
+      .map(
+        ([k, v], i) =>
+          `<tr><td style="padding:${i ? 10 : 0}px 0 10px;${i ? 'border-top:1px solid #e6dfd5;' : ''}"><div style="font-size:11px;line-height:1.3;letter-spacing:1px;text-transform:uppercase;font-weight:bold;color:#857a6c;">${esc(k)}</div><div style="margin-top:2px;font-size:16px;line-height:1.35;font-weight:bold;color:#17130f;">${esc(v)}</div></td></tr>`,
+      )
+      .join('')}</table></td></tr></table>`
+  const more = m.more?.rows.length
+    ? `<p style="margin:0 0 8px;font-size:13px;line-height:1.3;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#17130f;">${esc(m.more.title)}</p>${list(m.more.rows)}`
+    : ''
   const html = `<div style="margin:0;padding:12px 8px;background:#f3efe9;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#17130f;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;">
-<tr><td style="background:#17130f;padding:14px 20px;color:#ffffff;font-size:13px;line-height:1.3;font-weight:bold;letter-spacing:1px;text-transform:uppercase;">${esc(m.church)}</td></tr>
+<tr><td align="center" style="background:#ffffff;padding:18px 20px 14px;border-bottom:1px solid #e6dfd5;"><img src="${esc(m.logo)}" width="168" alt="${esc(m.church)}" style="display:block;width:168px;max-width:60%;height:auto;border:0;margin:0 auto;color:#17130f;font-size:14px;font-weight:bold;"></td></tr>
 <tr><td style="padding:22px 20px 20px;">
 <h1 style="margin:0 0 8px;font-size:22px;line-height:1.2;color:#17130f;">${esc(m.heading)}</h1>
 <p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#5c5348;">${esc(m.intro)}</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;"><tr><td style="background:#f7f3ee;border-radius:12px;padding:14px 16px 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table></td></tr></table>
+${m.details.length ? list(m.details) : ''}${more}
 <a href="${esc(m.url)}" style="display:block;background:#a4541f;color:#ffffff;text-decoration:none;text-align:center;font-size:16px;font-weight:bold;padding:14px 16px;border-radius:10px;">${esc(m.button)}</a>
 <p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:#857a6c;">${esc(m.note)}</p>
 </td></tr></table></div>`
-  const text = [m.heading, m.intro, m.details.map(([k, v]) => `${k}: ${v}`).join('\n'), `${m.button}: ${m.url}`, m.note, `— ${m.church}`].join('\n\n')
+  const plain = (rows: Rows) => rows.map(([k, v]) => `${k}: ${v}`).join('\n')
+  const text = [m.heading, m.intro, plain(m.details), m.more?.rows.length ? `${m.more.title}\n${plain(m.more.rows)}` : '', `${m.button}: ${m.url}`, m.note, `— ${m.church}`]
+    .filter(Boolean)
+    .join('\n\n')
   return { html, text }
 }
+
+interface Out { to: string; first: string; subject: string; html: string; text: string; marks?: { assignment_id: string; plan_id: string; plan_start: string; channel: string }[] }
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -94,9 +121,9 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
-  const body = (await req.json().catch(() => ({}))) as { test?: boolean }
+  const body = (await req.json().catch(() => ({}))) as { test?: boolean; dry?: string; rotate?: boolean }
 
-  // Who is calling? The hourly job proves itself with the private key; a person with their sign-in.
+  // Who is calling? The scheduled job proves itself with the private key; a person with their sign-in.
   const { data: key } = await admin.from('app_secrets').select('value').eq('name', 'cron').maybeSingle()
   const isCron = same(req.headers.get('x-cron-secret') ?? '', String(key?.value ?? ''))
   let caller: { id: string; email?: string } | null = null
@@ -123,9 +150,10 @@ Deno.serve(async (req: Request) => {
 
   const { data: meta } = await admin.from('records').select('data').eq('collection', 'meta').eq('id', 'settings').maybeSingle()
   const settings = (meta?.data ?? {}) as Rec
-  const church = typeof settings.churchName === 'string' && settings.churchName ? settings.churchName : 'Your church'
+  const church = typeof settings.churchName === 'string' && settings.churchName ? settings.churchName.replace(/\s+/g, ' ').trim() : 'Your church'
   const tz = typeof settings.timezone === 'string' && settings.timezone ? settings.timezone : 'UTC'
   const appUrl = typeof settings.appUrl === 'string' && settings.appUrl ? settings.appUrl : DEFAULT_APP_URL
+  const logo = `${appUrl}logo.png`
   const from = `"${church.replace(/"/g, '')}" <${smtpUser}>`
 
   if (body.test) {
@@ -142,12 +170,13 @@ Deno.serve(async (req: Request) => {
     try {
       const sample = compose({
         church,
+        logo,
         heading: "You've been asked to serve",
         intro: 'Hello, this is a sample of the email people receive when they are scheduled. Nobody else received it.',
         details: [['Service', 'Sunday Service'], ['When', 'Sunday, January 3 at 9:00 AM'], ['Meeting time', '8:25 AM (please arrive by then)'], ['Your role', 'Choir · Soprano']],
         button: 'Accept or decline',
         url: appUrl,
-        note: 'Reminders follow automatically 24 hours before each service and each practice.',
+        note: 'One email follows each Monday evening with the whole week: services, rehearsals and the time to arrive.',
       })
       await mailer.sendMail({ from, to: caller.email, subject: `Sample: you've been asked to serve at ${church}`, ...sample })
     } catch (e) {
@@ -156,178 +185,285 @@ Deno.serve(async (req: Request) => {
     return json({ status: 'sent', to: caller.email })
   }
 
-  if (settings.reminders === false && settings.practiceReminders === false) return json({ status: 'off' })
-  if (!mailer) return json({ status: 'no-mailer' })
-
-  const [{ data: plans }, { data: people }, { data: teams }, { data: sentRows }, { data: events }] = await Promise.all([
+  const dry = caller && typeof body.dry === 'string' ? body.dry : ''
+  const [{ data: planRows }, { data: peopleRows }, { data: teamRows }, { data: groupRows }, { data: eventRows }, { data: sentRows }, { data: jobs }] = await Promise.all([
     admin.from('records').select('data').eq('collection', 'plans').eq('deleted', false),
     admin.from('records').select('data').eq('collection', 'people').eq('deleted', false),
     admin.from('records').select('data').eq('collection', 'teams').eq('deleted', false),
-    admin.from('reminders_sent').select('assignment_id, plan_start'),
+    admin.from('records').select('data').eq('collection', 'groups').eq('deleted', false),
     admin.from('records').select('data').eq('collection', 'events').eq('deleted', false),
+    admin.from('reminders_sent').select('assignment_id, plan_start').eq('plan_start', 'request'),
+    admin.from('mail_jobs').select('name, due, done, params'),
   ])
-  const byId = new Map((people ?? []).map((r) => [(r.data as Rec).id as string, r.data as Rec]))
-  const teamName = new Map((teams ?? []).map((r) => [(r.data as Rec).id as string, String((r.data as Rec).name ?? '')]))
-  const sent = new Set((sentRows ?? []).map((r) => `${r.assignment_id}|${r.plan_start}`))
+  let plans = (planRows ?? []).map((r) => r.data as Rec)
+  const people = (peopleRows ?? []).map((r) => r.data as Rec)
+  const teams = (teamRows ?? []).map((r) => r.data as Rec)
+  const events = (eventRows ?? []).map((r) => r.data as Rec)
+  const byId = new Map(people.map((p) => [String(p.id), p]))
+  const teamName = new Map(teams.map((t) => [String(t.id), String(t.name ?? '')]))
+  const asked = new Set((sentRows ?? []).map((r) => String(r.assignment_id)))
+  const job = (name: string) => (jobs ?? []).find((j) => j.name === name)
+  // No schedule row (or the table cannot be read): hold everything rather than send by mistake.
+  let requestsOpen = !!job('requests')?.done
+  const claim = async (name: string): Promise<Rec | null> => {
+    const { data, error } = await admin.rpc('claim_mail_job', { job: name })
+    if (error) console.error('claim failed', name, error.message)
+    return (data as Rec | null) ?? null
+  }
 
   const now = Date.now()
-  const counts = { requests: 0, reminders: 0, practices: 0, noEmail: 0, failed: 0 }
+  const counts = { daysAway: 0, requests: 0, weekly: 0, noEmail: 0, failed: 0 }
   const validEmail = (email: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && !/@(example\.(com|org|net)|.*\.(test|invalid))$/i.test(email)
+  const reachable = () =>
+    people
+      .filter((p) => p.status !== 'inactive')
+      .map((p) => ({ p, email: String(p.email ?? '').trim().toLowerCase(), first: String(p.firstName ?? '').trim() || 'there' }))
+      .filter((x) => validEmail(x.email) || (counts.noEmail++, false))
+  const mine = (plan: Rec, personId: string) => ((plan.assignments ?? []) as Rec[]).filter((a) => a.personId === personId && a.status !== 'declined')
+  const roleOf = (a: Rec) => {
+    const team = teamName.get(String(a.teamId)) ?? ''
+    // The rotation's microphones sit on the Vocals team; the microphone number says enough.
+    return /^Mic \d$/.test(String(a.position)) ? String(a.position) : [team, a.position].filter(Boolean).join(' · ')
+  }
 
-  // New requests are gathered per person, so someone put on many services gets one email, not one per service.
-  interface Ask { aId: string; planId: string; title: string; day: string; when: string; role: string; details: [string, string][]; url: string; date: string }
-  const asks = new Map<string, { first: string; list: Ask[] }>()
-
-  for (const row of settings.reminders === false ? [] : plans ?? []) {
-    const plan = row.data as Rec
-    const date = String(plan.date ?? '')
-    const hasTime = /^\d{2}:\d{2}$/.test(String(plan.time ?? ''))
-    const time = hasTime ? String(plan.time) : '09:00'
-    const callTime = /^\d{2}:\d{2}$/.test(String(plan.callTime ?? '')) ? String(plan.callTime) : ''
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue
-    const untilStart = zonedToUtc(date, time, tz) - now
-    if (untilStart <= 0) continue
-    const soon = untilStart <= 24 * 3600000
-
-    const planStart = `${date} ${time}`
-    const day = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
-    const when = hasTime ? `${day} at ${clock(time)}` : `${day}, time to be confirmed`
-    const url = `${appUrl}#/services/${plan.id}`
-
-    for (const a of (plan.assignments ?? []) as Rec[]) {
-      if (a.status === 'declined') continue
-      // A request goes out once per assignment; a reminder once per assignment and start time.
-      const kind = soon && !sent.has(`${a.id}|${planStart}`) ? 'reminder' : a.status === 'pending' && !sent.has(`${a.id}|request`) ? 'request' : ''
-      if (!kind) continue
-      const person = byId.get(String(a.personId))
-      const email = String(person?.email ?? '').trim()
-      // Skip missing addresses and the made-up ones in the sample church.
-      if (!person || !validEmail(email)) {
-        counts.noEmail++
-        continue
+  /** Everything one person has between two moments: the services they are on, those services' own
+   *  rehearsals, and every rehearsal on the calendar. One row each, in order. */
+  function agenda(person: Rec, fromMs: number, toMs: number): Rows {
+    const out: { at: number; row: [string, string] }[] = []
+    const away = Array.isArray(person.unavailable) ? (person.unavailable as string[]) : []
+    const label = (date: string, start: unknown, end?: unknown) =>
+      `${dayName(date)} · ${okTime(start) ? clock(start) + (okTime(end) && end > start ? ` to ${clock(end)}` : '') : 'time to be confirmed'}`
+    for (const plan of settings.reminders === false ? [] : plans) {
+      if (!okDate(plan.date)) continue
+      const roles = mine(plan, String(person.id))
+      if (!roles.length) continue
+      const at = zonedToUtc(plan.date, okTime(plan.time) ? plan.time : '09:00', tz)
+      if (at > fromMs && at <= toMs) {
+        const bits = [String(plan.title ?? 'Service'), roles.map(roleOf).join(' + ')]
+        if (okTime(plan.callTime)) bits.push(`arrive by ${clock(plan.callTime)}`)
+        if (roles.some((a) => a.status === 'pending')) bits.push('please accept or decline')
+        out.push({ at, row: [label(plan.date, plan.time, plan.endTime), bits.join(' · ')] })
       }
-      const first = String(person.firstName ?? '').trim() || 'there'
-      const role = [teamName.get(String(a.teamId)), a.position].filter(Boolean).join(' · ')
-      const details: [string, string][] = [['Service', String(plan.title ?? 'Service')], ['When', when]]
-      if (callTime) details.push(['Meeting time', `${clock(callTime)} (please arrive by then)`])
-      details.push(['Your role', role])
-      if (kind === 'request') {
-        const box = asks.get(email) ?? { first, list: [] }
-        box.list.push({ aId: String(a.id), planId: String(plan.id), title: String(plan.title ?? 'Service'), day, when, role, details, url, date: `${date} ${time}` })
-        asks.set(email, box)
-        continue
+      for (const x of (Array.isArray(plan.times) ? plan.times : []) as Rec[]) {
+        if (!okDate(x.date) || !okTime(x.start)) continue
+        const t = zonedToUtc(x.date, x.start, tz)
+        if (t <= fromMs || t > toMs) continue
+        // Already on the calendar as an event: listed once, below.
+        if (events.some((e) => e.date === x.date && e.start === x.start)) continue
+        out.push({ at: t, row: [label(x.date, x.start, x.end), `${String(x.label ?? 'Rehearsal')} · for ${String(plan.title ?? 'the service')}`] })
       }
+    }
+    for (const ev of settings.practiceReminders === false ? [] : events) {
+      if (!okDate(ev.date) || !isRehearsal(String(ev.title ?? '')) || away.includes(ev.date)) continue
+      const at = zonedToUtc(ev.date, okTime(ev.start) ? ev.start : '09:00', tz)
+      if (at <= fromMs || at > toMs) continue
+      out.push({ at, row: [label(ev.date, ev.start, ev.end), [String(ev.title), String(ev.room ?? '').trim()].filter(Boolean).join(' · ')] })
+    }
+    return out.sort((a, b) => a.at - b.at).map((x) => x.row)
+  }
+
+  const outbox: Out[] = []
+  const preview = (list: Out[]) => {
+    const own = list.find((o) => o.to === String(caller?.email ?? '').toLowerCase()) ?? list[0]
+    return json({ status: 'dry', nothingSent: true, recipients: list.map((o) => o.first), subject: own?.subject ?? '', html: own?.html ?? '', shownFor: own?.first ?? '' })
+  }
+
+  // ---- The Sunday rotation: fills the month's Sunday services from who is free. ----
+  /** Saves the month's rotation. With `release`, people who marked a day away are first taken off
+   *  the requests they have not been sent yet, so they are never asked for a day they ruled out. */
+  async function fillRotation(month: string, release: boolean) {
+    const changed = new Map<string, Rec>()
+    if (release) {
+      const today = new Date(now).toISOString().slice(0, 10)
+      for (const plan of plans) {
+        if (!okDate(plan.date) || plan.date < today) continue
+        const before = (plan.assignments ?? []) as Rec[]
+        const kept = before.filter((a) => {
+          const away = byId.get(String(a.personId))?.unavailable
+          return !(a.status === 'pending' && !asked.has(String(a.id)) && Array.isArray(away) && away.includes(plan.date))
+        })
+        if (kept.length !== before.length) {
+          plan.assignments = kept
+          changed.set(String(plan.id), plan)
+        }
+      }
+    }
+    const input = { people, teams, groups: (groupRows ?? []).map((r) => r.data), plans } as unknown as Input
+    const summary: Rec[] = []
+    for (const { plan, open, rest, existing } of rotate(input, month, [], true)) {
+      const old = plans.find((p) => p.id === plan.id)
+      if (!existing || JSON.stringify(old?.assignments) !== JSON.stringify(plan.assignments) || old?.micTeam !== plan.micTeam) changed.set(plan.id, plan as unknown as Rec)
+      summary.push({ date: plan.date, open, rest: rest.map((p) => p.firstName.trim()), on: (plan as RotaPlan).assignments.filter((a) => a.status !== 'declined').map((a) => `${a.position}: ${String(byId.get(a.personId)?.firstName ?? '?').trim()}`) })
+    }
+    for (const [id, data] of changed) {
+      const { error } = await admin.from('records').upsert({ collection: 'plans', id, data, deleted: false })
+      if (error) throw Error(error.message)
+    }
+    plans = [...plans.filter((p) => !changed.has(String(p.id))), ...changed.values()]
+    return summary
+  }
+  const jobMonth = (name: string) => {
+    const m = String((job(name)?.params as Rec | undefined)?.month ?? '')
+    return /^\d{4}-\d{2}$/.test(m) ? m : ''
+  }
+
+  if (caller && body.rotate) {
+    const month = jobMonth('requests')
+    if (!month) return json({ error: 'No month is set on the requests job.' }, 400)
+    try {
+      return json({ status: 'rotated', month, nothingSent: true, sundays: await fillRotation(month, false) })
+    } catch (e) {
+      return json({ error: (e as Error).message }, 400)
+    }
+  }
+
+  // ---- 1. Days away: asks everyone, once, which days they cannot serve. ----
+  const blockoutParams = dry === 'blockout' ? ((job('blockout')?.params ?? {}) as Rec) : dry ? null : await claim('blockout')
+  if (blockoutParams) {
+    const dates = (Array.isArray(blockoutParams.dates) ? blockoutParams.dates : []).filter(okDate)
+    const month = /^\d{4}-\d{2}$/.test(String(blockoutParams.month ?? '')) ? String(blockoutParams.month) : ''
+    const rows: Rows = dates.map((d) => [dayName(d, true), plans.filter((p) => p.date === d).map((p) => String(p.title)).join(', ') || 'Service'])
+    let monthName = ''
+    if (month) {
+      monthName = new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })
+      const sundays: number[] = []
+      for (let d = new Date(`${month}-01T00:00:00Z`); d.toISOString().slice(0, 7) === month; d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() === 0) sundays.push(d.getUTCDate())
+      rows.push([monthName, `Every Sunday: ${sundays.slice(0, -1).join(', ')} and ${sundays[sundays.length - 1]}`])
+    }
+    // "This week" runs to the end of the coming Sunday, church time.
+    const local = new Date(new Date(now).toLocaleString('en-US', { timeZone: tz }))
+    const weekEnd = now + ((7 - local.getDay()) % 7) * 86400000 + (24 * 3600000 - (local.getHours() * 3600000 + local.getMinutes() * 60000))
+    const next = job('requests')
+    const deadline = next && !next.done ? new Date(next.due).toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: tz }).replace(/,? /, ' at ') : ''
+    for (const { p, email, first } of reachable()) {
       const mail = compose({
         church,
-        heading: 'You are serving tomorrow',
-        intro:
-          a.status === 'pending'
-            ? `Hello ${first}, this is a reminder about a serving request you have not answered yet. Please accept or decline so your leader can plan.`
-            : `Hello ${first}, this is a friendly reminder that you are serving within the next 24 hours. Thank you for being part of the team.`,
-        details,
-        button: a.status === 'pending' ? 'Accept or decline' : 'View the service plan',
-        url,
-        note: 'If you can no longer make it, please decline in the app so your leader knows.',
+        logo,
+        heading: 'Which days can you not serve?',
+        intro: `Hello ${first}, we are preparing the schedule for the dates below. If there is a day you cannot serve, please mark it in the app ${deadline ? `before ${deadline}` : 'as soon as you can'}. If every day works for you, there is nothing to do.`,
+        details: rows,
+        more: { title: 'This week', rows: agenda(p, now, weekEnd) },
+        button: "Mark the days I can't serve",
+        url: `${appUrl}#/services/mine`,
+        note: 'Sign in with this email address. If you have never signed in, first open the invitation email you received a few minutes ago and choose a password. Requests to serve follow once the schedule is set.',
       })
-      const subject = `Reminder: ${plan.title}, ${when}`
+      outbox.push({ to: email, first, subject: `Which days can you not serve? ${[dates.length ? 'The holidays' : '', monthName].filter(Boolean).join(' and ')}`.trim(), ...mail })
+    }
+    if (dry) return preview(outbox)
+    counts.daysAway = outbox.length
+  }
+
+  // ---- 2. Requests to serve. ----
+  if (!dry && !requestsOpen) {
+    const p = await claim('requests')
+    if (p) {
+      requestsOpen = true
       try {
-        await mailer.sendMail({ from, to: email, subject, ...mail })
+        const month = /^\d{4}-\d{2}$/.test(String(p.month ?? '')) ? String(p.month) : ''
+        if (month) await fillRotation(month, true)
       } catch (e) {
-        console.error('reminder failed', a.id, (e as Error).message)
-        counts.failed++
-        continue
+        // The requests that are already on the plans still go out.
+        console.error('rotation not filled', (e as Error).message)
       }
-      counts.reminders++
-      // A reminder covers the request too: no point asking again after reminding.
-      const mark = { assignment_id: String(a.id), plan_id: String(plan.id), plan_start: planStart, channel: 'email' }
-      await admin.from('reminders_sent').upsert([mark, { ...mark, plan_start: 'request' }])
     }
   }
-
-  for (const [email, { first, list }] of asks) {
-    list.sort((x, y) => x.date.localeCompare(y.date))
-    const one = list.length === 1 ? list[0] : null
-    const mail = one
-      ? compose({
-          church,
-          heading: "You've been asked to serve",
-          intro: `Hello ${first}, you have been scheduled to serve at ${church}. Please let us know whether you are available.`,
-          details: one.details,
-          button: 'Accept or decline',
-          url: one.url,
-          note: 'Sign in with this email address to respond. Accepting adds the service to your calendar, and you can still decline later if your plans change.',
-        })
-      : compose({
-          church,
-          heading: `You've been asked to serve at ${list.length} services`,
-          intro: `Hello ${first}, you have been scheduled to serve at ${church} on the dates below. Please let us know which ones you are available for.`,
-          details: list.map((x) => [new Date(`${x.date.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }), [x.title, x.role].filter(Boolean).join(' · ')] as [string, string]),
-          button: 'Answer in the app',
-          url: `${appUrl}#/services/mine`,
-          note: 'Sign in with this email address. My schedule lists every request, with Accept all or an answer for each one. You can still decline later if your plans change.',
-        })
-    const subject = one ? `You've been asked to serve: ${one.title}, ${one.day}` : `You've been asked to serve at ${list.length} services`
-    try {
-      await mailer.sendMail({ from, to: email, subject, ...mail })
-    } catch (e) {
-      console.error('request failed', email.replace(/^[^@]*/, '…'), (e as Error).message)
-      counts.failed += list.length
-      continue
-    }
-    counts.requests += list.length
-    await admin.from('reminders_sent').upsert(list.map((x) => ({ assignment_id: x.aId, plan_id: x.planId, plan_start: 'request', channel: 'email' })))
-  }
-
-  // Practices: every rehearsal on the calendar, 24 hours ahead, to everyone who is not inactive.
-  if (settings.practiceReminders !== false) {
-    for (const row of events ?? []) {
-      const ev = row.data as Rec
-      const title = String(ev.title ?? '')
-      const date = String(ev.date ?? '')
-      if (!/rehears|r[ée]p[ée]t|practi[cs]e/i.test(title) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue
-      const hasTime = /^\d{2}:\d{2}$/.test(String(ev.start ?? ''))
-      const time = hasTime ? String(ev.start) : '09:00'
-      const until = zonedToUtc(date, time, tz) - now
-      if (until <= 0 || until > 24 * 3600000) continue
-      const start = `${date} ${time}`
-      const day = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
-      const end = /^\d{2}:\d{2}$/.test(String(ev.end ?? '')) ? ` to ${clock(String(ev.end))}` : ''
-      const when = hasTime ? `${day} at ${clock(time)}${end}` : `${day}, time to be confirmed`
-      for (const person of byId.values()) {
-        if (person.status === 'inactive') continue
-        const mark = `event:${ev.id}:${person.id}`
-        if (sent.has(`${mark}|${start}`)) continue
-        // Someone who marked the day as unavailable is not expected.
-        if (Array.isArray(person.unavailable) && person.unavailable.includes(date)) continue
-        const email = String(person.email ?? '').trim()
-        if (!validEmail(email)) {
+  if (dry === 'requests' || (!dry && requestsOpen && settings.reminders !== false)) {
+    // Gathered per person, so someone put on many services gets one email, not one per service.
+    interface Ask { ids: string[]; planId: string; title: string; day: string; roles: string[]; at: number; date: string; time: unknown; callTime: unknown; endTime: unknown }
+    const asks = new Map<string, { first: string; list: Ask[] }>()
+    for (const plan of plans) {
+      if (!okDate(plan.date)) continue
+      const at = zonedToUtc(plan.date, okTime(plan.time) ? plan.time : '23:59', tz)
+      if (at <= now) continue
+      for (const a of (plan.assignments ?? []) as Rec[]) {
+        if (a.status !== 'pending' || asked.has(String(a.id))) continue
+        const person = byId.get(String(a.personId))
+        const email = String(person?.email ?? '').trim().toLowerCase()
+        // Skip missing addresses and the made-up ones in the sample church.
+        if (!person || !validEmail(email)) {
           counts.noEmail++
           continue
         }
-        const first = String(person.firstName ?? '').trim() || 'there'
-        const details: [string, string][] = [['Practice', title], ['When', when]]
-        if (String(ev.room ?? '').trim()) details.push(['Where', String(ev.room).trim()])
-        if (String(ev.description ?? '').trim()) details.push(['Note', String(ev.description).trim().slice(0, 300)])
-        const mail = compose({
-          church,
-          heading: 'Practice tomorrow',
-          intro: `Hello ${first}, this is a friendly reminder that the choir practises within the next 24 hours. Please listen to the songs before you come.`,
-          details,
-          button: 'See the songs to practise',
-          url: `${appUrl}#/songs`,
-          note: 'If you cannot make it, please tell your leader.',
-        })
-        try {
-          await mailer.sendMail({ from, to: email, subject: `Reminder: ${title}, ${when}`, ...mail })
-        } catch (e) {
-          console.error('practice failed', mark, (e as Error).message)
-          counts.failed++
-          continue
-        }
-        counts.practices++
-        await admin.from('reminders_sent').upsert([{ assignment_id: mark, plan_id: String(ev.id), plan_start: start, channel: 'email' }])
+        const box = asks.get(email) ?? { first: String(person.firstName ?? '').trim() || 'there', list: [] }
+        // Two roles at one service are one line.
+        let ask = box.list.find((x) => x.planId === String(plan.id))
+        if (!ask) box.list.push((ask = { ids: [], planId: String(plan.id), title: String(plan.title ?? 'Service'), day: dayName(plan.date, true), roles: [], at, date: plan.date, time: plan.time, callTime: plan.callTime, endTime: plan.endTime }))
+        ask.ids.push(String(a.id))
+        ask.roles.push(roleOf(a))
+        asks.set(email, box)
       }
     }
+    const mark = outbox.length
+    for (const [email, { first, list }] of asks) {
+      list.sort((x, y) => x.at - y.at)
+      const one = list.length === 1 ? list[0] : null
+      const when = (x: Ask) => (okTime(x.time) ? `${x.day} at ${clock(x.time)}` : `${x.day}, time to be confirmed`)
+      const mail = one
+        ? compose({
+            church,
+            logo,
+            heading: "You've been asked to serve",
+            intro: `Hello ${first}, you have been scheduled to serve at ${church}. Please let us know whether you are available.`,
+            details: [['Service', one.title], ['When', when(one)], ...(okTime(one.callTime) ? ([['Meeting time', `${clock(one.callTime)} (please arrive by then)`]] as Rows) : []), ['Your role', one.roles.join(' + ')]],
+            button: 'Accept or decline',
+            url: `${appUrl}#/services/${one.planId}`,
+            note: 'Sign in with this email address to respond. Accepting adds the service to your calendar, and you can still decline later if your plans change.',
+          })
+        : compose({
+            church,
+            logo,
+            heading: `You've been asked to serve at ${list.length} services`,
+            intro: `Hello ${first}, you have been scheduled to serve at ${church} on the dates below. Please let us know which ones you are available for.`,
+            details: list.map((x) => [`${dayName(x.date)} · ${okTime(x.time) ? clock(x.time) : 'time to be confirmed'}`, [x.title, x.roles.join(' + '), okTime(x.callTime) ? `arrive by ${clock(x.callTime)}` : ''].filter(Boolean).join(' · ')]),
+            button: 'Answer in the app',
+            url: `${appUrl}#/services/mine`,
+            note: 'Sign in with this email address. My schedule lists every request, with Accept all or an answer for each one. You can still decline later if your plans change.',
+          })
+      outbox.push({
+        to: email,
+        first,
+        subject: one ? `You've been asked to serve: ${one.title}, ${one.day}` : `You've been asked to serve at ${list.length} services`,
+        ...mail,
+        marks: list.flatMap((x) => x.ids.map((id) => ({ assignment_id: id, plan_id: x.planId, plan_start: 'request', channel: 'email' }))),
+      })
+    }
+    if (dry) return preview(outbox)
+    counts.requests = outbox.length - mark
   }
-  return json({ status: 'ok', ...counts })
+
+  // ---- 3. The week ahead: one email a week. ----
+  if (dry === 'weekly' || (!dry && (await claim('weekly')))) {
+    const mark = outbox.length
+    for (const { p, email, first } of reachable()) {
+      const rows = agenda(p, now, now + 7 * 86400000)
+      if (!rows.length) continue
+      const mail = compose({
+        church,
+        logo,
+        heading: 'Your week at church',
+        intro: `Hello ${first}, here is everything for the coming week in one email: the services you are on, the time to arrive, and the rehearsals.`,
+        details: rows,
+        button: 'Open my schedule',
+        url: `${appUrl}#/services/mine`,
+        note: 'This is the only reminder for the week. If you can no longer make one of these, please decline it in the app so your leader knows.',
+      })
+      outbox.push({ to: email, first, subject: `Your week at ${church}: ${rows.length} ${rows.length === 1 ? 'date' : 'dates'}`, ...mail })
+    }
+    if (dry) return preview(outbox)
+    counts.weekly = outbox.length - mark
+  }
+  if (dry) return json({ error: 'Unknown preview.' }, 400)
+
+  if (outbox.length && !mailer) return json({ status: 'no-mailer', ...counts })
+  for (const o of outbox) {
+    try {
+      await mailer!.sendMail({ from, to: o.to, subject: o.subject, html: o.html, text: o.text })
+    } catch (e) {
+      console.error('email failed', o.to.replace(/^[^@]*/, '…'), (e as Error).message)
+      counts.failed++
+      continue
+    }
+    if (o.marks?.length) await admin.from('reminders_sent').upsert(o.marks)
+  }
+  return json({ status: 'ok', hold: !requestsOpen, ...counts })
 })

@@ -5,7 +5,8 @@ import { locale, t } from '../i18n'
 import { calendarItems, type CalItem } from '../logic/calendar'
 import { remove, save, uid, useDB } from '../store'
 import { useMe } from './Mine'
-import type { ChurchEvent } from '../types'
+import type { ChurchEvent, Plan } from '../types'
+import CalendarAsk, { type CalendarEntry } from '../CalendarAsk'
 import { Field, Header, Modal, formData, toast, fmtDate, today, ymd, fmtTime } from '../ui'
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -95,6 +96,9 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
   const [day, setDay] = useState(initialDay)
   const [showPast, setShowPast] = useState(false)
   const [swipe, setSwipe] = useState<[number, number] | null>(null)
+  const [adding, setAdding] = useState<CalendarEntry | null>(null)
+  const [pickDay, setPickDay] = useState('')
+  const [rehearsal, setRehearsal] = useState<string | null>(null)
   const isNew = editing ? !db.events.some((e) => e.id === editing.id) : false
 
   const key = ymd(month).slice(0, 7)
@@ -134,6 +138,28 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
   while (cells.length % 7) cells.push(null)
 
   const newEvent = (date: string): ChurchEvent => ({ id: uid(), title: '', date, start: '18:00', end: '19:00', room: '', description: '' })
+
+  /** What goes into someone's own calendar for one line of the agenda. */
+  const entryOf = (i: CalItem): CalendarEntry => {
+    const plan = i.planId ? db.plans.find((p) => p.id === i.planId) : undefined
+    const end = i.event?.end ?? (i.kind === 'service' ? plan?.endTime : plan?.times?.find((x) => i.key === 'time' + plan.id + x.id)?.end) ?? ''
+    return {
+      uid: i.key,
+      title: i.planTitle ? `${i.title} · ${i.planTitle}` : i.title,
+      date: i.date,
+      time: i.time,
+      end,
+      description: [i.role && t('You: {role}', { role: i.role }), i.role && i.callTime && t('Arrive by {time}', { time: fmtTime(i.callTime) }), i.room, i.event?.description].filter(Boolean).join('\n'),
+    }
+  }
+  const addable = (date: string) => on(date).filter((i) => i.kind !== 'birthday' && i.kind !== 'away')
+  // One thing that day: ask straight away. Several: let them pick which.
+  const addDay = (date: string) => {
+    const list = addable(date)
+    if (list.length === 1) setAdding(entryOf(list[0]))
+    else if (list.length) setPickDay(date)
+  }
+  const upcomingPlans = db.plans.filter((p) => p.date >= today()).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
 
   const row = (i: CalItem, withDate: boolean) => {
     const content = <>
@@ -208,16 +234,19 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
           {!agenda.length && <p className="agenda-empty">{day ? t('Nothing on this day.') : mineOnly ? t('Nothing for you this month.') : earlier ? t('Nothing else this month.') : t('No events scheduled.')}</p>}
           {agendaDays.map((d) => (
             <section key={d} className={`agenda-day${d === today() ? ' is-today' : ''}${d < today() ? ' is-past' : ''}`}>
-              <time dateTime={d}>
+              <time dateTime={d} role="button" tabIndex={0} title={t('Add to my calendar')} aria-label={`${fmtDate(d)}: ${t('Add to my calendar')}`}
+                onClick={() => addDay(d)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addDay(d) } }}>
                 <small>{fmtDate(d, { weekday: 'short' })}</small>
                 <b>{Number(d.slice(8))}</b>
                 {(d === today() || d === tomorrow) && <em>{d === today() ? t('Today') : t('Tomorrow')}</em>}
+                {addable(d).length > 0 && <i aria-hidden="true">+</i>}
               </time>
               <div className="agenda-list">{agenda.filter((i) => i.date === d).map((i) => row(i, false))}</div>
             </section>
           ))}
         </div>
         {day && <button className="admin-only" onClick={() => setEditing(newEvent(day))}>{t('Add event on this day')}</button>}
+        <button className="admin-only" onClick={() => setRehearsal(day)}>{t('Add a rehearsal for a service')}</button>
         {!day && (
           <div className="agenda-foot">
             <button onClick={() => { shift(1); scrollTo({ top: 0 }) }}>{nextMonth.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })} →</button>
@@ -264,7 +293,9 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
             {!on(focus).length && <p className="muted">{t('Nothing on this day.')}</p>}
             {on(focus).map((i) => row(i, false))}
           </div>
+          {addable(focus).length > 0 && <button onClick={() => addDay(focus)}>{t('Add to my calendar')}</button>}
           <button className="admin-only" onClick={() => setEditing(newEvent(focus))}>{t('Add event on this day')}</button>
+          <button className="admin-only" onClick={() => setRehearsal(focus)}>{t('Add a rehearsal for a service')}</button>
           {coming.length > 0 && (
             <div className="coming">
               <div className="label">{t('Coming up')}</div>
@@ -283,6 +314,68 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
       </div>
 
       {subscribing && <Subscribe onClose={() => setSubscribing(false)} />}
+      {adding && <CalendarAsk entry={adding} onClose={() => setAdding(null)} />}
+      {pickDay && (
+        <Modal title={t('Add to my calendar')} onClose={() => setPickDay('')}>
+          <p className="muted">{fmtDate(pickDay)}</p>
+          <div className="agenda-list pick-list">
+            {addable(pickDay).map((i) => (
+              <button key={i.key} className={`k-${i.kind}`} onClick={() => { setPickDay(''); setAdding(entryOf(i)) }}>
+                <span><strong>{label(i)}</strong>{detail(i) && <small>{detail(i)}</small>}</span>
+                <b aria-hidden="true">+</b>
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
+      {rehearsal !== null && (
+        <Modal title={t('Add a rehearsal for a service')} onClose={() => setRehearsal(null)}>
+          {!upcomingPlans.length ? <p className="muted">{t('Create the service first, then add its rehearsal.')}</p> : (
+            <form
+              className="form"
+              onSubmit={(e) => {
+                const f = formData(e) as { planId: string; label: string; date: string; start: string; end: string }
+                const plan = db.plans.find((p) => p.id === f.planId)
+                if (!plan) return
+                if (f.start && f.end && f.end <= f.start) return toast(t('The end time must be after the start time.'))
+                const next: Plan = { ...plan, times: [...(plan.times ?? []), { id: uid(), label: f.label.trim() || t('Rehearsal'), date: f.date, start: f.start, end: f.end }] }
+                save('plans', next)
+                toast(t('Added to {service}. It shows on the service, the calendar and the weekly email.', { service: plan.title }))
+                setRehearsal(null)
+              }}
+            >
+              <div className="full">
+                <Field label={t('For which service?')}>
+                  <select name="planId" required defaultValue="">
+                    <option value="" disabled>{t('Choose a service…')}</option>
+                    {upcomingPlans.map((p) => <option key={p.id} value={p.id}>{fmtDate(p.date, { weekday: 'short', month: 'short', day: 'numeric' })} · {p.title}</option>)}
+                  </select>
+                </Field>
+              </div>
+              <div className="full">
+                <Field label={t('What is it?')}>
+                  <input name="label" defaultValue={t('Rehearsal')} required />
+                </Field>
+              </div>
+              <div className="full">
+                <Field label={t('Date')}>
+                  <input name="date" type="date" defaultValue={rehearsal || today()} required />
+                </Field>
+              </div>
+              <Field label={t('Starts')}>
+                <input name="start" type="time" defaultValue="18:00" required />
+              </Field>
+              <Field label={t('Ends')}>
+                <input name="end" type="time" defaultValue="19:00" />
+              </Field>
+              <div className="form-actions">
+                <span />
+                <button className="primary">{t('Save')}</button>
+              </div>
+            </form>
+          )}
+        </Modal>
+      )}
       {editing && (
         <Modal title={isNew ? t('New event') : t('Edit event')} onClose={() => setEditing(null)}>
           <form

@@ -2108,3 +2108,16 @@ a.blockout-clash { display:block; margin-top:.25rem; font-size:.84rem; font-weig
 .cal a.chip { text-decoration:none; cursor:pointer; transition:filter .15s, transform .15s; }
 .cal a.chip:hover { filter:brightness(.94); transform:translateY(-1px); }
 .cal a.chip:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+
+/* The church emblem as the app's mark */
+img.choir-mark { width:40px; height:40px; flex:none; object-fit:contain; background:#fff; border-radius:11px; padding:4px; box-shadow:0 1px 3px rgba(23,19,15,.18); }
+.foot-brand img.choir-mark { width:46px; height:46px; }
+
+/* Calendar: a date in the agenda adds that day to your own calendar */
+.agenda-day > time[role="button"] { cursor:pointer; border-radius:10px; }
+.agenda-day > time[role="button"]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.agenda-day > time > i { font-style:normal; font-weight:800; font-size:.8rem; line-height:1; width:1.2rem; height:1.2rem; display:grid; place-items:center; border-radius:50%; background:rgba(255,255,255,.9); color:var(--ink); text-shadow:none; margin-top:.15rem; }
+.pick-list { display:grid; gap:.5rem; }
+.pick-list > button { display:grid; grid-template-columns:minmax(0,1fr) 16px; gap:.6rem; align-items:center; text-align:left; width:100%; }
+.pick-list > button span { display:grid; }
+.day-panel > button { margin-top:.5rem; width:100%; }

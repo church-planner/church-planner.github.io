@@ -34,7 +34,8 @@ async function sendAccessEmail(admin: ReturnType<typeof createClient>, to: strin
   try {
     const { data: meta } = await admin.from('records').select('data').eq('collection', 'meta').eq('id', 'settings').maybeSingle()
     const settings = (meta?.data ?? {}) as Record<string, unknown>
-    const church = typeof settings.churchName === 'string' && settings.churchName ? settings.churchName : 'Your church'
+    const church = typeof settings.churchName === 'string' && settings.churchName ? settings.churchName.replace(/\s+/g, ' ').trim() : 'Your church'
+    const appUrl = typeof settings.appUrl === 'string' && /^https:\/\//.test(settings.appUrl) ? settings.appUrl : DEFAULT_APP_URL
     const url = redirectTo ?? (typeof settings.appUrl === 'string' && settings.appUrl ? settings.appUrl : DEFAULT_APP_URL)
     let link = url
     if (token) {
@@ -48,12 +49,12 @@ async function sendAccessEmail(admin: ReturnType<typeof createClient>, to: strin
       ? `You have been invited to join the ${church} choir planner. Tap the button, choose a password, and you are in.`
       : `You have been given access to the ${church} choir planner. Sign in with this email address and the password you chose earlier.`
     const note = setPassword
-      ? 'This link works once and expires soon, so please use it today. If it has expired, ask your choir leader to invite you again. If you were not expecting this message, you can ignore it.'
+      ? 'This link works once and expires soon, so please use it today. If it has expired, open the app, choose "Forgot password" on the sign-in page and enter this email address. If you were not expecting this message, you can ignore it.'
       : 'Forgot your password? Choose "Forgot password" on the sign-in page to set a new one. If you were not expecting this message, you can ignore it.'
     const button = setPassword ? 'Choose a password' : 'Sign in'
     const html = `<div style="margin:0;padding:12px 8px;background:#f3efe9;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#17130f;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;">
-<tr><td style="background:#17130f;padding:14px 20px;color:#ffffff;font-size:13px;line-height:1.3;font-weight:bold;letter-spacing:1px;text-transform:uppercase;">${esc(church)}</td></tr>
+<tr><td align="center" style="background:#ffffff;padding:18px 20px 14px;border-bottom:1px solid #e6dfd5;"><img src="${esc(appUrl)}logo.png" width="168" alt="${esc(church)}" style="display:block;width:168px;max-width:60%;height:auto;border:0;margin:0 auto;color:#17130f;font-size:14px;font-weight:bold;"></td></tr>
 <tr><td style="padding:22px 20px 20px;">
 <h1 style="margin:0 0 8px;font-size:22px;line-height:1.2;color:#17130f;">${heading}</h1>
 <p style="margin:0 0 18px;font-size:15px;line-height:1.5;color:#5c5348;">${esc(intro)}</p>
@@ -82,6 +83,32 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
+
+  // The scheduled "access" send: invites everyone in People who has an email but no login yet.
+  // It proves itself with the private key kept in the database, and can only ever run once.
+  const { data: key } = await admin.from('app_secrets').select('value').eq('name', 'cron').maybeSingle()
+  const secret = req.headers.get('x-cron-secret') ?? ''
+  if (secret) {
+    if (!same(secret, String(key?.value ?? ''))) return json({ error: 'Not allowed.' }, 403)
+    const { data: due } = await admin.rpc('claim_mail_job', { job: 'access' })
+    if (!due) return json({ status: 'not-due' })
+    const [{ data: peopleRows }, { data: memberRows }] = await Promise.all([
+      admin.from('records').select('data').eq('collection', 'people').eq('deleted', false),
+      admin.from('members').select('email'),
+    ])
+    const have = new Set((memberRows ?? []).map((m) => String(m.email ?? '').trim().toLowerCase()))
+    const counts = { invited: 0, failed: 0 }
+    for (const row of peopleRows ?? []) {
+      const p = row.data as Record<string, unknown>
+      const email = String(p.email ?? '').trim().toLowerCase()
+      if (p.status === 'inactive' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || have.has(email)) continue
+      have.add(email)
+      const result = await invite(admin, email)
+      if ('error' in result || !result.emailed) counts.failed++
+      else counts.invited++
+    }
+    return json({ status: 'ok', ...counts })
+  }
 
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
   const { data: caller, error: callerError } = await admin.auth.getUser(token)
@@ -130,6 +157,20 @@ Deno.serve(async (req: Request) => {
     return json({ status: 'approved', emailed: await sendAccessEmail(admin, email, redirectTo) })
   }
 
+  const result = await invite(admin, email, redirectTo)
+  return 'error' in result ? json({ error: result.error }, result.code) : json(result)
+})
+
+/** Compares two strings without revealing, through timing, how much of them matched. */
+function same(a: string, b: string) {
+  if (!a || a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
+/** Creates the account for a new address, approves it, and emails the link to choose a password. */
+async function invite(admin: ReturnType<typeof createClient>, email: string, redirectTo?: string): Promise<{ status: string; emailed: boolean } | { error: string; code: number }> {
   // A new address: create the account and get its one-time invitation token (Supabase sends no email itself).
   let type: 'invite' | 'recovery' = 'invite'
   let status = 'invited'
@@ -143,7 +184,7 @@ Deno.serve(async (req: Request) => {
     // Invited before (or removed and invited again): the account exists, so send a fresh link to choose a password.
     const again = await admin.auth.admin.generateLink({ type: 'recovery', email })
     if (again.error || !again.data?.user?.id || !again.data.properties?.hashed_token)
-      return json({ error: again.error?.message ?? fresh.error?.message ?? 'Could not send the invitation.' }, 400)
+      return { error: again.error?.message ?? fresh.error?.message ?? 'Could not send the invitation.', code: 400 }
     type = 'recovery'
     status = 'reinvited'
     userId = again.data.user.id
@@ -151,6 +192,6 @@ Deno.serve(async (req: Request) => {
   }
 
   const { error: memberError } = await admin.from('members').upsert({ user_id: userId, email, role: 'staff' })
-  if (memberError) return json({ error: memberError.message }, 500)
-  return json({ status, emailed: await sendAccessEmail(admin, email, redirectTo, { hash, type }) })
-})
+  if (memberError) return { error: memberError.message, code: 500 }
+  return { status, emailed: await sendAccessEmail(admin, email, redirectTo, { hash, type }) }
+}
