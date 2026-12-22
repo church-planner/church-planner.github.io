@@ -31,7 +31,8 @@ const label = (i: CalItem) =>
     : i.kind === 'away' ? (i.mine ? t('You are unavailable') : t('Away: {names}', { names: i.title }))
       : i.title
 const detail = (i: CalItem) =>
-  [i.kind === 'service' && !i.time ? t('Time to be confirmed') : fmtTime(i.time), i.room, i.role && t('You: {role}', { role: i.role }), i.pending && t('Please answer')]
+  [i.kind === 'service' && !i.time ? t('Time to be confirmed') : fmtTime(i.time), i.room, i.planTitle, i.role && t('You: {role}', { role: i.role }),
+    i.role && i.callTime && t('Arrive by {time}', { time: fmtTime(i.callTime) }), i.pending && t('Please answer')]
     .filter(Boolean).join(' · ')
 
 /** Lets a member add the choir schedule to their phone's calendar, where it then stays up to date. */
@@ -93,6 +94,7 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
   const [showMonth, setShowMonth] = useState(false)
   const [day, setDay] = useState(initialDay)
   const [showPast, setShowPast] = useState(false)
+  const [swipe, setSwipe] = useState<[number, number] | null>(null)
   const isNew = editing ? !db.events.some((e) => e.id === editing.id) : false
 
   const key = ymd(month).slice(0, 7)
@@ -119,6 +121,9 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
   const coming = [...calendarItems(db, nowKey, me?.id, admin), ...calendarItems(db, ymd(after).slice(0, 7), me?.id, admin)]
     .filter((i) => i.date >= today() && i.kind !== 'birthday' && i.kind !== 'away' && (!mineOnly || i.mine))
     .slice(0, 4)
+  const agendaDays = [...new Set(agenda.map((i) => i.date))]
+  const tomorrow = ymd(new Date(Date.now() + 86400000))
+  const nextMonth = new Date(month.getFullYear(), month.getMonth() + 1, 1)
   const counts = KINDS.map(([kind, name]) => [kind, name, items.filter((i) => i.kind === kind).length] as const).filter((x) => x[2] > 0)
 
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
@@ -173,11 +178,21 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
       </div>
 
       <div className="phone-calendar">
-        <div className="seg">
-          <button className={!showMonth ? 'on' : ''} aria-pressed={!showMonth} onClick={() => { setShowMonth(false); setDay('') }}>{t('Agenda')}</button>
-          <button className={showMonth ? 'on' : ''} aria-pressed={showMonth} onClick={() => setShowMonth(true)}>{t('Month')}</button>
+        <div className="phone-bar">
+          <div className="seg">
+            <button className={!showMonth ? 'on' : ''} aria-pressed={!showMonth} onClick={() => { setShowMonth(false); setDay('') }}>{t('Agenda')}</button>
+            <button className={showMonth ? 'on' : ''} aria-pressed={showMonth} onClick={() => setShowMonth(true)}>{t('Month')}</button>
+          </div>
+          <button className="mine-toggle" aria-pressed={mineOnly} onClick={() => setMineOnly(!mineOnly)}>{t('Mine only')}</button>
         </div>
-        {showMonth && <div className="date-picker">
+        {showMonth && <div className="date-picker"
+          onTouchStart={(e) => setSwipe([e.touches[0].clientX, e.touches[0].clientY])}
+          onTouchEnd={(e) => {
+            if (!swipe) return
+            const dx = e.changedTouches[0].clientX - swipe[0], dy = e.changedTouches[0].clientY - swipe[1]
+            setSwipe(null)
+            if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) shift(dx < 0 ? 1 : -1)
+          }}>
           {DOW.map(d => <strong key={d}>{t(d)}</strong>)}
           {cells.map((date,i) => date ? (
             <button key={date} aria-label={fmtDate(date)} aria-pressed={day === date}
@@ -188,12 +203,27 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
           ) : <span key={i}/>)}
         </div>}
         {day && <button className="clear-day" onClick={() => setDay('')}>{t('All dates')} ×</button>}
-        <div className="agenda-list" aria-live="polite">
+        <div className="agenda" aria-live="polite">
           {earlier > 0 && <button className="ghost sm earlier" onClick={() => setShowPast(true)}>{t('Show earlier this month ({n})', { n: earlier })}</button>}
-          {!agenda.length && <p>{mineOnly ? t('Nothing for you this month.') : earlier ? t('Nothing else this month.') : t('No events scheduled.')}</p>}
-          {agenda.map((i) => row(i, true))}
+          {!agenda.length && <p className="agenda-empty">{day ? t('Nothing on this day.') : mineOnly ? t('Nothing for you this month.') : earlier ? t('Nothing else this month.') : t('No events scheduled.')}</p>}
+          {agendaDays.map((d) => (
+            <section key={d} className={`agenda-day${d === today() ? ' is-today' : ''}${d < today() ? ' is-past' : ''}`}>
+              <time dateTime={d}>
+                <small>{fmtDate(d, { weekday: 'short' })}</small>
+                <b>{Number(d.slice(8))}</b>
+                {(d === today() || d === tomorrow) && <em>{d === today() ? t('Today') : t('Tomorrow')}</em>}
+              </time>
+              <div className="agenda-list">{agenda.filter((i) => i.date === d).map((i) => row(i, false))}</div>
+            </section>
+          ))}
         </div>
         {day && <button className="admin-only" onClick={() => setEditing(newEvent(day))}>{t('Add event on this day')}</button>}
+        {!day && (
+          <div className="agenda-foot">
+            <button onClick={() => { shift(1); scrollTo({ top: 0 }) }}>{nextMonth.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })} →</button>
+            <button className="ghost" onClick={() => setSubscribing(true)}>{t('Add this calendar to my phone')}</button>
+          </div>
+        )}
       </div>
 
       <div className="cal-wrap">
@@ -204,18 +234,24 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
             </div>
           ))}
           {cells.map((date, i) => {
-            if (date === null) return <div key={i} className="day out" />
+            // A week with nothing in it takes less room, so the busy weeks stand out.
+            const week = cells.slice(i - (i % 7), i - (i % 7) + 7)
+            const quiet = week.every((d) => !d || !on(d).length) ? ' quiet' : ''
+            if (date === null) return <div key={i} className={`day out${quiet}`} />
             const list = on(date)
             return (
               <div key={i} role="button" tabIndex={0} aria-label={fmtDate(date)} aria-pressed={focus === date}
-                className={`day ${date === today() ? 'today' : ''} ${focus === date ? 'linked-day' : ''} ${date < today() ? 'past' : ''}`}
+                className={`day${quiet} ${date === today() ? 'today' : ''} ${focus === date ? 'linked-day' : ''} ${date < today() ? 'past' : ''}`}
                 onClick={() => setDay(date)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDay(date) } }}>
                 <span className="n">{Number(date.slice(8))}</span>
-                {list.slice(0, 3).map((x) => (
-                  <span key={x.key} className={`chip k-${x.kind}${x.role ? ' mine' : ''}`} title={label(x)}>
-                    {x.time && <b>{fmtTime(x.time)}</b>} {label(x)}
-                  </span>
-                ))}
+                {list.slice(0, 3).map((x) => {
+                  const cls = `chip k-${x.kind}${x.role ? ' mine' : ''}`
+                  const inner = <>{x.time && <b>{fmtTime(x.time)}</b>} {label(x)}</>
+                  // A service opens straight from the grid; anything else shows in the panel beside it.
+                  return x.planId
+                    ? <a key={x.key} className={cls} title={label(x)} href={`#/services/${x.planId}`} onClick={(e) => e.stopPropagation()}>{inner}</a>
+                    : <span key={x.key} className={cls} title={label(x)}>{inner}</span>
+                })}
                 {list.length > 3 && <span className="more">{t('+{n} more', { n: list.length - 3 })}</span>}
               </div>
             )

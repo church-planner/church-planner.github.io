@@ -15,6 +15,10 @@ export interface CalItem {
   room?: string
   /** My position when I am on this service and have not declined. */
   role?: string
+  /** When the team meets before a service I am on (HH:MM). */
+  callTime?: string
+  /** The service a rehearsal or other set time belongs to. */
+  planTitle?: string
   pending?: boolean
   /** Concerns the signed-in person: a service they are on, a rehearsal, or a day they are away. */
   mine: boolean
@@ -33,7 +37,17 @@ export function calendarItems(db: { plans: Plan[]; events: ChurchEvent[]; people
   for (const p of db.plans) {
     if (!p.date.startsWith(month)) continue
     const a = meId ? p.assignments.find((x) => x.personId === meId && x.status !== 'declined') : undefined
-    items.push({ key: 'plan' + p.id, date: p.date, time: p.time, kind: 'service', title: p.title, planId: p.id, role: a?.position, pending: a?.status === 'pending', mine: !!a })
+    items.push({ key: 'plan' + p.id, date: p.date, time: p.time, kind: 'service', title: p.title, planId: p.id, role: a?.position, callTime: a ? p.callTime : undefined, pending: a?.status === 'pending', mine: !!a })
+  }
+  // Rehearsals and other times set on a service, unless the same slot is already on the calendar as an event.
+  for (const p of db.plans) {
+    for (const x of p.times ?? []) {
+      if (!x.date?.startsWith(month)) continue
+      const rehearsal = isRehearsal(x.label)
+      if (db.events.some((e) => e.date === x.date && e.start === x.start && isRehearsal(e.title) === rehearsal)) continue
+      const a = meId ? p.assignments.find((y) => y.personId === meId && y.status !== 'declined') : undefined
+      items.push({ key: 'time' + p.id + x.id, date: x.date, time: x.start, kind: rehearsal ? 'rehearsal' : 'event', title: x.label, planId: p.id, planTitle: p.title, mine: !!a })
+    }
   }
   for (const e of db.events) {
     if (!e.date.startsWith(month)) continue

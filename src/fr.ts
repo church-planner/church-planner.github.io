@@ -620,6 +620,7 @@ export const fr: Record<string, string> = {
   'None. Add a day, or a stretch of days, so your leader knows before scheduling you.': 'Aucun. Ajoutez un jour ou une période pour que votre responsable le sache avant de vous planifier.',
   'You are scheduled: {title}, {date}. Open it to decline.': 'Vous êtes planifié : {title}, {date}. Ouvrez-le pour décliner.',
   From: 'Du',
+  'Add this calendar to my phone': 'Ajouter ce calendrier à mon téléphone',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',

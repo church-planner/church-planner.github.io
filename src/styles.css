@@ -2074,3 +2074,37 @@ a.blockout-clash { display:block; margin-top:.25rem; font-size:.84rem; font-weig
   .blockout-form { grid-template-columns:1fr 1fr; }
   .blockout-form > button { grid-column:1 / -1; justify-content:center; }
 }
+
+/* ---------- Calendar on the phone: one control row, agenda grouped by day ---------- */
+@media screen and (max-width:860px) {
+  .cal-tools > .seg, .cal-tools > button { display:none; }
+  .cal-tools:not(.month-on) { display:none; }
+  .phone-bar { display:flex; gap:.5rem; align-items:stretch; }
+  .phone-bar .seg { flex:1; margin:0; }
+  .mine-toggle { white-space:nowrap; border-radius:12px; padding-inline:.9rem; font-weight:700; }
+  .mine-toggle[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .agenda { display:grid; gap:.9rem; }
+  .agenda .earlier { justify-self:start; color:var(--on, var(--ink)); }
+  .agenda-empty { margin:0; padding:1.1rem 1rem; border-radius:14px; background:#fff; color:var(--muted); }
+  .agenda-day { display:grid; grid-template-columns:50px minmax(0,1fr); gap:.6rem; align-items:start; }
+  .agenda-day > time { position:sticky; top:4.4rem; display:grid; justify-items:center; gap:.1rem; padding-top:.5rem; color:var(--on, var(--ink)); text-shadow:0 1px 6px rgba(0,0,0,.35); }
+  .agenda-day > time small { margin:0; text-transform:uppercase; letter-spacing:.06em; font-size:.7rem; font-weight:700; color:inherit; opacity:.85; }
+  .agenda-day > time b { font:800 1.5rem/1 var(--display); color:inherit; }
+  .agenda-day > time em { font-style:normal; font-size:.62rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; opacity:.9; }
+  .agenda-day.is-today > time b { display:grid; place-items:center; width:2.3rem; height:2.3rem; border-radius:50%; background:var(--accent); color:#fff; text-shadow:none; font-size:1.2rem; }
+  .agenda-day.is-past .agenda-list { opacity:.72; }
+  .agenda-day .agenda-list { gap:.45rem; }
+  .agenda-day .agenda-list > :is(a, button, div) { grid-template-columns:minmax(0,1fr) 12px; gap:.6rem; padding:.8rem .85rem; width:100%; }
+  .agenda-day .agenda-list > div { grid-template-columns:minmax(0,1fr); }
+  .agenda-foot { display:grid; gap:.5rem; margin-top:.2rem; }
+  .agenda-foot button { justify-content:center; }
+  .agenda-foot .ghost { color:var(--on, var(--ink)); }
+}
+@media screen and (max-width:860px) {
+  .date-picker button { display:grid; place-items:center; min-height:46px; border-radius:10px; font-weight:700; }
+  .date-picker button:has(.dots i) { padding-bottom:.45rem; }
+}
+.cal .day.quiet { min-height:58px; }
+.cal a.chip { text-decoration:none; cursor:pointer; transition:filter .15s, transform .15s; }
+.cal a.chip:hover { filter:brightness(.94); transform:translateY(-1px); }
+.cal a.chip:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }

@@ -39,4 +39,21 @@ describe('calendar', () => {
   it('shows other people\u2019s days away to administrators only', () => {
     expect(calendarItems(db, '2026-12', 'me', false).filter((i) => i.kind === 'away').map((i) => i.title)).toEqual([''])
   })
+  it('shows a rehearsal set on a service, once, with the meeting time on my own services', () => {
+    const withTimes = {
+      ...db,
+      plans: [
+        { ...db.plans[0], callTime: '08:25', times: [
+          { id: 't1', label: 'Rehearsal', date: '2026-12-26', start: '09:00', end: '11:00' },
+          { id: 't2', label: 'Rehearsal', date: '2026-12-23', start: '15:00', end: '' },
+        ] },
+        { ...db.plans[1], callTime: '18:45' },
+      ],
+    }
+    const list = calendarItems(withTimes, '2026-12', 'me', false)
+    expect(list.filter((i) => i.kind === 'rehearsal').map((i) => `${i.date.slice(8)} ${i.title} ${i.planTitle ?? '-'}`)).toEqual([
+      '23 Christmas rehearsal -', '26 Rehearsal Service a',
+    ])
+    expect(list.filter((i) => i.kind === 'service').map((i) => i.callTime)).toEqual([undefined, '08:25'])
+  })
 })
