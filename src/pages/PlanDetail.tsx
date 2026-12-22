@@ -13,6 +13,7 @@ import PlanTimes from './PlanTimes'
 import { flushNow, remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
 import { lyricsSearch, spotifyCover } from '../logic/song'
+import { youtubeThumb } from '../logic/embed'
 import { openSpots, roster } from '../logic/roster'
 import { daysUntil, planSummary, serviceTiming } from '../logic/services'
 import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes, SongLink, partOf, fmtTime, today } from '../ui'
@@ -270,6 +271,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
         <button className="no-print" onClick={() => print()}>
           {t('Print')}
         </button>
+        {!edit && <ServiceDay key={plan.id} plan={plan} clocks={clocks} me={me?.id}/>}
         {admin && !edit && (
           <a className="btn primary no-print" href={`#/services/${id}/edit`}>
             {t('Edit plan')}
@@ -331,7 +333,6 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
         ))}
       </div>
 
-      <ServiceDay key={plan.id} plan={plan} clocks={clocks} me={me?.id}/>
       <PlanTimes plan={plan} canEdit={admin && edit} />
 
       <button
@@ -363,7 +364,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             <ul className="items" style={{ marginTop: '.75rem' }}>
               {plan.items.map((item, i) => {
                 const song = item.type === 'song' ? db.songs.find((s) => s.id === item.songId) : undefined
-                const cover = spotifyCover(song?.cover)
+                const cover = spotifyCover(song?.cover) ?? youtubeThumb(song?.link)
                 return (
                 <li
                   key={item.id}
@@ -382,7 +383,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                   <div className="grow">
                     <div className="item-title">
                       {edit && admin && item.type === 'header' && <span className="grip no-print" aria-hidden="true">⠿</span>}
-                      {item.title}
+                      {song?.title || item.title}
                     </div>
                     {edit && admin && item.type === 'header' && (
                       <button className="section-song no-print" onClick={() => setPicking(item.id)}>+ {t('Add song')}</button>
@@ -443,7 +444,8 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                       ))}
                   </div>
                   {song && <span className="no-print song-listen"><a className="listen out lyrics-link" href={song.lyrics ? `#/songs/${song.id}` : lyricsSearch(song)} {...(song.lyrics ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>{t('Lyrics')}</a><SongLink url={song.link} /></span>}
-                  {item.type !== 'header' && (
+                  {item.type !== 'header' && !(edit && admin) && item.minutes > 0 && <span className="mins-read">{item.minutes}</span>}
+                  {item.type !== 'header' && edit && admin && (
                     <input
                       className="mins no-print"
                       type="number"
@@ -453,7 +455,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
                       onChange={(e) => mut((p) => (p.items[i].minutes = Math.max(0, Number(e.target.value) || 0)))}
                     />
                   )}
-                  {item.type !== 'header' && <span className="muted small">{t('min')}</span>}
+                  {item.type !== 'header' && (edit && admin || item.minutes > 0) && <span className="muted small">{t('min')}</span>}
                   <span className="no-print admin-only row" style={{ gap: 0 }}>
                     <button className="ghost sm" aria-label={t('Move up')} disabled={i === 0} onClick={() => move(i, -1)}>
                       ↑

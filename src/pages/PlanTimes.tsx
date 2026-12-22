@@ -55,8 +55,10 @@ export default function PlanTimes({ plan, canEdit }: { plan: Plan; canEdit: bool
             {canEdit && (r.kind === 'rehearsal' || r.kind === 'call') && editing !== r.id && (
               <button className="sm no-print" onClick={() => setEditing(r.id)}>{r.set ? t('Change') : t('Set')}</button>
             )}
-            {r.set && <button
-              className="sm no-print"
+            {r.set && !canEdit && <button
+              className="sm no-print cal-add"
+              aria-label={t('Add to calendar')}
+              title={t('Add to calendar')}
               onClick={() =>
                 setAsk({
                   uid: `${plan.id}-${r.id}`,
@@ -68,7 +70,7 @@ export default function PlanTimes({ plan, canEdit }: { plan: Plan; canEdit: bool
                 })
               }
             >
-              {t('Add to calendar')}
+              + {t('Calendar')}
             </button>}
             {canEdit && editing === r.id && (
               <form

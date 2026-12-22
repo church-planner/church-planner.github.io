@@ -2353,3 +2353,11 @@ main .member-main, main .member-main strong { color:var(--ink); }
 .svc-side .ready-chip { font-size:.72rem; white-space:nowrap; }
 .rotation-fold > :not(summary) { margin-inline:1rem; }
 .rotation-fold > details { margin-bottom:.5rem; }
+
+/* Service page: minutes read as text when not editing */
+.items .mins-read { margin-left:auto; font-weight:700; font-variant-numeric:tabular-nums; }
+.items li.song-row img.song-art { object-fit:cover; }
+@media (max-width:640px) {
+  .time-list li > .grow { flex:1 1 5.5rem; }
+  .time-list li > button { flex:none; }
+}
