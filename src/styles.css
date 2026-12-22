@@ -2397,3 +2397,20 @@ main .member-main, main .member-main strong { color:var(--ink); }
   .my-row.confirmed .respond, .my-row.declined .respond { justify-content:space-between; }
   .my-row.confirmed .respond button, .my-row.declined .respond button { flex:0 0 auto; min-width:6.5rem; }
 }
+
+/* Days I can't serve: month replies as tidy rows, and a form that fits a phone */
+.month-replies { display:grid; gap:.5rem; margin:.6rem 0 1rem; }
+.month-reply { display:flex; align-items:center; gap:.75rem; padding:.6rem .75rem; border:1px solid var(--line); border-radius:12px; }
+.month-reply .grow { min-width:0; }
+.month-reply strong { display:block; line-height:1.2; }
+.month-reply button, .month-reply .fact { flex:none; white-space:nowrap; }
+.month-reply button { min-height:40px; }
+.blockouts .blockout-add { margin-top:.2rem; }
+.blockout-form input[type=date] { -webkit-appearance:none; appearance:none; width:100%; min-height:44px; text-align:left; }
+.blockout-form input[type=date]::-webkit-date-and-time-value { text-align:left; }
+@media (max-width:640px) {
+  .blockout-form { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .blockout-form .field span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .blockout-form > button { min-height:44px; }
+}
+@media (max-width:380px) { .month-reply { flex-wrap:wrap; } .month-reply button { flex:1 1 100%; justify-content:center; } }

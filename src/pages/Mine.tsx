@@ -306,8 +306,8 @@ export function Availability() {
         <div className="label">{t("Days I can't serve")}</div>
         {days.length > 0 && <span className="fact">{days.length === 1 ? t('1 day') : t('{n} days', { n: days.length })}</span>}
       </div>
-      <p className="muted small">{t('Save days away below first, then confirm the month. Dan and Roland can serve without a reply.')}</p>
       <MonthReply person={me.id} days={me.unavailable??[]} busy={busy||!!from}/>
+      <div className="label blockout-add">{t('Add days away')}</div>
       <form
         className="blockout-form"
         onSubmit={(e) => {
@@ -335,7 +335,7 @@ export function Availability() {
 
       {days.length === 0 ? (
         <p className="muted small" style={{ marginTop: '.6rem' }}>
-          {t('None. Add a day, or a stretch of days, so your leader knows before scheduling you.')}
+          {t('Add the days you are away first, then confirm the month above.')}
         </p>
       ) : (
         <ul className="blockout-list">

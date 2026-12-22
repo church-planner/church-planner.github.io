@@ -762,6 +762,8 @@ export const fr: Record<string, string> = {
   'Nobody in particular': 'Personne en particulier',
   'Usually {name}': 'Habituellement {name}',
   'Pick who usually takes a role and new plans start with them in it.': 'Choisissez qui prend habituellement un rôle : les nouveaux plans commencent avec cette personne.',
+  'Add days away': 'Ajouter des jours d’absence',
+  'Add the days you are away first, then confirm the month above.': 'Ajoutez d’abord vos jours d’absence, puis confirmez le mois ci-dessus.',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',
