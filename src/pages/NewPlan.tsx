@@ -24,6 +24,14 @@ const addMinutes = (time: string, n: number) => {
   const total = (((Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) + n) % 1440) + 1440) % 1440
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
+const asDate = (iso: string) => new Date(`${iso}T12:00:00`)
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const shiftDate = (day: string, n: number) => { const d = asDate(day); d.setDate(d.getDate() + n); return iso(d) }
+const daysApart = (from: string, to: string) => Math.round((asDate(to).getTime() - asDate(from).getTime()) / 86400000)
+/** The next day, today included, that falls on the same weekday as the given date. */
+const nextSameWeekday = (day: string) => shiftDate(today(), (asDate(day).getDay() - asDate(today()).getDay() + 7) % 7)
+const weekday = (day: string) => asDate(day).toLocaleDateString(undefined, { weekday: 'short' })
+const clock = (time: string) => new Date(`2000-01-01T${time}`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 const minutesBetween = (a: string, b: string) => {
   const m = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5))
   return a && b && m(b) > m(a) ? m(b) - m(a) : 120
@@ -77,6 +85,9 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
   const [songIds, setSongIds] = useState<string[]>([])
   const [songLead, setSongLead] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [like, setLike] = useState('')
+  const [rehOpen, setRehOpen] = useState(false)
+  const [open, setOpen] = useState<string[]>([''])
   const serviceTeam = db.teams.find((x) => x.name === SERVICE_TEAM)
   const [rows, setRows] = useState<Row[]>(() => [
     ...[...new Set([...SERVICE_ROLES, ...(serviceTeam?.positions ?? [])])].map((position) => ({ key: uid(), teamId: '', position, personId: '' })),
@@ -91,6 +102,51 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
   const library = db.songs.filter((s) => !songIds.includes(s.id)).sort((a, b) => a.title.localeCompare(b.title))
   const asked = [...new Set([...chosen.map((r) => r.personId), ...songIds.map((id) => songLead[id]).filter(Boolean)])]
   const withEmail = asked.filter((pid) => db.people.find((p) => p.id === pid)?.email).length
+
+  // The services this church already runs, most used first: one tap fills title, times and the next date.
+  const presets = Object.values(
+    db.plans.reduce<Record<string, { plan: Plan; n: number }>>((m, x) => {
+      const k = x.title.trim()
+      if (!k) return m
+      m[k] = { plan: !m[k] || x.date > m[k].plan.date ? x : m[k].plan, n: (m[k]?.n ?? 0) + 1 }
+      return m
+    }, {}),
+  ).sort((x, y) => y.n - x.n).slice(0, 4).map((x) => x.plan)
+  const last = db.plans.find((x) => x.id === like)
+  const usePreset = (x: Plan) => {
+    // The next free day of that weekday: skip the weeks where this service is already planned.
+    let next = nextSameWeekday(x.date)
+    for (let i = 0; i < 104 && db.plans.some((y) => y.date === next && y.title.trim() === x.title.trim()); i++) next = shiftDate(next, 7)
+    setLike(x.id)
+    setTitle(x.title)
+    setDate(next)
+    setTime(x.time)
+    setEndTime(x.endTime || (x.time ? addMinutes(x.time, 120) : ''))
+    setEndTouched(!!x.endTime)
+    setCallTime(x.callTime ?? '')
+    const reh = x.times?.find((y) => y.date && y.date <= x.date)
+    setRehDate(reh ? shiftDate(next, daysApart(x.date, reh.date)) : '')
+    setRehTime(reh?.start ?? '')
+  }
+  // Puts the people who served last time back in the same roles. Nothing is sent until the plan is created.
+  const sameTeam = () => {
+    if (!last) return
+    const serviceId = serviceTeam?.id
+    const next = rows.map((r) => ({ ...r, personId: '' }))
+    for (const a of last.assignments) {
+      if (a.status === 'declined' || a.position === 'Song lead' || !db.people.some((x) => x.id === a.personId && x.status === 'member')) continue
+      const teamId = a.teamId === serviceId ? '' : a.teamId
+      if (teamId && !db.teams.some((x) => x.id === teamId)) continue
+      const free = next.find((r) => r.teamId === teamId && r.position === a.position && !r.personId)
+      if (free) free.personId = a.personId
+      else next.splice(next.map((r) => r.teamId).lastIndexOf(teamId) + 1, 0, { key: uid(), teamId, position: a.position, personId: a.personId })
+    }
+    setRows(next)
+    setOpen([...new Set(next.filter((r) => r.personId).map((r) => r.teamId))])
+  }
+  const groupIds = [...new Set(rows.map((r) => r.teamId))]
+  const away = asked.map((pid) => db.people.find((x) => x.id === pid)).filter((x) => x?.unavailable?.includes(date)).map((x) => fullName(x))
+  const sameDay = db.plans.filter((x) => x.date === date)
 
   const create = async () => {
     if (busy) return
@@ -145,6 +201,19 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
           void create()
         }}
       >
+        {presets.length > 0 && (
+          <div className="full plan-presets">
+            <span className="label">{t('Like a past service')}</span>
+            <div className="preset-row">
+              {presets.map((x) => (
+                <button type="button" key={x.id} className={like === x.id ? 'chip on' : 'chip'} onClick={() => usePreset(x)}>
+                  <strong>{x.title}</strong>
+                  <small>{[weekday(x.date), x.time && clock(x.time)].filter(Boolean).join(' · ')}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="full">
           <Field label={t('Title')}>
             <input value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus />
@@ -153,7 +222,7 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
         <Field label={t('Date')}>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </Field>
-        <Field label={t('Call time for the team (optional)')}>
+        <Field label={t('Call time (optional)')}>
           <input type="time" value={callTime} onChange={(e) => setCallTime(e.target.value)} />
         </Field>
         <Field label={t('Starts')}>
@@ -170,46 +239,77 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
         <Field label={t('Ends')}>
           <input type="time" value={endTime} onChange={(e) => (setEndTime(e.target.value), setEndTouched(true))} />
         </Field>
-        <Field label={t('Rehearsal day (optional)')}>
-          <input type="date" value={rehDate} max={date} onChange={(e) => setRehDate(e.target.value)} />
-        </Field>
-        <Field label={t('Rehearsal time')}>
-          <input type="time" value={rehTime} disabled={!rehDate} onChange={(e) => setRehTime(e.target.value)} />
-        </Field>
+        {rehOpen || rehDate ? (
+          <>
+            <Field label={t('Rehearsal day')}>
+              <input type="date" value={rehDate} max={date} onChange={(e) => setRehDate(e.target.value)} />
+            </Field>
+            <Field label={t('Rehearsal time')}>
+              <input type="time" value={rehTime} disabled={!rehDate} onChange={(e) => setRehTime(e.target.value)} />
+            </Field>
+          </>
+        ) : (
+          <div className="full">
+            <button type="button" className="ghost sm" onClick={() => setRehOpen(true)}>+ {t('Add a rehearsal')}</button>
+          </div>
+        )}
+        {sameDay.length > 0 && (
+          <p className="full notice">{t('Already planned that day: {list}.', { list: sameDay.map((x) => [x.title, x.time && clock(x.time)].filter(Boolean).join(' ')).join(', ') })}</p>
+        )}
 
         <div className="full new-plan-part">
-          <span className="eyebrow">{t('Who serves')}</span>
-          <p className="muted small">{t('Choose a person for each role you already know. Leave the rest for later.')}</p>
-          <div className="role-grid">
-            {rows.map((r, i) => {
-              const first = i === 0 || rows[i - 1].teamId !== r.teamId
-              return (
-                <div key={r.key} className={first ? 'role-row first' : 'role-row'}>
-                  {first && <strong className="role-team">{teamName(r.teamId)}</strong>}
-                  {r.custom ? (
-                    <input value={r.position} placeholder={t('Role')} aria-label={t('Role')} maxLength={40} onChange={(e) => set(r.key, { position: e.target.value })} />
-                  ) : (
-                    <span className="role-name">{t(r.position)}{HINTS[r.position] && <small>{t(HINTS[r.position])}</small>}</span>
-                  )}
-                  <select value={r.personId} aria-label={t('Person for {role}', { role: r.position })} onChange={(e) => set(r.key, { personId: e.target.value })}>
-                    <option value="">{t('Nobody yet')}</option>
-                    {people.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {fullName(p)}
-                        {p.unavailable?.includes(date) ? ` — ${t('unavailable')}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )
-            })}
+          <div className="part-head">
+            <span className="eyebrow">{t('Who serves')}</span>
+            {last && last.assignments.some((x) => x.status !== 'declined') && (
+              <button type="button" className="ghost sm" onClick={sameTeam}>{t('Same team as last time')}</button>
+            )}
           </div>
+          {groupIds.map((teamId) => {
+            const list = rows.filter((r) => r.teamId === teamId)
+            const n = list.filter((r) => r.personId).length
+            return (
+              <details key={teamId || 'service'} className="role-fold" open={open.includes(teamId)} onToggle={(e) => {
+                const isOpen = (e.currentTarget as HTMLDetailsElement).open
+                setOpen((o) => (isOpen ? [...new Set([...o, teamId])] : o.filter((x) => x !== teamId)))
+              }}>
+                <summary>
+                  <strong>{teamName(teamId)}</strong>
+                  <span className={n ? 'fact ok' : 'fact'}>{n ? t('{n} of {m} chosen', { n, m: list.length }) : list.length === 1 ? t('1 role') : t('{m} roles', { m: list.length })}</span>
+                </summary>
+                <div className="role-grid">
+                  {list.map((r) => (
+                    <div key={r.key} className="role-row">
+                      {r.custom ? (
+                        <input value={r.position} placeholder={t('Role')} aria-label={t('Role')} maxLength={40} onChange={(e) => set(r.key, { position: e.target.value })} />
+                      ) : (
+                        <span className="role-name">{t(r.position)}{HINTS[r.position] && <small>{t(HINTS[r.position])}</small>}</span>
+                      )}
+                      <select value={r.personId} aria-label={t('Person for {role}', { role: r.position })} onChange={(e) => set(r.key, { personId: e.target.value })}>
+                        <option value="">{t('Nobody yet')}</option>
+                        {people.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {fullName(p)}
+                            {p.unavailable?.includes(date) ? ` — ${t('unavailable')}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )
+          })}
+          {away.length > 0 && (
+            <p className="notice bad">{t('Said they cannot serve that day: {names}.', { names: away.join(', ') })}</p>
+          )}
           <select
             className="add-role"
             value=""
             aria-label={t('Add a role')}
             onChange={(e) => {
               const v = e.target.value
+              if (!v) return
+              setOpen((o) => [...new Set([...o, v === 'other' ? '' : v.split('|')[0]])])
               if (v === 'other') return setRows((list) => [{ key: uid(), teamId: '', position: '', personId: '', custom: true }, ...list])
               const [teamId, position] = v.split('|')
               // A second Alto, a second guitar: the new line goes right after the last one of that team.
