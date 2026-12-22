@@ -2371,3 +2371,12 @@ main .member-main, main .member-main strong { color:var(--ink); }
 .song-found strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .song-found small { flex:1; min-width:0; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .song-found span { font-weight:700; color:var(--accent-strong); }
+
+/* Services list: one status line per row */
+.svc-row .answer-due { color:var(--accent-strong); font-weight:700; }
+.svc-side .staffing { flex-direction:row; align-items:center; gap:.45rem; min-width:0; }
+.svc-side .staffing small, .svc-side .staffing small:not(.warn) { display:inline; font-variant-numeric:tabular-nums; }
+@media screen and (max-width:640px) { .svc-side { flex-wrap:nowrap; justify-content:space-between; } }
+.svc-row .answer-due { white-space:nowrap; }
+.svc-row .answer-due::before { content:' · '; white-space:pre; color:var(--muted); font-weight:500; }
+@media screen and (max-width:640px) { .svc-row .answer-due { display:block; } .svc-row .answer-due::before { content:none; } }

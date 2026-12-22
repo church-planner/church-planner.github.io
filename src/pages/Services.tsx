@@ -59,25 +59,18 @@ function Row({ p, meId, admin, teams, past }: { p: Plan; meId?: string; admin: b
         <span className="muted small">
           {day} · {p.time ? fmtTime(p.time) : t('Time to be confirmed')}
           {mine ? ` · ${t('You: {role}', { role: mine.position })}` : ''}
+          {mine?.status === 'pending' && <b className="answer-due">{t('Answer needed')}</b>}
           {!admin && mine && p.callTime && ` · ${t('Meeting time {time}', { time: fmtTime(p.callTime) })}`}
         </span>
       </span>
       <span className="svc-side">
       {admin && !past && <Readiness plan={p} open={open} brief />}
-      {mine?.status === 'pending' && <span className="badge pending">{t('Answer needed')}</span>}
-      <span className="staffing">
-        {s.total > 0 ? (
-          <>
-            <Meter s={s} />
-            <small>
-              {t('{a} of {b} confirmed', { a: s.confirmed, b: s.total })}
-              {open > 0 && <b className="open-n"> · {t('{n} open', { n: open })}</b>}
-            </small>
-          </>
-        ) : (
-          admin && !past && <small className="warn">{t('No one scheduled')}</small>
-        )}
-      </span>
+      {s.total > 0 && (
+        <span className="staffing" title={t('{a} of {b} confirmed', { a: s.confirmed, b: s.total })}>
+          <Meter s={s} />
+          <small aria-label={t('{a} of {b} confirmed', { a: s.confirmed, b: s.total })}>{s.confirmed}/{s.total}</small>
+        </span>
+      )}
       </span>
     </a>
   )
@@ -137,7 +130,7 @@ function NextUp({ p, meId, admin, teams }: { p: Plan; meId?: string; admin: bool
           {admin && <Readiness plan={p} open={open}/>}
           {admin && <TimingWarning timing={serviceTiming(p)} />}
           {s.total === 0 && admin && <span className="fact wait">{t('No one scheduled')}</span>}
-          <span className={`fact${s.songs || !admin ? '' : ' wait'}`}>{s.songs ? t('{n} songs', { n: s.songs }) : t('No songs yet')}</span>
+          {(!admin || !s.songs) && <span className={`fact${s.songs || !admin ? '' : ' wait'}`}>{s.songs ? t('{n} songs', { n: s.songs }) : t('No songs yet')}</span>}
         </span>
       </div>
       <div className="next-actions">
