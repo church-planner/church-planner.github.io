@@ -328,25 +328,32 @@ function PersonDetail({ id }: { id: string }) {
   const turns = db.plans
     .flatMap((pl) => pl.assignments.filter((a) => a.personId === p.id).map((a) => ({ plan: pl, a })))
     .sort((x, y) => (x.plan.date + x.plan.time).localeCompare(y.plan.date + y.plan.time))
-  const ahead = turns.filter((x) => x.plan.date >= now)
-  const served = turns.filter((x) => x.plan.date < now && x.a.status !== 'declined').length
+  // One line per service: someone leading, praying and singing on the same Sunday is still one date.
+  const byPlan = [...new Set(turns.map((x) => x.plan))].map((plan) => {
+    const mine = turns.filter((x) => x.plan === plan).map((x) => x.a)
+    const live = mine.filter((a) => a.status !== 'declined')
+    const status: 'pending' | 'confirmed' | 'declined' = live.some((a) => a.status === 'pending') ? 'pending' : live.length ? 'confirmed' : 'declined'
+    return { plan, status, roles: [...new Set((live.length ? live : mine).map((a) => a.position))] }
+  })
+  const ahead = byPlan.filter((x) => x.plan.date >= now)
+  const coming = ahead.filter((x) => x.status !== 'declined')
+  const waiting = ahead.filter((x) => x.status === 'pending').length
+  const served = byPlan.filter((x) => x.plan.date < now && x.status !== 'declined').length
   const groups = db.groups.filter((g) => g.memberIds.includes(p.id))
   const away = (p.unavailable ?? []).filter((d) => d >= now).sort()
   const hasBirth = /^\d{4}-\d{2}-\d{2}$/.test(p.birthdate)
   const instruments = (p.instrument ?? '').split(',').map((x) => x.trim()).filter(Boolean)
-  const facts: [string, string][] = [
-    [t('Voice'), p.voice ? t(p.voice) : ''],
-    [t('Instruments'), instruments.join(', ')],
+  const details: [string, string][] = ([
+    [t('Email'), admin || me?.id === p.id ? p.email.trim() : ''],
+    [t('Phone'), p.phone.trim()],
     [t('Birthday'), hasBirth ? fmtDate(p.birthdate, { month: 'long', day: 'numeric' }) + (admin ? ` · ${t('{n} years', { n: age(p.birthdate, now) })}` : '') : ''],
     [t('Sex'), p.sex === 'female' ? t('Female') : p.sex === 'male' ? t('Male') : ''],
-  ]
+  ] as [string, string][]).filter(([, v]) => v)
   const STATUS = { confirmed: ['ok', 'Confirmed'], pending: ['wait', 'No answer yet'], declined: ['bad', 'Declined'] } as const
   return (
     <>
       <Header title={name}>
         <a className="btn" href="#/people">← {t('All people')}</a>
-        {admin && <button className="primary" onClick={() => setAction('serve')}>{t('Ask to serve')}</button>}
-        {admin && <button onClick={() => setAction('join')}>{t('Invite to join')}</button>}
         <button className="admin-only" onClick={() => setEditing(true)}>{t('Edit person')}</button>
       </Header>
       {action === 'serve' && <AskToServe person={p} onClose={() => setAction('')} />}
@@ -363,18 +370,26 @@ function PersonDetail({ id }: { id: string }) {
           )}
         </div>
         <div className="grow">
-          <span className="eyebrow">{t(STATUS_LABEL[p.status] ?? p.status)}{ahead[0] ? ` · ${t('Next: {date} · {role}', { date: fmtDate(ahead[0].plan.date, { weekday: 'short', month: 'short', day: 'numeric' }), role: ahead[0].a.position })}` : ''}</span>
-          <div className="plan-times">
-            {facts.filter(([, v]) => v).map(([label, value]) => (
-              <span key={label}><small>{label}</small><strong>{value}</strong></span>
+          <span className="eyebrow">{t(STATUS_LABEL[p.status] ?? p.status)}{coming[0] ? ` · ${t('Next: {date} · {role}', { date: fmtDate(coming[0].plan.date, { weekday: 'short', month: 'short', day: 'numeric' }), role: coming[0].roles[0] })}` : ''}</span>
+          <div className="person-chips">
+            {groups.map((g) => (
+              <a key={g.id} className="chip" href={`#/groups/${g.id}`}>{g.name}{g.leaderId === p.id ? ` · ${t('Leader')}` : ''}</a>
             ))}
-            {facts.every(([, v]) => !v) && <span className="fact wait">{t('No section or instrument yet')}</span>}
+            {p.voice && <span className="chip plain">{t(p.voice)}</span>}
+            {instruments.map((x) => <span key={x} className="chip plain">{x}</span>)}
+            {!groups.length && !p.voice && !instruments.length && <span className="fact wait">{t('Not in a group yet')}</span>}
           </div>
-          <div className="song-actions">
-            {p.phone.trim() && <a className="btn" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>{t('Call')} · {p.phone.trim()}</a>}
-            {p.email.trim() && <a className="btn" href={`mailto:${encodeURIComponent(p.email.trim()).replace('%40', '@')}`}>{t('Email')}</a>}
-            {!p.email.trim() && admin && <span className="fact wait">{t('No email')}</span>}
+          <div className="person-stats">
+            <span><b>{coming.length}</b><small>{t('Coming up')}</small></span>
+            <span className={waiting ? 'wait' : undefined}><b>{waiting}</b><small>{t('To answer')}</small></span>
+            <span><b>{served}</b><small>{t('Served before')}</small></span>
           </div>
+        </div>
+        <div className="song-actions">
+          {admin && <button className="primary" onClick={() => setAction('serve')}>{t('Ask to serve')}</button>}
+          {p.phone.trim() && <a className="btn" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>{t('Call')}</a>}
+          {p.email.trim() && <a className="btn" href={`mailto:${encodeURIComponent(p.email.trim()).replace('%40', '@')}`}>{t('Email')}</a>}
+          {admin && <button onClick={() => setAction('join')}>{t('Invite to join')}</button>}
         </div>
       </div>
 
@@ -382,38 +397,38 @@ function PersonDetail({ id }: { id: string }) {
         <div className="card">
           <h2>{t('Serving')}</h2>
           {ahead.length === 0 && <p className="muted">{t('Not scheduled')}</p>}
-          {ahead.slice(0, 6).map(({ plan, a }) => (
-            <a key={a.id} className="use-row" href={`#/services/${plan.id}`}>
+          {ahead.slice(0, 6).map(({ plan, roles, status }) => (
+            <a key={plan.id} className="use-row" href={`#/services/${plan.id}`}>
               <span className="next-date sm"><small>{fmtDate(plan.date, { month: 'short' })}</small><b>{fmtDate(plan.date, { day: 'numeric' })}</b></span>
-              <span className="grow"><strong>{plan.title}</strong><small>{[fmtDate(plan.date, { weekday: 'long' }), a.position].filter(Boolean).join(' · ')}</small></span>
-              <em className={`fact ${STATUS[a.status][0]}`}>{t(STATUS[a.status][1])}</em>
+              <span className="grow"><strong>{plan.title}</strong><small>{[fmtDate(plan.date, { weekday: 'short' }), ...roles].filter(Boolean).join(' · ')}</small></span>
+              <em className={`fact ${STATUS[status][0]}`}>{t(STATUS[status][1])}</em>
             </a>
           ))}
           {ahead.length > 6 && <p className="muted small more-line">{t('+{n} more', { n: ahead.length - 6 })}</p>}
-          {served > 0 && <p className="muted small more-line">{t('Served {n} times before', { n: served })}</p>}
         </div>
-        <div className="card">
-          <h2>{t('Groups')}</h2>
-          {groups.length === 0 ? <p className="muted">{t('Not in a group yet.')}</p> : (
-            <div className="picks">
-              {groups.map((g) => (
-                <a key={g.id} className="btn sm" href={`#/groups/${g.id}`}>{g.name}{g.leaderId === p.id ? ` · ${t('Leader')}` : ''}</a>
-              ))}
-            </div>
-          )}
-          {away.length > 0 && (
-            <>
-              <span className="label person-label">{t('Cannot serve')}</span>
-              <p className="person-away">{away.slice(0, 8).map((d) => fmtDate(d, { month: 'short', day: 'numeric' })).join(' · ')}</p>
-            </>
-          )}
-          {admin && p.notes && (
-            <>
-              <span className="label person-label">{t('Notes')}</span>
-              <p className="song-notes">{p.notes}</p>
-            </>
-          )}
-        </div>
+        {(details.length > 0 || away.length > 0 || (admin && (p.notes || !p.email.trim()))) && (
+          <div className="card">
+            <h2>{t('Details')}</h2>
+            {details.length > 0 && (
+              <dl className="kv person-kv">
+                {details.map(([label, value]) => (<span key={label}><dt>{label}</dt><dd>{value}</dd></span>))}
+              </dl>
+            )}
+            {admin && !p.email.trim() && <p><span className="fact wait">{t('No email')}</span></p>}
+            {away.length > 0 && (
+              <>
+                <span className="label person-label">{t('Cannot serve')}</span>
+                <p className="person-away">{away.slice(0, 8).map((d) => fmtDate(d, { month: 'short', day: 'numeric' })).join(' · ')}</p>
+              </>
+            )}
+            {admin && p.notes && (
+              <>
+                <span className="label person-label">{t('Notes')}</span>
+                <p className="song-notes">{p.notes}</p>
+              </>
+            )}
+          </div>
+        )}
       </div>
       {editing && <PersonEditor person={p} onClose={() => setEditing(false)} onDelete={() => (location.hash = '#/people')} />}
     </>

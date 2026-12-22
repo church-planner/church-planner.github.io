@@ -652,6 +652,8 @@ export const fr: Record<string, string> = {
   'Importing…': 'Importation…',
   'Not in a group': 'Sans groupe',
   'Not in a group yet': 'Pas encore dans un groupe',
+  'Served before': 'Déjà servi',
+  Details: 'Détails',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',
