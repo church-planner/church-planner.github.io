@@ -242,13 +242,46 @@ export function Birthdays() {
   )
 }
 
-/** Days the signed-in person cannot serve. They manage these themselves; leaders see them when scheduling. */
+const dayAfter = (day: string, n = 1) => {
+  const d = new Date(`${day}T12:00:00`)
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+/** The server keeps at most this many blocked days per person. */
+const MAX_DAYS = 120
+
+/**
+ * Days the signed-in person cannot serve: one day, a stretch of days, or the same weekday each week.
+ * They manage these themselves; leaders see them when scheduling.
+ */
 export function Availability() {
   const me = useMe()
+  const db = useDB()
   const [busy, setBusy] = useState(false)
-  const [date, setDate] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [weekly, setWeekly] = useState(false)
+  const [error, setError] = useState('')
   if (!me) return null
   const days = (me.unavailable ?? []).filter((d) => d >= today()).sort()
+
+  // Days in a row read as one stretch: "Dec 24 – Dec 28 · 5 days".
+  const stretches = days.reduce<string[][]>((list, d) => {
+    const last = list[list.length - 1]
+    if (last && dayAfter(last[last.length - 1]) === d) last.push(d)
+    else list.push([d])
+    return list
+  }, [])
+  // Single days exactly a week apart, three or more of them, read as "Every Sunday".
+  const groups = stretches.reduce<{ run: string[]; weekly: boolean }[]>((list, run) => {
+    const last = list[list.length - 1]
+    if (run.length === 1 && last && last.run.length >= 1 && (last.weekly || last.run.length === 1) && dayAfter(last.run[last.run.length - 1], 7) === run[0]) {
+      last.run.push(run[0])
+      last.weekly = true
+    } else list.push({ run: [...run], weekly: false })
+    return list
+  }, []).flatMap((g) => (g.weekly && g.run.length < 3 ? g.run.map((d) => ({ run: [d], weekly: false })) : [g]))
+  const mine = db.plans.filter((p) => p.date >= today() && p.assignments.some((a) => a.personId === me.id && a.status !== 'declined'))
 
   const store = async (next: string[]) => {
     setBusy(true)
@@ -256,38 +289,92 @@ export function Availability() {
     if (error) toast(error.message)
     else await syncNow()
     setBusy(false)
+    return !error
   }
 
+  const add = async () => {
+    if (!from) return
+    const end = to && to > from ? to : from
+    const picked: string[] = []
+    for (let d = from; d <= end && picked.length <= MAX_DAYS; d = dayAfter(d, weekly ? 7 : 1)) picked.push(d)
+    const next = [...new Set([...days, ...picked])].sort()
+    if (next.length > MAX_DAYS) return setError(t('That is more than {n} days. Choose a shorter stretch.', { n: MAX_DAYS }))
+    setError('')
+    if (await store(next)) {
+      const clash = mine.filter((p) => picked.includes(p.date)).length
+      toast(clash ? t('Saved. You are scheduled on {n} of those days: see below.', { n: clash }) : picked.length === 1 ? t('Saved. Your leader will see it.') : t('{n} days saved. Your leader will see them.', { n: picked.length }))
+      setFrom('')
+      setTo('')
+      setWeekly(false)
+    }
+  }
+  const weekdayName = from ? fmtDate(from, { weekday: 'long' }) : ''
+  const ranged = !!to && to > from
+
   return (
-    <div className="card">
-      <div className="label">{t("Days I can't serve")}</div>
+    <div className="card blockouts">
+      <div className="spread">
+        <div className="label">{t("Days I can't serve")}</div>
+        {days.length > 0 && <span className="fact">{days.length === 1 ? t('1 day') : t('{n} days', { n: days.length })}</span>}
+      </div>
       <form
-        className="row"
+        className="blockout-form"
         onSubmit={(e) => {
           e.preventDefault()
-          if (date && !days.includes(date)) void store([...days, date])
-          setDate('')
+          void add()
         }}
       >
-        <input className="grow" type="date" min={today()} value={date} onChange={(e) => setDate(e.target.value)} aria-label={t('Date')} required />
-        <button className="sm" disabled={busy}>
-          {t('Add')}
-        </button>
+        <label className="field">
+          <span>{t('From')}</span>
+          <input type="date" min={today()} value={from} onChange={(e) => (setFrom(e.target.value), setError(''))} required />
+        </label>
+        <label className="field">
+          <span>{t('Until (optional)')}</span>
+          <input type="date" min={from || today()} value={to} onChange={(e) => (setTo(e.target.value), setError(''))} />
+        </label>
+        <button className="primary" disabled={busy || !from}>{t('Add')}</button>
+        {ranged && (
+          <div className="seg small blockout-kind">
+            <button type="button" className={weekly ? '' : 'on'} onClick={() => setWeekly(false)}>{t('Every day')}</button>
+            <button type="button" className={weekly ? 'on' : ''} onClick={() => setWeekly(true)}>{t('Every {weekday}', { weekday: weekdayName })}</button>
+          </div>
+        )}
       </form>
+      {error && <p className="notice bad" role="alert">{error}</p>}
+
       {days.length === 0 ? (
         <p className="muted small" style={{ marginTop: '.6rem' }}>
-          {t('None. Add a date so your leader knows before scheduling you.')}
+          {t('None. Add a day, or a stretch of days, so your leader knows before scheduling you.')}
         </p>
       ) : (
-        <ul className="items" style={{ marginTop: '.4rem' }}>
-          {days.map((d) => (
-            <li key={d}>
-              <div className="grow">{fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-              <button className="ghost sm" disabled={busy} aria-label={t('Remove')} onClick={() => void store(days.filter((x) => x !== d))}>
-                ✕
-              </button>
-            </li>
-          ))}
+        <ul className="blockout-list">
+          {groups.map(({ run, weekly: everyWeek }) => {
+            const first = run[0]
+            const last = run[run.length - 1]
+            const clashes = mine.filter((p) => run.includes(p.date))
+            return (
+              <li key={first}>
+                <div className="grow">
+                  <strong>
+                    {everyWeek
+                      ? `${t('Every {weekday}', { weekday: fmtDate(first, { weekday: 'long' }) })}, ${fmtDate(first, { month: 'short', day: 'numeric' })} – ${fmtDate(last, { month: 'short', day: 'numeric' })}`
+                      : run.length === 1
+                      ? fmtDate(first, { weekday: 'short', month: 'short', day: 'numeric' })
+                      : `${fmtDate(first, { month: 'short', day: 'numeric' })} – ${fmtDate(last, { month: 'short', day: 'numeric' })}`}
+                  </strong>
+                  {run.length > 1 && <span className="muted small"> · {t('{n} days', { n: run.length })}</span>}
+                  {clashes.map((p) => (
+                    <a key={p.id} className="blockout-clash" href={`#/services/${p.id}`}>
+                      {t('You are scheduled: {title}, {date}. Open it to decline.', { title: p.title, date: fmtDate(p.date, { month: 'short', day: 'numeric' }) })}
+                    </a>
+                  ))}
+                </div>
+                <button className="ghost sm" disabled={busy} aria-label={t('Remove')} onClick={() => void store(days.filter((x) => !run.includes(x)))}>
+                  ✕
+                </button>
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>
