@@ -2429,3 +2429,22 @@ main .member-main, main .member-main strong { color:var(--ink); }
 .remind-list li:not(.off) .switch { color:var(--ink); }
 .social-fold > p, .social-fold > .form { margin-inline:1rem; }
 .social-fold > .form { margin-bottom:1rem; }
+
+/* Team access: role switch on one line, rare actions under More */
+.team-actions { flex-wrap:wrap; }
+.team-actions .seg button { white-space:nowrap; padding-inline:.8rem; }
+.team-more { display:contents; }
+.team-more > summary { list-style:none; cursor:pointer; flex:none; padding:.45rem .7rem; border-radius:10px; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+.team-more > summary::-webkit-details-marker { display:none; }
+.team-more > summary::after { content:' +'; }
+.team-more[open] > summary::after { content:' \2212'; }
+.team-more > summary:hover, .team-more[open] > summary { color:var(--ink); background:var(--sunken); }
+.team-more > span { flex:1 1 100%; display:flex; gap:.5rem; justify-content:flex-end; }
+@media (max-width:640px) {
+  .team-row .team-actions { flex:1 1 100%; padding-left:calc(40px + .8rem); gap:.5rem; align-items:center; }
+  .team-row .team-actions .seg { flex:1; display:flex; }
+  .team-row .team-actions .seg button { flex:1; }
+  .team-more > span { justify-content:stretch; }
+  .team-more > span button { flex:1; justify-content:center; }
+}
+.team-more > span button { white-space:nowrap; }

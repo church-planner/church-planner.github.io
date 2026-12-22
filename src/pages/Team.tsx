@@ -119,8 +119,14 @@ export default function Team() {
               <button className={m.role === 'staff' ? 'on' : ''} aria-pressed={m.role === 'staff'} onClick={() => m.role !== 'staff' && void setRole(m, 'staff')}>{t('View only')}</button>
               <button className={m.role === 'admin' ? 'on' : ''} aria-pressed={m.role === 'admin'} onClick={() => m.role !== 'admin' && void setRole(m, 'admin')}>{t('Admin')}</button>
             </span>
-            <button className="ghost sm" onClick={() => void resetMfa(m)}>{t('Reset 2-step')}</button>
-            <button className="ghost sm danger" onClick={() => void removeMember(m)}>{t('Remove')}</button>
+            {/* The two rare actions stay one tap away, out of the row. */}
+            <details className="team-more">
+              <summary aria-label={t('More for {email}', { email: m.email })}>{t('More')}</summary>
+              <span>
+                <button className="sm" onClick={() => void resetMfa(m)}>{t('Reset 2-step')}</button>
+                <button className="sm danger" onClick={() => void removeMember(m)}>{t('Remove')}</button>
+              </span>
+            </details>
           </span>
         )}
       </li>

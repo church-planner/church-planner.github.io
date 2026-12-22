@@ -768,6 +768,7 @@ export const fr: Record<string, string> = {
   'Practice reminders': 'Rappels de répétition',
   '{n} of {m} added': '{n} sur {m} ajoutés',
   'Currency': 'Devise',
+  'More for {email}': 'Plus pour {email}',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',
