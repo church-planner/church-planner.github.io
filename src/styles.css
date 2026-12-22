@@ -2243,3 +2243,14 @@ main a.library-link svg { color:var(--accent-strong); }
 main a.next-set strong { color:var(--ink); }
 main a.next-set .next-set-titles { color:#6b6257; opacity:1; }
 main a.next-set small { color:var(--accent-strong); opacity:1; }
+
+/* People: the list reads group by group (Band, Singers, AVL). */
+.people-rows li.group-head { grid-column:1 / -1; display:flex; align-items:center; gap:.5rem; padding:.55rem 1rem .45rem; background:var(--sunken); border-right:0 !important; font-size:.72rem; font-weight:750; letter-spacing:.1em; text-transform:uppercase; color:var(--accent-strong); }
+.people-rows li.group-head span { font-weight:600; color:var(--muted); letter-spacing:0; }
+.people-rows .song-text { justify-content:center; }
+@media screen and (max-width:640px) {
+  .people-rows .contact .listen.out { min-height:36px; }
+}
+.song-rows.two.people-rows li:nth-child(odd) { border-right:0; }
+main button.screen-entry span { color:var(--muted); opacity:1; }
+main button.screen-entry span { color:#6b6257 !important; }

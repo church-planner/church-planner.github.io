@@ -46,7 +46,6 @@ function deletePerson(id: string) {
   })
 }
 
-type Filter = 'all' | 'singers' | 'musicians' | 'noemail'
 
 export default function People({ id }: { id?: string }) {
   return id ? <PersonDetail id={id} /> : <PeopleList />
@@ -57,28 +56,32 @@ function PeopleList() {
   const admin = useIsAdmin()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('all')
-  const [filter, setFilter] = useState<Filter>('all')
+  const [filter, setFilter] = useState('all')
   const [editing, setEditing] = useState<Person | null>(null)
   const [inviting, setInviting] = useState(false)
   const newAuditions = useNewAuditions(admin)
 
   const serving = nextServing(db.plans, today())
   const active = db.people.filter((p) => p.status !== 'inactive')
-  const count: Record<Filter, number> = {
-    all: db.people.length,
-    singers: active.filter((p) => p.voice).length,
-    musicians: active.filter((p) => p.instrument).length,
-    noemail: active.filter((p) => !p.email.trim()).length,
-  }
+  // The choir's own groups (Band, Singers, AVL…) are how people are sorted and filtered.
+  const rank = (name: string) => { const i = ['band', 'singers', 'avl'].indexOf(name.trim().toLowerCase()); return i < 0 ? 9 : i }
+  const groups = db.groups.filter((g) => g.memberIds.some((id) => db.people.some((p) => p.id === id))).sort((x, y) => rank(x.name) - rank(y.name) || x.name.localeCompare(y.name))
+  const groupsOf = (p: Person) => groups.filter((g) => g.memberIds.includes(p.id))
+  const noEmail = active.filter((p) => !p.email.trim()).length
   const needle = q.trim().toLowerCase()
   const list = db.people
     .filter((p) => status === 'all' || p.status === status)
-    .filter((p) => filter === 'all' || (p.status !== 'inactive' && (filter === 'singers' ? !!p.voice : filter === 'musicians' ? !!p.instrument : !p.email.trim())))
-    .filter((p) => !needle || `${fullName(p)} ${p.email} ${p.phone} ${partOf(p)}`.toLowerCase().includes(needle))
+    .filter((p) => filter === 'all' || (filter === 'noemail' ? p.status !== 'inactive' && !p.email.trim() : groups.find((g) => g.id === filter)?.memberIds.includes(p.id)))
+    .filter((p) => !needle || `${fullName(p)} ${p.email} ${p.phone} ${partOf(p)} ${groupsOf(p).map((g) => g.name).join(' ')}`.toLowerCase().includes(needle))
     .sort((x, y) => Number(x.status === 'inactive') - Number(y.status === 'inactive') || byName(x, y))
   const mixed = db.people.some((p) => p.status !== 'member')
-  const tabs: [Filter, string][] = [['all', 'All'], ['singers', 'Singers'], ['musicians', 'Musicians']]
-  if (admin && count.noemail > 0) tabs.push(['noemail', 'No email'])
+  const tabs: [string, string, number][] = [['all', t('All'), db.people.length], ...groups.slice(0, 4).map((g): [string, string, number] => [g.id, g.name, g.memberIds.filter((id) => db.people.some((p) => p.id === id)).length])]
+  if (admin && noEmail > 0) tabs.push(['noemail', t('No email'), noEmail])
+  // With nothing typed and no filter, the list reads group by group.
+  const sections: { name: string; people: Person[] }[] =
+    filter === 'all' && !needle && groups.length > 0
+      ? [...groups.map((g) => ({ name: g.name, people: list.filter((p) => groupsOf(p)[0]?.id === g.id) })), { name: t('Not in a group'), people: list.filter((p) => !groupsOf(p).length) }].filter((x) => x.people.length)
+      : [{ name: '', people: list }]
 
   return (
     <>
@@ -102,9 +105,9 @@ function PeopleList() {
           <input type="search" placeholder={t('Search name, email, phone, section')} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="seg">
-          {tabs.map(([f, label]) => (
+          {tabs.map(([f, label, n]) => (
             <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
-              {t(label)} <span className="count quiet">{count[f]}</span>
+              {label} <span className="count quiet">{n}</span>
             </button>
           ))}
         </div>
@@ -123,9 +126,13 @@ function PeopleList() {
           <Empty>{db.people.length ? t('No matches.') : t('No people yet.')}</Empty>
         ) : (
           <ul className="song-rows two people-rows">
-            {list.map((p) => {
+            {sections.flatMap((section) => [
+              section.name ? <li key={'head-' + section.name} className="group-head">{section.name}<span>{section.people.length}</span></li> : null,
+              ...section.people.map((p) => {
               const next = serving.get(p.id)
-              const roles = [p.voice && t(p.voice), ...(p.instrument ?? '').split(',').map((x) => x.trim())].filter(Boolean) as string[]
+              const parts = [p.voice && t(p.voice), ...(p.instrument ?? '').split(',').map((x) => x.trim())].filter(Boolean) as string[]
+              // Someone with no voice or instrument filled in is described by their group.
+              const roles = parts.length ? parts : section.name ? [] : groupsOf(p).map((g) => g.name)
               return (
                 <li key={p.id} className={p.status === 'inactive' ? 'inactive' : undefined}>
                   <a className="song-main" href={`#/people/${p.id}`}>
@@ -135,7 +142,7 @@ function PeopleList() {
                         {fullName(p)}
                         {p.status !== 'member' && <em className={`badge ${p.status}`}>{t(STATUS_LABEL[p.status] ?? p.status)}</em>}
                       </strong>
-                      <small>{roles.length ? roles.join(' · ') : t('No section or instrument yet')}</small>
+                      {(roles.length > 0 || !groupsOf(p).length) && <small>{roles.length ? roles.join(' · ') : t('Not in a group yet')}</small>}
                       {next ? (
                         <small className={`facts ${next.pending ? 'wait' : 'on'}`}>
                           {t('Next: {date} · {role}', { date: fmtDate(next.date, { weekday: 'short', month: 'short', day: 'numeric' }), role: next.position })}
@@ -162,7 +169,8 @@ function PeopleList() {
                   </span>
                 </li>
               )
-            })}
+            }),
+            ])}
           </ul>
         )}
       </div>

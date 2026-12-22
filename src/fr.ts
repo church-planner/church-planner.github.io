@@ -650,6 +650,8 @@ export const fr: Record<string, string> = {
   '{n} songs in the library': '{n} chants dans la bibliothèque',
   'Adds any new songs from this playlist to the library.': 'Ajoute à la bibliothèque les nouveaux chants de cette playlist.',
   'Importing…': 'Importation…',
+  'Not in a group': 'Sans groupe',
+  'Not in a group yet': 'Pas encore dans un groupe',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',
