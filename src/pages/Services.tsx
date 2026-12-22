@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useIsAdmin } from '../auth'
 import { locale, t } from '../i18n'
 import { daysUntil, groupPlans, planSummary, takePlans, type PlanGroup } from '../logic/services'
+import { openSpots, roster } from '../logic/roster'
 import { remove, save, uid, update, useDB } from '../store'
 import type { Assignment, Plan, Team } from '../types'
 import { Empty, Field, Header, Modal, fmtTime, formData, today } from '../ui'
@@ -23,10 +24,21 @@ function Meter({ s }: { s: Summary }) {
 
 const mineOn = (p: Plan, meId?: string): Assignment | undefined => (meId ? p.assignments.find((a) => a.personId === meId && a.status !== 'declined') : undefined)
 
-function Row({ p, meId, admin }: { p: Plan; meId?: string; admin: boolean }) {
+/** Over once its end has passed; a service with no end is taken to last two hours. */
+const isOver = (p: Plan, day: string, now: string) => {
+  if (p.date !== day) return p.date < day
+  if (!p.time) return false
+  const end = p.endTime && p.endTime > p.time ? p.endTime : `${String(Math.min(23, Number(p.time.slice(0, 2)) + 2)).padStart(2, '0')}:${p.time.slice(3, 5)}`
+  return now >= end
+}
+
+function Row({ p, meId, admin, teams, past }: { p: Plan; meId?: string; admin: boolean; teams: Team[]; past: boolean }) {
   const d = new Date(p.date + 'T00:00')
   const s = planSummary(p)
   const mine = mineOn(p, meId)
+  const open = admin && !past ? openSpots(roster(p, teams)) : 0
+  const days = daysUntil(p.date, today())
+  const day = days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : d.toLocaleDateString(locale(), { weekday: 'long' })
   return (
     <a className={`plan-row svc-row${mine ? ' mine' : ''}`} href={`#/services/${p.id}`}>
       <span className="date-tile">
@@ -36,7 +48,7 @@ function Row({ p, meId, admin }: { p: Plan; meId?: string; admin: boolean }) {
       <span className="grow">
         <strong>{p.title}</strong>
         <span className="muted small">
-          {d.toLocaleDateString(locale(), { weekday: 'long' })} · {p.time ? fmtTime(p.time) : t('Time to be confirmed')}
+          {day} · {p.time ? fmtTime(p.time) : t('Time to be confirmed')}
           {mine && mine.status !== 'pending' ? ` · ${t('You: {role}', { role: mine.position })}` : ''}
         </span>
       </span>
@@ -46,10 +58,13 @@ function Row({ p, meId, admin }: { p: Plan; meId?: string; admin: boolean }) {
         {s.total > 0 ? (
           <>
             <Meter s={s} />
-            <small>{t('{a} of {b} confirmed', { a: s.confirmed, b: s.total })}</small>
+            <small>
+              {t('{a} of {b} confirmed', { a: s.confirmed, b: s.total })}
+              {open > 0 && <b className="open-n"> · {t('{n} open', { n: open })}</b>}
+            </small>
           </>
         ) : (
-          admin && <small className="warn">{t('No one scheduled')}</small>
+          admin && !past && <small className="warn">{t('No one scheduled')}</small>
         )}
       </span>
       </span>
@@ -57,7 +72,7 @@ function Row({ p, meId, admin }: { p: Plan; meId?: string; admin: boolean }) {
   )
 }
 
-function Groups({ groups, meId, admin }: { groups: PlanGroup[]; meId?: string; admin: boolean }) {
+function Groups({ groups, meId, admin, teams, past }: { groups: PlanGroup[]; meId?: string; admin: boolean; teams: Team[]; past: boolean }) {
   return (
     <>
       {groups.map((g) => (
@@ -70,7 +85,7 @@ function Groups({ groups, meId, admin }: { groups: PlanGroup[]; meId?: string; a
                 : new Date(g.key + '-01T00:00').toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}
           </div>
           {g.plans.map((p) => (
-            <Row key={p.id} p={p} meId={meId} admin={admin} />
+            <Row key={p.id} p={p} meId={meId} admin={admin} teams={teams} past={past} />
           ))}
         </div>
       ))}
@@ -134,16 +149,29 @@ export default function Services() {
   const [team, setTeam] = useState<Team | null>(null)
   const [view, setView] = useState<'upcoming' | 'mine' | 'past'>('upcoming')
   const [showAll, setShowAll] = useState(false)
+  const [kind, setKind] = useState('')
+  const [fixing, setFixing] = useState(false)
   const isNewTeam = team ? !db.teams.some((t) => t.id === team.id) : false
 
-  const sorted = [...db.plans].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
-  const upcoming = sorted.filter((p) => p.date >= today())
-  const past = sorted.filter((p) => p.date < today()).reverse()
-  const mine = upcoming.filter((p) => mineOn(p, meId))
+  const now = new Date().toTimeString().slice(0, 5)
+  // The kinds of service this church runs, for the filter: any title used more than once.
+  const kinds = Object.entries(db.plans.reduce<Record<string, number>>((m, p) => ((m[p.title.trim()] = (m[p.title.trim()] ?? 0) + 1), m), {}))
+    .filter(([name, n]) => name && n > 1).sort((a, b) => b[1] - a[1]).map(([name]) => name)
+  const sorted = [...db.plans].filter((p) => !kind || p.title.trim() === kind).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+  const all = sorted.filter((p) => !isOver(p, today(), now))
+  const past = sorted.filter((p) => isOver(p, today(), now)).reverse()
+  // What an admin still has to sort out in the next three weeks: nobody scheduled, open spots, a decline, or no songs.
+  const needsWork = (p: Plan) => {
+    const s = planSummary(p)
+    return daysUntil(p.date, today()) <= 21 && (s.total === 0 || s.declined > 0 || s.songs === 0 || openSpots(roster(p, db.teams)) > 0)
+  }
+  const toFix = admin ? all.filter(needsWork) : []
+  const upcoming = fixing ? toFix : all
+  const mine = all.filter((p) => mineOn(p, meId))
 
   // The next service gets its own card on the Upcoming view; the list carries on from the one after.
-  const next = view === 'upcoming' ? upcoming[0] : undefined
-  const list = view === 'upcoming' ? upcoming.slice(1) : view === 'mine' ? mine : past
+  const next = view === 'upcoming' && !fixing ? upcoming[0] : undefined
+  const list = view === 'upcoming' ? (fixing ? upcoming : upcoming.slice(1)) : view === 'mine' ? mine : past
   const groups = groupPlans(list, today(), view !== 'past')
   const pick = (v: typeof view) => {
     setView(v)
@@ -171,13 +199,29 @@ export default function Services() {
             {t('Past')}
           </button>
         </div>
+        {(kinds.length > 1 || toFix.length > 0) && (
+          <div className="svc-filters">
+            {kinds.length > 1 && (
+              <select value={kind} aria-label={t('Kind of service')} onChange={(e) => (setKind(e.target.value), setShowAll(false))}>
+                <option value="">{t('All services')}</option>
+                {kinds.map((k) => <option key={k} value={k}>{k}</option>)}
+              </select>
+            )}
+            {toFix.length > 0 && view === 'upcoming' && (
+              <button className={fixing ? 'fix-chip on' : 'fix-chip'} aria-pressed={fixing} onClick={() => (setFixing(!fixing), setShowAll(false))}>
+                {t('Needs work')}
+                <span className="count">{toFix.length}</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {next && <NextUp p={next} meId={meId} admin={admin} />}
 
       <div className="stack">
         {list.length > 0 ? (
-          <Groups groups={showAll ? groups : takePlans(groups, FIRST)} meId={meId} admin={admin} />
+          <Groups groups={showAll ? groups : takePlans(groups, FIRST)} meId={meId} admin={admin} teams={db.teams} past={view === 'past'} />
         ) : (
           !next && (
             <div className="card">

@@ -2005,3 +2005,15 @@ button.chip.on { border-color:var(--accent); background:var(--accent-soft); }
 .time-list li.unset strong { color:var(--muted); }
 .time-list .time-edit { flex:1 1 100%; margin-top:.2rem; padding-top:.6rem; }
 .time-list .time-edit input { flex:1 1 7rem; min-width:0; }
+
+/* Services list: filter by kind, what needs work, open spots on each row */
+.svc-filters { display:flex; align-items:center; gap:.6rem; flex:1 1 auto; }
+.svc-filters select { width:auto; min-width:0; max-width:14rem; }
+button.fix-chip { display:inline-flex; align-items:center; gap:.4rem; white-space:nowrap; background:#fff; border:1px solid var(--line); color:#9a5800; }
+button.fix-chip.on { background:#9a5800; border-color:#9a5800; color:#fff; }
+button.fix-chip .count { background:#f6e3c5; color:#7a4500; border-radius:999px; padding:0 .45rem; font-size:.74rem; }
+.staffing small .open-n { color:#9a5800; font-weight:700; }
+@media screen and (max-width:640px) {
+  .svc-filters { flex:1 1 100%; }
+  .svc-filters select { flex:1 1 0; max-width:none; }
+}
