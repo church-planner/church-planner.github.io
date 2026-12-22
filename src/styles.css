@@ -2323,3 +2323,15 @@ main .member-main, main .member-main strong { color:var(--ink); }
 .mail-controls .grow { min-width:9rem; }
 .mail-controls .sm, .mail-controls summary { min-height:44px; }
 .svc-row .grow > .fact { align-self:flex-start; margin-top:.25rem; }
+
+/* Contributions: flat month strip when nothing is recorded, one amount for everyone */
+.year-bars.flat .bar { height:0; }
+.dues-top .year-bars { margin-top:1rem; }
+.fill-row { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin:0 0 .5rem; padding:.6rem .75rem; border-radius:12px; background:var(--accent-soft); }
+.fill-row label { flex:1 1 9rem; font-weight:600; font-size:.92rem; }
+.fill-row button { flex:none; }
+@media (max-width:640px) {
+  .fill-row { flex-wrap:nowrap; gap:.45rem; }
+  .fill-row label { flex:1 1 0; font-size:.85rem; line-height:1.2; }
+  .fill-row .amount-box input.amount { width:4.2rem; }
+}

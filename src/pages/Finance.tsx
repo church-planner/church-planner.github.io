@@ -12,7 +12,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 function YearBars({ totals, month, onPick, fmt }: { totals: number[]; month: string; onPick: (mm: string) => void; fmt: (n: number) => string }) {
   const max = Math.max(...totals, 0)
   return (
-    <div className="year-bars" role="group" aria-label={t('Month')}>
+    <div className={max > 0 ? 'year-bars' : 'year-bars flat'} role="group" aria-label={t('Month')}>
       {totals.map((v, i) => {
         const mm = String(i + 1).padStart(2, '0')
         return (
@@ -115,6 +115,7 @@ function AdminCotisations() {
   // Keep formatting while typing (e.g. "20,") even if the amount hasn't changed.
   const [input, setInput] = useState<{ id: string; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
+  const [same, setSame] = useState('')
   const waiting = useSyncStatus() === 'offline' && unsavedPrivateCount() > 0
   const fmt = (n: number) => money(n, db.currency)
 
@@ -133,6 +134,14 @@ function AdminCotisations() {
     if (parseAmount(text) === before) delete fields[id]
     else fields[id] = { text, before: fields[id] ? fields[id].before : before }
     setSheetDraft(Object.keys(fields).length ? { period: prefix, fields } : null)
+  }
+  /** Puts one amount in every box that is still empty. Nothing is saved until "Save changes". */
+  const fillEmpty = (ids: string[]) => {
+    const fields = { ...draft?.fields }
+    for (const id of ids) fields[id] = { text: same.trim(), before: fields[id] ? fields[id].before : saved.get(id) ?? null }
+    setInput(null)
+    setSheetDraft({ period: prefix, fields })
+    setSame('')
   }
   const discard = () => {
     setInput(null)
@@ -157,6 +166,7 @@ function AdminCotisations() {
   const needle = q.trim().toLowerCase()
   const notYet = roster.filter((p) => !((saved.get(p.id) ?? 0) > 0))
   const visible = (missing ? notYet : roster).filter((p) => !needle || fullName(p).toLowerCase().includes(needle))
+  const empty = visible.filter((p) => shown(p.id).trim() === '')
   const byMonth = MONTHS.map((_, i) => {
     const key = `${year}-${String(i + 1).padStart(2, '0')}`
     return db.donations.filter((d) => d.date.startsWith(key)).reduce((s, d) => s + d.amount, 0)
@@ -246,7 +256,6 @@ function AdminCotisations() {
         </div>
        </div>
         <YearBars totals={byMonth} month={month} onPick={(mm) => mm !== month && switchTo(() => setMonth(mm))} fmt={fmt} />
-        <p className="muted small dues-hint">{t('Tap a month to open it.')}</p>
       </div>
 
       <div className="card" style={{ marginTop: '1rem' }}>
@@ -268,6 +277,24 @@ function AdminCotisations() {
               </div>
               {roster.length > 8 && <input type="search" className="grow" placeholder={t('Search members')} value={q} onChange={(e) => setQ(e.target.value)} />}
             </div>
+            {empty.length > 1 && (
+              <form
+                className="fill-row"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if ((parse(same) ?? 0) > 0) fillEmpty(empty.map((p) => p.id))
+                }}
+              >
+                <label htmlFor="same-amount">{t('Same amount for everyone')}</label>
+                <span className="amount-box">
+                  <i aria-hidden="true">{symbol}</i>
+                  <input id="same-amount" className="amount" inputMode="decimal" placeholder="—" value={same} onChange={(e) => setSame(e.target.value)} />
+                </span>
+                <button className="sm" disabled={!((parse(same) ?? 0) > 0)}>
+                  {t('Fill {n} empty', { n: empty.length })}
+                </button>
+              </form>
+            )}
             {visible.length === 0 && <p className="muted" style={{ padding: '.6rem 0' }}>{missing && !needle ? t('Everyone has contributed this month.') : t('No matches.')}</p>}
             <ul className="items sheet">
               {visible.map((p) => {
