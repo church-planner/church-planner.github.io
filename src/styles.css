@@ -2385,3 +2385,6 @@ main .member-main, main .member-main strong { color:var(--ink); }
 .role-lines li { flex-wrap:wrap; }
 .role-lines li select.usual { flex-basis:100%; margin:0 0 .35rem; font-size:.85rem; padding:.35rem .5rem; }
 .role-chips .fact b { font-weight:700; color:var(--ink); }
+
+/* Songs to prepare: the section label keeps its own line on a phone */
+@media (max-width:640px) { .setlist .songs li.starts-section { flex-wrap:wrap; } .setlist .songs li.starts-section .track-title { flex:1 1 0; min-width:0; } }
