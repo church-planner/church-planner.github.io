@@ -1,3 +1,4 @@
+import MailControls from './MailControls'
 import { useState } from 'react'
 import { supabase } from '../cloud'
 import { t } from '../i18n'
@@ -61,11 +62,12 @@ export default function Reminders() {
         {t('{n} of {m} people have an email and can receive these.', { n: reachable, m: active.length })}
       </p>
 
+      <MailControls />
       <ul className="about-list remind-list">
-        {line('inbox', t('Request to serve'), t('Sent as soon as you schedule someone.'), serving)}
-        {line('calendar', t('The week ahead'), t('One email every Monday evening with the week ahead: each service you are on and the time to arrive.'), serving,
+        {line('inbox', t('Request to serve'), t('Requests wait for the scheduled release, then follow new assignments.'), serving)}
+        {line('calendar', t('The week ahead'), t('One weekly email with your services and arrival times.'), serving,
           nextService && t('Next: {what}', { what: `${nextService.title} · ${when(nextService.date, nextService.time)}` }))}
-        {line('songs', t('Practice reminder'), t('Rehearsals are listed in the same Monday email, for everyone.'), practice,
+        {line('songs', t('Practice reminder'), t('Rehearsals are included in the weekly email.'), practice,
           nextPractice ? t('Next: {what}', { what: `${nextPractice.title} · ${when(nextPractice.date, nextPractice.start)}` }) : t('No rehearsal on the calendar yet.'))}
       </ul>
 

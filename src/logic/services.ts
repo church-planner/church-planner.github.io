@@ -60,3 +60,13 @@ export function planSummary(plan: Plan) {
     songs: plan.items.filter((i) => i.type === 'song' && i.songId).length,
   }
 }
+
+/** Signed difference in minutes. An earlier end time means the following day. */
+export function serviceTiming(plan: Pick<Plan, 'time' | 'endTime' | 'items'>) {
+  const planned = plan.items.reduce((sum, item) =>
+    item.type === 'header' ? sum : sum + Math.max(0, Number(item.minutes) || 0), 0)
+  const minutes = (value = '') => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)
+    ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3)) : NaN
+  const duration = (minutes(plan.endTime) - minutes(plan.time) + 1440) % 1440
+  return { planned, duration: duration || null, difference: duration ? planned - duration : null }
+}

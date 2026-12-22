@@ -1,4 +1,6 @@
-import { rotationTeams } from '../logic/roster'
+import RequiredRoles from './RequiredRoles'
+import TimingWarning from './TimingWarning'
+import { addServiceRoles, rotationTeams } from '../logic/roster'
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
 import { returningPicker } from '../spotify'
@@ -11,7 +13,7 @@ import { flushNow, remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
 import { lyricsSearch, spotifyCover } from '../logic/song'
 import { openSpots, roster } from '../logic/roster'
-import { daysUntil, planSummary } from '../logic/services'
+import { daysUntil, planSummary, serviceTiming } from '../logic/services'
 import { Avatar, Empty, Field, Header, Modal, byName, fmtDate, formData, fullName, ymd, toast, planTimes, SongLink, partOf, fmtTime, today } from '../ui'
 
 // Section names most churches use to break up a service; anything else can be typed in.
@@ -145,7 +147,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
   const clocks = plan.items.map((item) => {
     if (!/^\d{2}:\d{2}$/.test(plan.time) || item.type === 'header') return ''
     const at = Number(plan.time.slice(0, 2)) * 60 + Number(plan.time.slice(3)) + ran
-    ran += item.minutes
+    ran += Math.max(0, Number(item.minutes) || 0)
     return fmtTime(`${String(Math.floor(at / 60) % 24).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`)
   })
 
@@ -199,7 +201,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
       if (personId && !p.assignments.some((a) => a.personId === personId && a.position === role)) {
         let service = d.teams.find((x) => x.name === 'Service')
         if (!service) d.teams.push((service = { id: uid(), name: 'Service', positions: [] }))
-        if (!service.positions.includes(role)) service.positions.push(role)
+        addServiceRoles(service, [role])
         p.assignments.push({ id: uid(), personId, teamId: service.id, position: role, status: 'pending' })
         added = true
       }
@@ -250,7 +252,8 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
   const when = days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : days > 1 ? t('In {n} days', { n: days }) : t('Past service')
   const myRoles = me ? plan.assignments.filter((a) => a.personId === me.id) : []
   const songCount = plan.items.filter((i) => i.type === 'song' && i.songId).length
-  const total = plan.items.reduce((sum, i) => sum + (i.minutes || 0), 0)
+  const timing = serviceTiming(plan)
+  const total = timing.planned
   const team = rotationTeams(plan, db.teams).find((t) => t.id === teamId)
   const people = [...db.people].filter((p) => p.status !== 'inactive').sort(byName)
 
@@ -303,20 +306,20 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
               {t('Change date and time')}
             </button>
           )}
-          {sum.total > 0 && (
+          {admin && sum.total > 0 && (
             <span className="staff-meter tall" aria-hidden="true">
               {sum.confirmed > 0 && <i className="ok" style={{ flexGrow: sum.confirmed }} />}
               {sum.pending > 0 && <i className="wait" style={{ flexGrow: sum.pending }} />}
               {sum.declined > 0 && <i className="bad" style={{ flexGrow: sum.declined }} />}
             </span>
           )}
-          <span className="facts-line">
+          {admin && <span className="facts-line">
             {sum.confirmed > 0 && <span className="fact ok">{t('{n} confirmed', { n: sum.confirmed })}</span>}
             {sum.pending > 0 && <span className="fact wait">{t('{n} waiting', { n: sum.pending })}</span>}
             {sum.declined > 0 && <span className="fact bad">{t('{n} declined', { n: sum.declined })}</span>}
             {open > 0 && <span className="fact wait">{open === 1 ? t('1 open spot') : t('{n} open spots', { n: open })}</span>}
             {sum.total === 0 && <span className="fact wait">{t('No one scheduled')}</span>}
-          </span>
+          </span>}
         </div>
         {!edit && myRoles.map(mine => (
           <div key={mine.id} className="my-part no-print">
@@ -348,6 +351,7 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             <span className="muted small">{t('{n} min total', { n: total })}</span>
           </div>
 
+          {admin && <TimingWarning timing={timing} detailed />}
           {edit && admin && plan.items.some((x) => x.type === 'header') && (
             <p className="muted small no-print drag-hint">{t('Press and hold a section title, then slide it up or down to move the whole section.')}</p>
           )}
@@ -523,10 +527,11 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
             <h2 style={{ margin: 0 }}>{t('Team schedule')}</h2>
             {groups.length > 0 && (
               <span className={`badge ${open ? 'pending' : 'confirmed'}`}>
-                {open ? (open === 1 ? t('1 open spot') : t('{n} open spots', { n: open })) : t('All roles filled')}
+                {open ? (open === 1 ? t('1 open spot') : t('{n} open spots', { n: open })) : t('Required roles covered')}
               </span>
             )}
           </div>
+          {edit && admin && <RequiredRoles plan={plan} teams={db.teams} onChange={roles=>mut(p=>{p.requiredRoles=roles})} />}
           {groups.length === 0 ? (
             <>
               <Empty>{t('No one scheduled yet.')}</Empty>

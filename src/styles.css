@@ -2316,3 +2316,10 @@ main .member-main, main .member-main strong { color:var(--ink); }
   .attendance .sheet li.att-row .seg.small button { min-height:38px; }
   .attendance .sheet li.att-row { padding-block:.55rem; }
 }
+
+.mail-controls { margin:1rem 0; overflow-wrap:anywhere; }
+.mail-controls summary { padding:.75rem 0; font-weight:650; cursor:pointer; }
+.mail-controls > .row, .mail-controls details .row { padding:.65rem 0; border-bottom:1px solid var(--line); }
+.mail-controls .grow { min-width:9rem; }
+.mail-controls .sm, .mail-controls summary { min-height:44px; }
+.svc-row .grow > .fact { align-self:flex-start; margin-top:.25rem; }

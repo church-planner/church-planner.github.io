@@ -112,7 +112,7 @@ ${m.details.length ? list(m.details) : ''}${more}
   return { html, text }
 }
 
-interface Out { to: string; first: string; subject: string; html: string; text: string; marks?: { assignment_id: string; plan_id: string; plan_start: string; channel: string }[] }
+interface Out { kind: string; batch: string; to: string; first: string; subject: string; html: string; text: string; marks?: { assignment_id: string; plan_id: string; plan_start: string; channel: string }[] }
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -186,15 +186,19 @@ Deno.serve(async (req: Request) => {
   }
 
   const dry = caller && typeof body.dry === 'string' ? body.dry : ''
-  const [{ data: planRows }, { data: peopleRows }, { data: teamRows }, { data: groupRows }, { data: eventRows }, { data: sentRows }, { data: jobs }] = await Promise.all([
+  const reads = await Promise.all([
     admin.from('records').select('data').eq('collection', 'plans').eq('deleted', false),
     admin.from('records').select('data').eq('collection', 'people').eq('deleted', false),
     admin.from('records').select('data').eq('collection', 'teams').eq('deleted', false),
     admin.from('records').select('data').eq('collection', 'groups').eq('deleted', false),
     admin.from('records').select('data').eq('collection', 'events').eq('deleted', false),
     admin.from('reminders_sent').select('assignment_id, plan_start').eq('plan_start', 'request'),
-    admin.from('mail_jobs').select('name, due, done, params'),
-  ])
+    admin.from('mail_jobs').select('name, due, done, params, paused'),
+    admin.from('mail_attempts').select('job,batch,recipient').eq('state','retry').gt('started',new Date(Date.now()-86400000).toISOString()),
+  ] as const)
+  if (reads.some(r => r.error)) return json({error:'Could not load the complete mail schedule.'},503)
+  if (!dry && !body.rotate && !mailer) return json({status:'no-mailer'},503)
+  const [{ data: planRows }, { data: peopleRows }, { data: teamRows }, { data: groupRows }, { data: eventRows }, { data: sentRows }, { data: jobs }, { data: retries }] = reads
   let plans = (planRows ?? []).map((r) => r.data as Rec)
   const people = (peopleRows ?? []).map((r) => r.data as Rec)
   const teams = (teamRows ?? []).map((r) => r.data as Rec)
@@ -204,7 +208,7 @@ Deno.serve(async (req: Request) => {
   const asked = new Set((sentRows ?? []).map((r) => String(r.assignment_id)))
   const job = (name: string) => (jobs ?? []).find((j) => j.name === name)
   // No schedule row (or the table cannot be read): hold everything rather than send by mistake.
-  let requestsOpen = !!job('requests')?.done
+  let requestsOpen = !!job('requests')?.done && !job('requests')?.paused
   const claim = async (name: string): Promise<Rec | null> => {
     const { data, error } = await admin.rpc('claim_mail_job', { job: name })
     if (error) console.error('claim failed', name, error.message)
@@ -265,7 +269,7 @@ Deno.serve(async (req: Request) => {
   const outbox: Out[] = []
   const preview = (list: Out[]) => {
     const own = list.find((o) => o.to === String(caller?.email ?? '').toLowerCase()) ?? list[0]
-    return json({ status: 'dry', nothingSent: true, recipients: list.map((o) => o.first), subject: own?.subject ?? '', html: own?.html ?? '', shownFor: own?.first ?? '' })
+    return json({ status: 'dry', nothingSent: true, recipients: list.map((o) => o.first), subject: own?.subject ?? '', text: own?.text ?? '', html: own?.html ?? '', shownFor: own?.first ?? '' })
   }
 
   // ---- The Sunday rotation: fills the month's Sunday services from who is free. ----
@@ -318,7 +322,11 @@ Deno.serve(async (req: Request) => {
   }
 
   // ---- 1. Days away: asks everyone, once, which days they cannot serve. ----
-  const blockoutParams = dry === 'blockout' ? ((job('blockout')?.params ?? {}) as Rec) : dry ? null : await claim('blockout')
+  const retryBatch = (kind: string, email: string) =>
+    (retries ?? []).find(r => r.job === kind && r.recipient === email)?.batch
+  const hasRetry = (kind: string) => !dry && !job(kind)?.paused && (retries ?? []).some(r => r.job === kind)
+  const blockoutClaim = dry ? null : await claim('blockout')
+  const blockoutParams = dry === 'blockout' || hasRetry('blockout') ? ((job('blockout')?.params ?? {}) as Rec) : blockoutClaim
   if (blockoutParams) {
     const dates = (Array.isArray(blockoutParams.dates) ? blockoutParams.dates : []).filter(okDate)
     const month = /^\d{4}-\d{2}$/.test(String(blockoutParams.month ?? '')) ? String(blockoutParams.month) : ''
@@ -347,24 +355,23 @@ Deno.serve(async (req: Request) => {
         url: `${appUrl}#/services/mine`,
         note: 'Sign in with this email address. If you have never signed in, first open the invitation email you received a few minutes ago and choose a password. Requests to serve follow once the schedule is set.',
       })
-      outbox.push({ to: email, first, subject: `Which days can you not serve? ${[dates.length ? 'The holidays' : '', monthName].filter(Boolean).join(' and ')}`.trim(), ...mail })
+      if (!dry && !blockoutClaim && !retryBatch('blockout',email)) continue
+      outbox.push({ kind:'blockout', batch:String(job('blockout')?.due), to: email, first, subject: `Which days can you not serve? ${[dates.length ? 'The holidays' : '', monthName].filter(Boolean).join(' and ')}`.trim(), ...mail })
     }
     if (dry) return preview(outbox)
     counts.daysAway = outbox.length
   }
 
   // ---- 2. Requests to serve. ----
-  if (!dry && !requestsOpen) {
-    const p = await claim('requests')
-    if (p) {
-      requestsOpen = true
-      try {
-        const month = /^\d{4}-\d{2}$/.test(String(p.month ?? '')) ? String(p.month) : ''
-        if (month) await fillRotation(month, true)
-      } catch (e) {
-        // The requests that are already on the plans still go out.
-        console.error('rotation not filled', (e as Error).message)
-      }
+  const release = job('requests')
+  if (!dry && release && !release.done && !release.paused && Date.parse(release.due) <= now && settings.reminders !== false) {
+    try {
+      const month = jobMonth('requests')
+      if (month) await fillRotation(month, true)
+      requestsOpen = !!(await claim('requests'))
+    } catch {
+      // Leave the gate closed. The next scheduled run can validate again.
+      return json({error:'Schedule validation failed. Requests remain on hold.'},503)
     }
   }
   if (dry === 'requests' || (!dry && requestsOpen && settings.reminders !== false)) {
@@ -380,7 +387,7 @@ Deno.serve(async (req: Request) => {
         const person = byId.get(String(a.personId))
         const email = String(person?.email ?? '').trim().toLowerCase()
         // Skip missing addresses and the made-up ones in the sample church.
-        if (!person || !validEmail(email)) {
+        if (!person || person.status === 'inactive' || (Array.isArray(person.unavailable) && person.unavailable.includes(plan.date)) || !validEmail(email)) {
           counts.noEmail++
           continue
         }
@@ -420,6 +427,7 @@ Deno.serve(async (req: Request) => {
             note: 'Sign in with this email address. My schedule lists every request, with Accept all or an answer for each one. You can still decline later if your plans change.',
           })
       outbox.push({
+        kind: 'requests', batch: JSON.stringify(list.flatMap(x=>x.ids).sort()),
         to: email,
         first,
         subject: one ? `You've been asked to serve: ${one.title}, ${one.day}` : `You've been asked to serve at ${list.length} services`,
@@ -432,7 +440,8 @@ Deno.serve(async (req: Request) => {
   }
 
   // ---- 3. The week ahead: one email a week. ----
-  if (dry === 'weekly' || (!dry && (await claim('weekly')))) {
+  const weeklyClaim = dry ? null : await claim('weekly')
+  if (dry === 'weekly' || weeklyClaim || hasRetry('weekly')) {
     const mark = outbox.length
     for (const { p, email, first } of reachable()) {
       const rows = agenda(p, now, now + 7 * 86400000)
@@ -447,7 +456,8 @@ Deno.serve(async (req: Request) => {
         url: `${appUrl}#/services/mine`,
         note: 'This is the only reminder for the week. If you can no longer make one of these, please decline it in the app so your leader knows.',
       })
-      outbox.push({ to: email, first, subject: `Your week at ${church}: ${rows.length} ${rows.length === 1 ? 'date' : 'dates'}`, ...mail })
+      if (!dry && !weeklyClaim && !retryBatch('weekly',email)) continue
+      outbox.push({ kind:'weekly', batch:weeklyClaim ? String(job('weekly')?.due) : String(retryBatch('weekly',email)), to: email, first, subject: `Your week at ${church}: ${rows.length} ${rows.length === 1 ? 'date' : 'dates'}`, ...mail })
     }
     if (dry) return preview(outbox)
     counts.weekly = outbox.length - mark
@@ -456,14 +466,27 @@ Deno.serve(async (req: Request) => {
 
   if (outbox.length && !mailer) return json({ status: 'no-mailer', ...counts })
   for (const o of outbox) {
+    const {data:ticket,error:reservation} = await admin.rpc('reserve_mail',{kind:o.kind,cycle:o.batch,address:o.to})
+    if (reservation) return json({error:'Unable to reserve delivery'},503)
+    if (!ticket) continue
+    const record = async (state:string) => {
+      const {error} = await admin.from('mail_attempts').update({state}).eq('id',ticket)
+      if (error) console.error('Mail history unavailable',ticket)
+    }
     try {
       await mailer!.sendMail({ from, to: o.to, subject: o.subject, html: o.html, text: o.text })
     } catch (e) {
+      // A lost connection after SMTP acceptance is ambiguous. Never resend automatically.
+      await record(Number((e as {responseCode?:number}).responseCode) >= 400 ? 'failed' : 'unknown')
       console.error('email failed', o.to.replace(/^[^@]*/, '…'), (e as Error).message)
       counts.failed++
       continue
     }
-    if (o.marks?.length) await admin.from('reminders_sent').upsert(o.marks)
+    await record('accepted')
+    if (o.marks?.length) {
+      const {error} = await admin.from('reminders_sent').upsert(o.marks)
+      if (error) return json({error:'Request sent but receipt not saved'},503)
+    }
   }
   return json({ status: 'ok', hold: !requestsOpen, ...counts })
 })

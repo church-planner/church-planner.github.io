@@ -1,3 +1,4 @@
+import { optionalRoles } from '../logic/roster'
 import { useState } from 'react'
 import { t } from '../i18n'
 import { remove, uid, update, useDB } from '../store'
@@ -18,7 +19,7 @@ export default function TeamEditor({ team, onClose }: { team: Team; onClose: () 
   const isNew = !db.teams.some((x) => x.id === team.id)
   const [name, setName] = useState(team.name)
   const [lines, setLines] = useState<Line[]>(() =>
-    team.positions.map((p) => ({ key: uid(), was: p, name: p, always: !team.optional?.includes(p) })),
+    team.positions.map((p) => ({ key: uid(), was: p, name: p, always: !optionalRoles(team).includes(p) })),
   )
   const [adding, setAdding] = useState('')
   const [error, setError] = useState('')
@@ -36,7 +37,7 @@ export default function TeamEditor({ team, onClose }: { team: Team; onClose: () 
     const role = adding.trim()
     if (!role) return
     if (lines.some((l) => l.name.trim().toLowerCase() === role.toLowerCase())) return setError(t('That role is already in this team.'))
-    setLines((list) => [...list, { key: uid(), was: '', name: role, always: true }])
+    setLines((list) => [...list, { key: uid(), was: '', name: role, always: name.trim().toLowerCase() !== 'service' }])
     setAdding('')
     setError('')
   }

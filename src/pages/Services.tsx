@@ -1,9 +1,10 @@
+import TimingWarning from './TimingWarning'
 import { RotationPreview } from './Rotation'
 import { useState } from 'react'
 import { useIsAdmin } from '../auth'
 import { locale, t } from '../i18n'
-import { daysUntil, groupPlans, planSummary, takePlans, type PlanGroup } from '../logic/services'
-import { openSpots, roster } from '../logic/roster'
+import { daysUntil, groupPlans, planSummary, serviceTiming, takePlans, type PlanGroup } from '../logic/services'
+import { openSpots, optionalRoles, roster } from '../logic/roster'
 import { remove, save, uid, update, useDB } from '../store'
 import type { Assignment, Plan, Team } from '../types'
 import { Empty, Field, Header, Modal, fmtTime, formData, today } from '../ui'
@@ -56,8 +57,10 @@ function Row({ p, meId, admin, teams, past }: { p: Plan; meId?: string; admin: b
         <strong>{p.title}</strong>
         <span className="muted small">
           {day} · {p.time ? fmtTime(p.time) : t('Time to be confirmed')}
-          {mine && mine.status !== 'pending' ? ` · ${t('You: {role}', { role: mine.position })}` : ''}
+          {mine ? ` · ${t('You: {role}', { role: mine.position })}` : ''}
+          {!admin && mine && p.callTime && ` · ${t('Meeting time {time}', { time: fmtTime(p.callTime) })}`}
         </span>
+        {admin && !past && <TimingWarning timing={serviceTiming(p)} />}
       </span>
       <span className="svc-side">
       {mine?.status === 'pending' && <span className="badge pending">{t('Answer needed')}</span>}
@@ -101,7 +104,8 @@ function Groups({ groups, meId, admin, teams, past }: { groups: PlanGroup[]; meI
 }
 
 /** The very next service, large, with where it stands. */
-function NextUp({ p, meId, admin }: { p: Plan; meId?: string; admin: boolean }) {
+function NextUp({ p, meId, admin, teams }: { p: Plan; meId?: string; admin: boolean; teams: Team[] }) {
+  const open = admin ? openSpots(roster(p, teams)) : 0
   const d = new Date(p.date + 'T00:00')
   const s = planSummary(p)
   const mine = mineOn(p, meId)
@@ -125,9 +129,11 @@ function NextUp({ p, meId, admin }: { p: Plan; meId?: string; admin: boolean }) 
         </span>
         <span className="facts-line">
           {mine && <span className="fact you">{mine.status === 'pending' ? t('Answer needed') : t('You: {role}', { role: mine.position })}</span>}
-          {s.confirmed > 0 && <span className="fact ok">{t('{n} confirmed', { n: s.confirmed })}</span>}
-          {s.pending > 0 && <span className="fact wait">{t('{n} waiting', { n: s.pending })}</span>}
-          {s.declined > 0 && <span className="fact bad">{t('{n} declined', { n: s.declined })}</span>}
+          {admin && s.confirmed > 0 && <span className="fact ok">{t('{n} confirmed', { n: s.confirmed })}</span>}
+          {admin && s.pending > 0 && <span className="fact wait">{t('{n} waiting', { n: s.pending })}</span>}
+          {admin && s.declined > 0 && <span className="fact bad">{t('{n} declined', { n: s.declined })}</span>}
+          {open > 0 && s.total > 0 && <span className="fact wait">{t('{n} open', {n:open})}</span>}
+          {admin && <TimingWarning timing={serviceTiming(p)} />}
           {s.total === 0 && admin && <span className="fact wait">{t('No one scheduled')}</span>}
           <span className={`fact${s.songs || !admin ? '' : ' wait'}`}>{s.songs ? t('{n} songs', { n: s.songs }) : t('No songs yet')}</span>
         </span>
@@ -174,7 +180,11 @@ export default function Services() {
   // What an admin still has to sort out in the next three weeks: nobody scheduled, open spots, a decline, or no songs.
   const needsWork = (p: Plan) => {
     const s = planSummary(p)
-    return daysUntil(p.date, today()) <= 21 && (s.total === 0 || s.declined > 0 || s.songs === 0 || openSpots(roster(p, db.teams)) > 0)
+    if (daysUntil(p.date, today()) > 21) return false
+    const missingSong = p.items.some(i => i.type === 'song' && !i.songId)
+    const away = p.assignments.some(a => a.status !== 'declined' &&
+      db.people.find(x => x.id === a.personId)?.unavailable?.includes(p.date))
+    return !s.total || !s.songs || missingSong || away || !!serviceTiming(p).difference || openSpots(roster(p, db.teams)) > 0
   }
   const toFix = admin ? all.filter(needsWork) : []
   const upcoming = fixing ? toFix : all
@@ -229,7 +239,7 @@ export default function Services() {
         )}
       </div>
 
-      {next && <NextUp p={next} meId={meId} admin={admin} />}
+      {next && <NextUp teams={db.teams} p={next} meId={meId} admin={admin} />}
 
       <div className="stack">
         {view === 'mine' ? (
@@ -271,7 +281,7 @@ export default function Services() {
                 {x.positions.length ? (
                   <span className="role-chips">
                     {x.positions.map((p) => (
-                      <span key={p} className={x.optional?.includes(p) ? 'fact sometimes' : 'fact'} title={x.optional?.includes(p) ? t('Only when needed') : undefined}>{p}</span>
+                      <span key={p} className={optionalRoles(x).includes(p) ? 'fact sometimes' : 'fact'} title={optionalRoles(x).includes(p) ? t('Only when needed') : undefined}>{p}</span>
                     ))}
                   </span>
                 ) : (
@@ -280,7 +290,7 @@ export default function Services() {
               </li>
             ))}
           </ul>
-          {db.teams.some((x) => x.optional?.length) && <p className="muted small team-key">{t('Dashed roles are filled only when needed.')}</p>}
+          {db.teams.some((x) => optionalRoles(x).length) && <p className="muted small team-key">{t('Dashed roles are filled only when needed.')}</p>}
           <button className="admin-only" style={{ margin: '.2rem 1rem 1rem' }} onClick={() => setTeam({ id: uid(), name: '', positions: [] })}>
             + {t('Add team')}
           </button>

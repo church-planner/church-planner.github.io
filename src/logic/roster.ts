@@ -13,6 +13,20 @@ export interface TeamRoster {
   slots: Slot[]
 }
 
+// The app creates Service roles as people lead individual items. They are not a
+// checklist for every plan. An explicit Team Editor selection takes precedence.
+export function optionalRoles(team: Team) {
+  return team.optional ?? (team.name.trim().toLowerCase() === 'service' ? team.positions : [])
+}
+
+export function addServiceRoles(team: Team, roles: string[]) {
+  for (const role of roles) {
+    if (team.positions.includes(role)) continue
+    team.positions.push(role)
+    team.optional?.push(role)
+  }
+}
+
 /**
  * A service's schedule laid out role by role: every role of every team, with who holds it,
  * so a role nobody has taken (or that someone declined) shows up as an open spot.
@@ -23,11 +37,12 @@ export function rotationTeams(plan: Pick<Plan, 'assignments'> & { micTeam?: stri
     : team)
 }
 
-export function roster(plan: Pick<Plan, 'assignments'>, teams: Team[]): TeamRoster[] {
+export function roster(plan: Pick<Plan, 'assignments' | 'requiredRoles' | 'micTeam'>, teams: Team[]): TeamRoster[] {
   const out: TeamRoster[] = rotationTeams(plan, teams).map((team) => {
     const mine = plan.assignments.filter((a) => a.teamId === team.id)
     // A role filled only now and then shows up only on the services where someone holds it.
-    const positions = team.positions.filter((p) => !team.optional?.includes(p) || mine.some((a) => a.position === p))
+    const required = requiredFor(plan, team)
+    const positions = team.positions.filter((p) => required.includes(p) || mine.some((a) => a.position === p))
     for (const a of mine) if (!positions.includes(a.position)) positions.push(a.position)
     return {
       teamId: team.id,
@@ -55,3 +70,7 @@ export function roster(plan: Pick<Plan, 'assignments'>, teams: Team[]): TeamRost
 }
 
 export const openSpots = (teams: TeamRoster[]) => teams.reduce((n, t) => n + t.slots.filter((s) => s.open).length, 0)
+
+export function requiredFor(plan: Pick<Plan,'requiredRoles'>, team: Team) {
+  return plan.requiredRoles?.[team.id] ?? team.positions.filter(p => !optionalRoles(team).includes(p))
+}

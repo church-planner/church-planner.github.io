@@ -105,9 +105,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      <NotificationPrompt />
 
-      <Announcements />
 
       <div className="two-col overview">
         <div className="stack">
@@ -253,12 +251,14 @@ export default function Dashboard() {
 
         <div className="stack">
           {admin && <Attention plans={upcoming} />}
+          <Announcements />
 
           <button className="home-more-toggle" aria-expanded={more} onClick={() => setMore(!more)}>
             {more ? t('Show less') : t('More: chat, contributions, days off, birthdays')}
           </button>
           <div className={more ? 'home-more open' : 'home-more'}>
           <ChatTeaser />
+          <NotificationPrompt />
 
           {admin ? (
             <>
@@ -291,12 +291,15 @@ export default function Dashboard() {
 /** What an administrator should deal with first, nearest service first. */
 function Attention({ plans }: { plans: Plan[] }) {
   const db = useDB()
-  const lines = attentionLines(plans, db.people, today()).map((l) => ({
+  const lines = attentionLines(plans, db.people, today(), 14, db.teams).map((l) => ({
     plan: l.plan,
     tone: l.tone,
     edit: l.edit,
     text:
-      (l.kind === 'declined'
+      (l.kind === 'vacancies' ? t('{n} open', {n:l.count})
+        : l.kind === 'short' ? t('{n} min unplanned',{n:l.count})
+        : l.kind === 'long' ? t('{n} min over',{n:l.count})
+        : l.kind === 'declined'
         ? l.count === 1 ? t('1 person declined') : t('{n} people declined', { n: l.count })
         : l.kind === 'pending'
           ? l.count === 1 ? t('1 person has not answered') : t('{n} people have not answered', { n: l.count })

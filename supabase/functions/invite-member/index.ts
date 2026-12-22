@@ -103,8 +103,13 @@ Deno.serve(async (req: Request) => {
       const email = String(p.email ?? '').trim().toLowerCase()
       if (p.status === 'inactive' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || have.has(email)) continue
       have.add(email)
+      const {data:ticket,error} = await admin.rpc('reserve_mail',{kind:'access',cycle:JSON.stringify(due),address:email})
+      if (error) return json({error:'Unable to reserve invitation'},503)
+      if (!ticket) continue
       const result = await invite(admin, email)
-      if ('error' in result || !result.emailed) counts.failed++
+      const failed = 'error' in result || !result.emailed
+      await admin.from('mail_attempts').update({state:failed?'unknown':'accepted'}).eq('id',ticket)
+      if (failed) counts.failed++
       else counts.invited++
     }
     return json({ status: 'ok', ...counts })

@@ -1,3 +1,5 @@
+import RequiredRoles from './RequiredRoles'
+import { addServiceRoles } from '../logic/roster'
 import { useState } from 'react'
 import { supabase } from '../cloud'
 import { t } from '../i18n'
@@ -5,7 +7,7 @@ import { flushNow, uid, update, useDB } from '../store'
 import type { Assignment, Plan, PlanItem, Song } from '../types'
 import { Field, Modal, byName, fullName, toast, today } from '../ui'
 
-/** Roles every service needs that belong to no music team. They live in a team called "Service". */
+/** Additional roles that belong to no music team. They live in a team called "Service". */
 const SERVICE_TEAM = 'Service'
 const SERVICE_ROLES = ['Prayer', 'Scripture Reading', 'Preacher', 'Altar call', 'Announcements', 'Offering', 'Closing']
 /** The role that leads each part of the usual order. The preacher is the one who shares the message. */
@@ -85,6 +87,7 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
   const [songIds, setSongIds] = useState<string[]>([])
   const [songLead, setSongLead] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [requiredRoles, setRequiredRoles] = useState<NonNullable<Plan['requiredRoles']>>({})
   const [like, setLike] = useState('')
   const [open, setOpen] = useState<string[]>([''])
   const serviceTeam = db.teams.find((x) => x.name === SERVICE_TEAM)
@@ -116,12 +119,26 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
     // The next free day of that weekday: skip the weeks where this service is already planned.
     let next = nextSameWeekday(x.date)
     for (let i = 0; i < 104 && db.plans.some((y) => y.date === next && y.title.trim() === x.title.trim()); i++) next = shiftDate(next, 7)
+    // Keep the microphone layout when reusing a Sunday plan, without changing other teams.
+    const micId = x.micTeam ?? last?.micTeam
+    if (micId && x.micTeam !== last?.micTeam) {
+      const positions = x.micTeam ? Array.from({length:6}, (_,i) => 'Mic '+(i+1))
+        : db.teams.find(team=>team.id===micId)?.positions ?? []
+      setRows(previous => {
+        const current = previous.filter(row=>row.teamId===micId)
+        const next = positions.map(position=> current.find(row=>row.position===position) ??
+          {key:uid(),teamId:micId,position,personId:''})
+        const extra = current.filter(row=>row.personId && !positions.includes(row.position))
+        return [...previous.filter(row=>row.teamId!==micId), ...next, ...extra]
+      })
+    }
     setLike(x.id)
     setTitle(x.title)
     setDate(next)
     setTime(x.time)
     setEndTime(x.endTime || (x.time ? addMinutes(x.time, 120) : ''))
     setEndTouched(!!x.endTime)
+    setRequiredRoles(x.requiredRoles ?? {})
     setCallTime(x.callTime ?? '')
     const reh = x.times?.find((y) => y.date && y.date <= x.date)
     setRehDate(reh ? shiftDate(next, daysApart(x.date, reh.date)) : '')
@@ -161,10 +178,10 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
       const needed = [...new Set([...SERVICE_ROLES, ...chosen.filter((r) => !r.teamId).map((r) => r.position.trim())])]
       const extra: Assignment[] = songOnly.map((personId) => ({ id: uid(), personId, teamId: '', position: 'Song lead', status: 'pending' }))
       if (!service) d.teams.push((service = { id: uid(), name: SERVICE_TEAM, positions: needed }))
-      else service.positions = [...new Set([...service.positions, ...needed])]
+      else addServiceRoles(service, needed)
       const assignments: Assignment[] = chosen.map((r) => ({ id: uid(), personId: r.personId, teamId: r.teamId || service!.id, position: r.position.trim(), status: 'pending' }))
       const plan: Plan = {
-        id, date, time, endTime, callTime, title: title.trim(), series: '',
+        id, date, time, endTime, callTime, requiredRoles, micTeam:last?.micTeam, title: title.trim(), series: '',
         items: order
           ? usualOrder(minutesBetween(time, endTime), picked, who)
           : picked.map((s) => ({ id: uid(), type: 'song' as const, title: s.song.title, songId: s.song.id, minutes: 5, notes: '', ...(s.leadId ? { leadId: s.leadId } : {}) })),
@@ -257,6 +274,7 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
               <button type="button" className="ghost sm" onClick={sameTeam}>{t('Same team as last time')}</button>
             )}
           </div>
+          <RequiredRoles plan={{assignments:[],requiredRoles,micTeam:last?.micTeam}} teams={db.teams} onChange={setRequiredRoles} />
           {groupIds.map((teamId) => {
             const list = rows.filter((r) => r.teamId === teamId)
             const n = list.filter((r) => r.personId).length

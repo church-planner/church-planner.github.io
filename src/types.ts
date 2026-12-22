@@ -80,6 +80,8 @@ export interface PlanTime {
 }
 
 export interface Plan {
+  /** Overrides the default required roles for selected teams on this service only. */
+  requiredRoles?: Record<string, string[]>
   micTeam?: string
   id: string
   date: string

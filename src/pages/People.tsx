@@ -1,3 +1,4 @@
+import { attendanceSummary } from '../logic/attendanceSummary'
 import Screening from './Screening'
 import { useState } from 'react'
 import { useIsAdmin } from '../auth'
@@ -338,7 +339,7 @@ function PersonDetail({ id }: { id: string }) {
   const ahead = byPlan.filter((x) => x.plan.date >= now)
   const coming = ahead.filter((x) => x.status !== 'declined')
   const waiting = ahead.filter((x) => x.status === 'pending').length
-  const served = byPlan.filter((x) => x.plan.date < now && x.status !== 'declined').length
+  const attendance = attendanceSummary(db.checkins, p.id, now)
   const groups = db.groups.filter((g) => g.memberIds.includes(p.id))
   const away = (p.unavailable ?? []).filter((d) => d >= now).sort()
   const hasBirth = /^\d{4}-\d{2}-\d{2}$/.test(p.birthdate)
@@ -382,7 +383,7 @@ function PersonDetail({ id }: { id: string }) {
           <div className="person-stats">
             <span><b>{coming.length}</b><small>{t('Coming up')}</small></span>
             <span className={waiting ? 'wait' : undefined}><b>{waiting}</b><small>{t('To answer')}</small></span>
-            <span><b>{served}</b><small>{t('Served before')}</small></span>
+            <span><b>{attendance.service.attended}</b><small>{t('Attended')}</small></span>
           </div>
         </div>
         <div className="song-actions">
@@ -396,6 +397,20 @@ function PersonDetail({ id }: { id: string }) {
       <div className="two-col">
         <div className="card">
           <h2>{t('Serving')}</h2>
+          {admin && (
+            <details>
+              <summary>{t('Attendance and responses')}</summary>
+              <dl className="kv person-kv">
+                <span><dt>{t('Upcoming accepted')}</dt><dd>{ahead.filter(x => x.status === 'confirmed').length}</dd></span>
+                <span><dt>{t('Upcoming declined')}</dt><dd>{ahead.filter(x => x.status === 'declined').length}</dd></span>
+                <span><dt>{t('Services attended')}</dt><dd>{attendance.service.attended} / {attendance.service.recorded}</dd></span>
+                <span><dt>{t('Rehearsals attended')}</dt><dd>{attendance.rehearsal.attended} / {attendance.rehearsal.recorded}</dd></span>
+                <span><dt>{t('Last service attended')}</dt><dd>{attendance.service.last ? fmtDate(attendance.service.last) : '—'}</dd></span>
+                <span><dt>{t('Days away ahead')}</dt><dd>{away.length}</dd></span>
+              </dl>
+              <p className="muted small">{t('Only marked sessions count. Late arrivals count as attended.')}</p>
+            </details>
+          )}
           {ahead.length === 0 && <p className="muted">{t('Not scheduled')}</p>}
           {ahead.slice(0, 6).map(({ plan, roles, status }) => (
             <a key={plan.id} className="use-row" href={`#/services/${plan.id}`}>
