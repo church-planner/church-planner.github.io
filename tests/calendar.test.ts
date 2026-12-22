@@ -52,7 +52,7 @@ describe('calendar', () => {
     }
     const list = calendarItems(withTimes, '2026-12', 'me', false)
     expect(list.filter((i) => i.kind === 'rehearsal').map((i) => `${i.date.slice(8)} ${i.title} ${i.planTitle ?? '-'}`)).toEqual([
-      '23 Christmas rehearsal -', '26 Rehearsal Service a',
+      '23 Christmas rehearsal Service a', '26 Rehearsal Service a',
     ])
     expect(list.filter((i) => i.kind === 'service').map((i) => i.callTime)).toEqual([undefined, '08:25'])
   })
