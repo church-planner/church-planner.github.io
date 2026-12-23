@@ -110,7 +110,24 @@ export default function NewPlan({ onClose }: { onClose: () => void }) {
   }
   const [rows, setRows] = useState<Row[]>(() => [
     ...[...new Set([...SERVICE_ROLES, ...(serviceTeam?.positions ?? [])])].map((position) => ({ key: uid(), teamId: '', position, personId: usually(serviceTeam, position) })),
-    ...db.teams.filter((x) => x.name !== SERVICE_TEAM).flatMap((team) => team.positions.map((position) => ({ key: uid(), teamId: team.id, position, personId: usually(team, position) }))),
+    ...db.teams.filter((x) => x.name !== SERVICE_TEAM).flatMap((team) => {
+      const filled = team.positions.map((position) => ({ key: uid(), teamId: team.id, position, personId: usually(team, position) }))
+      if (!/^vocal/i.test(team.name.trim())) return filled
+      // Every singer is scheduled on every service; they decline for themselves if they need a rest.
+      // Each takes the part they last sang, and anyone left over shares a part (two tenors, say).
+      const singers = db.people.filter((x) => x.status === 'member' && db.groups.some((g) => /^singer/i.test(g.name.trim()) && g.memberIds.includes(x.id)))
+      const lastPart = (id: string) =>
+        [...db.plans].sort((a, b) => b.date.localeCompare(a.date))
+          .flatMap((pl) => pl.assignments.filter((a) => a.personId === id && a.teamId === team.id && team.positions.includes(a.position)))[0]?.position ?? ''
+      const left = singers.filter((x) => !filled.some((r) => r.personId === x.id))
+      for (const row of filled) {
+        if (row.personId) continue
+        const i = left.findIndex((x) => lastPart(x.id) === row.position)
+        if (i >= 0) row.personId = left.splice(i, 1)[0].id
+      }
+      for (const row of filled) if (!row.personId && left.length && !left.some((x) => lastPart(x.id))) row.personId = left.shift()!.id
+      return [...filled, ...left.map((x) => ({ key: uid(), teamId: team.id, position: lastPart(x.id) || team.positions[team.positions.length - 1] || '', personId: x.id }))]
+    }),
   ])
 
   const people = db.people.filter((p) => p.status === 'member').sort(byName)

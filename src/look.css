@@ -147,3 +147,58 @@ button.primary::after, .btn.primary::after {
   .next-date.sm, .date-tile, .service-date { transition:transform .3s var(--ease); }
   :is(a, li, .card):hover > :is(.next-date.sm, .date-tile, .service-date) { transform:rotate(2deg) scale(1.05); }
 }
+
+/* ---------- Attendance: a dark scoreboard with a ring, coloured answers that stamp into place ---------- */
+.att-summary.team-band { display:flex; flex-wrap:nowrap; align-items:center; gap:1.1rem; padding:1.1rem 1.2rem 1.1rem 1.5rem; margin-bottom:1rem; position:relative; overflow:hidden; }
+.att-summary.team-band > * { order:0 !important; }
+.att-summary.team-band .grow { display:grid; gap:.3rem; min-width:0; flex:1 1 auto; }
+.att-summary .eyebrow { color:#ffffffc7; font-size:.7rem; }
+.att-title { font-family:var(--display); font-stretch:80%; font-weight:800; font-size:1.35rem; line-height:1.1; color:#fff; }
+.att-ring { --w:104px; flex:none; width:var(--w); height:var(--w); border-radius:50%; display:grid; place-items:center; position:relative; }
+.att-ring > span { width:calc(var(--w) - 20px); height:calc(var(--w) - 20px); border-radius:50%; background:#1b1612; display:grid; place-content:center; grid-auto-flow:column; align-items:baseline; color:#fff; font-size:inherit; }
+.att-ring b { font-family:var(--display); font-stretch:80%; font-weight:800; font-size:2.2rem; line-height:1; color:#fff; }
+.att-ring small { font-size:.95rem; font-weight:700; color:#ffffffa6; }
+.att-summary.team-band .facts { margin:.2rem 0 0; display:flex; flex-wrap:wrap; gap:.3rem; }
+.att-summary.team-band .facts span { flex:none; font-size:.76rem; font-weight:700; padding:.2rem .55rem; border-radius:999px; background:#ffffff1f; color:#fff; }
+.att-summary.team-band .facts .att-present { background:#35c27a; color:#06301c; }
+.att-summary.team-band .facts .att-late { background:#f0b232; color:#3a2600; }
+.att-summary.team-band .facts .att-absent { background:#ef5a4c; color:#fff; }
+.att-summary.team-band .facts .att-excused { background:#8fa3c7; color:#10203a; }
+.att-summary.team-band .att-future { margin:0; color:#ffffffb8; }
+.att-summary.team-band .att-clear { justify-self:start; color:#fff; background:#ffffff1a; }
+.attendance .sheet li.att-head { display:flex; align-items:center; gap:.6rem; font-family:var(--display); font-stretch:80%; font-size:.95rem; letter-spacing:.04em; color:var(--ink); }
+.attendance .sheet li.att-head::after { content:''; flex:1; height:2px; border-radius:1px; background:linear-gradient(90deg, var(--accent), transparent); }
+.attendance .sheet li.att-row { position:relative; border-radius:12px; transition:background .3s var(--ease); }
+.attendance .sheet li.att-row.marked { background:color-mix(in srgb, var(--sunken) 55%, transparent); padding-inline:.5rem; margin-block:.2rem; border-top-color:transparent; }
+.attendance .seg.small button:not(.on)::before { content:''; display:inline-block; width:8px; height:8px; margin-right:.35rem; border-radius:50%; background:#35c27a; vertical-align:middle; }
+.attendance .seg.small button:nth-child(2):not(.on)::before { background:#f0b232; }
+.attendance .seg.small button:nth-child(3):not(.on)::before { background:#ef5a4c; }
+.attendance .seg.small button:nth-child(4):not(.on)::before { background:#8fa3c7; }
+.attendance .seg.small button.on.att-present { background:#35c27a; color:#06301c; }
+.attendance .seg.small button.on.att-late { background:#f0b232; color:#3a2600; }
+.attendance .seg.small button.on.att-absent { background:#ef5a4c; color:#fff; }
+.attendance .seg.small button.on.att-excused { background:#8fa3c7; color:#10203a; }
+@media (max-width:640px) { .att-ring { --w:88px; } .att-ring b { font-size:1.8rem; } .att-title { font-size:1.15rem; } }
+@property --sweep { syntax:'<angle>'; inherits:false; initial-value:360deg; }
+.att-summary.team-band .grow > * { order:0 !important; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes a-unspin { from { transform:rotate(120deg); } to { transform:none; } }
+  @keyframes a-sweep { from { --sweep:0deg; } to { --sweep:360deg; } }
+  @keyframes a-stamp { 0% { transform:scale(1.5) rotate(-8deg); opacity:0; } 60% { transform:scale(.94) rotate(2deg); opacity:1; } 100% { transform:none; } }
+  @keyframes a-spin { from { transform:rotate(-120deg) scale(.8); opacity:0; } to { transform:none; opacity:1; } }
+  .attendance .seg.small button.on { animation:a-stamp .38s var(--ease) both; }
+  .att-ring { animation:a-spin .9s var(--ease) both; }
+  .att-ring > span { animation:a-unspin .9s var(--ease) both; }
+  .att-ring { -webkit-mask:conic-gradient(#000 var(--sweep), transparent 0); mask:conic-gradient(#000 var(--sweep), transparent 0); animation:a-spin .9s var(--ease) both, a-sweep 1.1s .15s var(--ease) both; }
+  .att-ring b { animation:t-pop .5s .5s var(--ease) both; }
+  .att-summary .facts span { animation:t-pop .4s var(--ease) both; }
+  .attendance .sheet li.att-head::after { transform-origin:left center; animation:t-grow .9s .2s var(--ease) both; }
+  /* Every page: its blocks arrive in sequence rather than together */
+  .page > * { animation-fill-mode:both; }
+  .page > :nth-child(2) { animation-delay:70ms; }
+  .page > :nth-child(3) { animation-delay:140ms; }
+  .page > :nth-child(4) { animation-delay:210ms; }
+  .page > :nth-child(5) { animation-delay:280ms; }
+  .page > :nth-child(n+6) { animation-delay:340ms; }
+  .attendance .sheet > li.att-row { animation:t-rise .45s var(--ease) both; }
+}

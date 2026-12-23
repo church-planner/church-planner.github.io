@@ -67,6 +67,17 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
   const expected = roster.filter((p) => !roleOf.size || roleOf.has(p.id))
   const here = count('present') + count('late')
   const unmarked = roster.filter((p) => !marks.has(p.id)).length
+  const RING: Record<string, string> = { present: '#35c27a', late: '#f0b232', absent: '#ef5a4c', excused: '#8fa3c7' }
+  const ring = (() => {
+    const total = Math.max(1, roster.length)
+    let at = 0
+    const stops = STATUSES.filter(([s]) => count(s) > 0).map(([s]) => {
+      const from = at
+      at += (count(s) / total) * 360
+      return `${RING[s]} ${from}deg ${at}deg`
+    })
+    return `conic-gradient(${[...stops, `rgba(255,255,255,.16) ${at}deg 360deg`].join(', ')})`
+  })()
 
   const mark = (personIds: string[], status: AttendanceStatus | null) => {
     if (!session) return
@@ -123,20 +134,16 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
           </div>
 
           {roster.length > 0 && (
-            <div className="card att-summary">
+            <div className="att-summary team-band">
               <div className="att-big">
-                <span className="eyebrow">{session.date === today() ? t('Today') : fmtDate(session.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-                <div className="big-total">
-                  {here}
-                  <small>/{expected.length}</small>
-                </div>
-                <div className="muted small">{t('on time or late')}</div>
+                {/* A ring that fills, one colour per answer, as the roll is taken. */}
+                <span className="att-ring" style={{ background: ring }} role="img" aria-label={`${here}/${expected.length}`}>
+                  <span><b>{here}</b><small>/{expected.length}</small></span>
+                </span>
               </div>
               <div className="grow">
-                <span className="staff-meter tall" aria-hidden="true">
-                  {STATUSES.map(([s]) => count(s) > 0 && <i key={s} className={`att-${s}`} style={{ flexGrow: count(s) }} />)}
-                  {unmarked > 0 && <i className="none" style={{ flexGrow: unmarked }} />}
-                </span>
+                <span className="eyebrow">{session.date === today() ? t('Today') : fmtDate(session.date, { weekday: 'short', month: 'short', day: 'numeric' })} · {t('on time or late')}</span>
+                <strong className="att-title">{session.title}</strong>
                 <div className="facts">
                   {STATUSES.filter(([s]) => count(s) > 0).map(([s, label]) => (
                     <span key={s} className={`att-${s}`}>
