@@ -849,3 +849,58 @@ form.new-plan { counter-reset:step; }
   .team-editor .role-lines button.ghost.sm:active { transform:scale(.8); }
 }
 .team-editor .form-actions .primary { justify-content:center; text-align:center; }
+
+/* ---------- My schedule: answers first on an amber strip, role tags, a status edge on every row; days away as month tickets ---------- */
+.svc-group .my-list > .my-row { counter-increment:svc; position:relative; }
+.my-waiting > .svc-head { background:linear-gradient(120deg, #17130f, #2b241d 60%, color-mix(in srgb, #f0b232 55%, #17130f)); }
+.my-waiting > .svc-head::before { background:#f0b232; }
+.my-waiting > .svc-head > span { display:flex; align-items:center; gap:.5rem; }
+.my-waiting > .svc-head > span::before { content:''; width:9px; height:9px; border-radius:50%; background:#f0b232; }
+.my-waiting > .svc-head .primary { background:#f0b232 !important; color:#3a2600 !important; border:0; border-radius:999px; }
+.card.svc-group.my-waiting::after { display:none; }
+.my-row { box-shadow:inset 4px 0 0 var(--line); }
+.my-row.pending { box-shadow:inset 4px 0 0 #f0b232; background:color-mix(in srgb, #f0b232 6%, transparent); }
+.my-row.confirmed { box-shadow:inset 4px 0 0 #35c27a; }
+.my-row.declined { box-shadow:inset 4px 0 0 #ef5a4c; opacity:.8; }
+.my-row > .date-tile { transform:rotate(-4deg); text-decoration:none; }
+.my-row:nth-child(even) > .date-tile { transform:rotate(3deg); }
+.my-row.confirmed > .date-tile { background:#1b1612; box-shadow:2px 2px 0 #35c27a; }
+.my-row.confirmed > .date-tile :is(small, strong) { color:#fff; }
+.my-row.pending > .date-tile { box-shadow:2px 2px 0 #f0b232; }
+.my-row > .grow > a { text-decoration:none; color:var(--ink); }
+.my-row > .grow > a strong { font-family:var(--display); font-stretch:84%; font-weight:800; font-size:1.15rem; }
+.my-row .serve-as { display:inline-block; padding:.08rem .55rem; margin-right:.15rem; border-radius:6px 999px 999px 6px; background:#1b1612; color:#fff; font-family:var(--display); font-stretch:86%; font-weight:700; font-size:.85rem; }
+.my-row .respond .primary { border-radius:999px; background:#1b1612; color:#fff; border:0; }
+.my-row .respond .danger { border-radius:999px; }
+.card.blockouts { overflow:hidden; border-radius:20px 20px 20px 6px; }
+.card.blockouts > .spread:first-child { position:relative; margin:-1.25rem -1.25rem .9rem; padding:.6rem 1rem .55rem 1.2rem; background:#1b1612; }
+.card.blockouts > .spread:first-child::before { content:''; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--sun, var(--accent)); }
+.card.blockouts > .spread:first-child .label { color:#fff; font-family:var(--display); font-stretch:80%; font-weight:800; font-size:1rem; letter-spacing:.04em; }
+.blockouts .month-reply { border:0; border-radius:14px 14px 14px 4px; background:var(--sunken); box-shadow:inset 4px 0 0 var(--accent); }
+.blockouts .month-reply strong { font-family:var(--display); font-stretch:84%; font-weight:800; font-size:1.1rem; }
+.blockouts .month-reply button { border-radius:999px; }
+.blockouts .blockout-add { font-family:var(--display); font-stretch:80%; font-weight:800; font-size:.9rem; letter-spacing:.05em; color:var(--ink); }
+.blockouts .blockout-form input { border-radius:12px 12px 12px 4px; }
+.blockouts .blockout-form .primary { border-radius:999px; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes m-wait { 0%, 100% { box-shadow:0 0 0 0 #f0b23299; } 50% { box-shadow:0 0 0 7px transparent; } }
+  .my-waiting > .svc-head { background-size:220% 220%; animation:t-drift 12s ease-in-out infinite alternate; }
+  .my-waiting > .svc-head > span::before { animation:m-wait 1.8s ease-in-out infinite; }
+  .my-row { animation:t-rise .45s var(--ease) both; transition:transform .25s var(--ease), background .25s var(--ease); }
+  .my-list > .my-row:nth-child(2) { animation-delay:70ms; }
+  .my-list > .my-row:nth-child(3) { animation-delay:140ms; }
+  .my-list > .my-row:nth-child(4) { animation-delay:210ms; }
+  .my-list > .my-row:nth-child(5) { animation-delay:280ms; }
+  .my-list > .my-row:nth-child(6) { animation-delay:350ms; }
+  .my-row:hover { transform:translateX(4px); }
+  .my-row > .date-tile { transition:transform .3s var(--ease); }
+  .my-row:hover > .date-tile { transform:rotate(0) scale(1.1); }
+  .my-row .serve-as { animation:t-pop .4s .25s var(--ease) both; }
+  .my-row .badge.confirmed { animation:a-stamp .4s .3s var(--ease) both; }
+  .my-row .respond button { transition:transform .15s var(--ease), background .2s var(--ease); }
+  .my-row .respond button:active { transform:scale(.93); }
+  .blockouts .month-reply { animation:t-rise .45s var(--ease) both; }
+  .blockouts .month-reply:nth-child(2) { animation-delay:80ms; }
+}
+.card.blockouts { padding:1.1rem; }
+.card.blockouts > .spread:first-child { margin:-1.1rem -1.1rem .9rem; }
