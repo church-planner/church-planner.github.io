@@ -1827,3 +1827,19 @@ main .page:has(> .card.hero) a.rehearsal-strip > span:last-child { flex:none; di
   .card.blockouts .month-reply button:active, .card.blockouts .blockout-list li button.ghost:active { transform:scale(.93); }
   .card.blockouts .blockout-list li { animation:t-rise .4s var(--ease) both; }
 }
+
+/* ---------- Phone: a swiped page slides in from the side it was pulled from ---------- */
+@keyframes sw-next { from { opacity:.2; transform:translateX(46px); } to { opacity:1; transform:none; } }
+@keyframes sw-back { from { opacity:.2; transform:translateX(-46px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-swipe='next'] main { animation:sw-next .32s var(--ease) both; }
+  html[data-swipe='back'] main { animation:sw-back .32s var(--ease) both; }
+}
+
+/* ---------- Phone: a swiped page slides in from the side it was pulled from ---------- */
+@keyframes sw-next { from { opacity:.2; transform:translateX(46px); } to { opacity:1; transform:none; } }
+@keyframes sw-back { from { opacity:.2; transform:translateX(-46px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-swipe='next'] main { animation:sw-next .32s var(--ease) both; }
+  html[data-swipe='back'] main { animation:sw-back .32s var(--ease) both; }
+}

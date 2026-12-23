@@ -18,6 +18,7 @@ const csp = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
+  'upgrade-insecure-requests',
 ].join('; ')
 
 const securityHeaders = (): Plugin => ({
