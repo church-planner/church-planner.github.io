@@ -785,3 +785,67 @@ form.new-plan { counter-reset:step; }
 }
 .svc-row .answer-due { margin-left:.4rem; }
 .page > .stack > details.teams-fold[open] > summary { margin-bottom:.8rem; }
+
+/* ---------- Teams and positions: numbered team cards with a dark heading, role tags; the editor as numbered role cards ---------- */
+.teams-fold .team-cards { counter-reset:team; display:grid; gap:.8rem; padding-inline:.9rem; }
+.teams-fold .team-cards > li { counter-increment:team; position:relative; overflow:hidden; padding:0 0 .85rem; border:0; border-radius:16px 16px 16px 5px; background:var(--sunken); box-shadow:inset 0 0 0 1px var(--line); }
+.teams-fold .team-cards > li > .spread { position:relative; padding:.5rem .6rem .5rem 3.3rem; background:linear-gradient(120deg, #17130f, #2b241d 70%, color-mix(in srgb, var(--accent) 45%, #17130f)); color:#fff; }
+.teams-fold .team-cards > li > .spread::before { content:counter(team, decimal-leading-zero); position:absolute; left:.7rem; top:50%; translate:0 -50%; font-family:var(--display); font-stretch:78%; font-weight:800; font-size:1.7rem; line-height:1; color:transparent; -webkit-text-stroke:1.2px var(--sun, #e8c9a0); }
+.teams-fold .team-cards > li > .spread strong { color:#fff; font-family:var(--display); font-stretch:82%; font-weight:800; font-size:1.25rem; letter-spacing:.02em; text-transform:uppercase; }
+.teams-fold .team-cards > li > .spread button { background:#ffffff1f; color:#fff; border:0; border-radius:999px; }
+.teams-fold .team-cards .role-chips { display:flex; flex-wrap:wrap; gap:.4rem; padding:.8rem .8rem 0; counter-reset:role; }
+.teams-fold .team-cards .role-chips .fact { counter-increment:role; padding:.3rem .7rem; border-radius:6px 999px 999px 6px; background:#fff; color:var(--ink); font-family:var(--display); font-stretch:86%; font-weight:700; font-size:.95rem; box-shadow:inset 3px 0 0 var(--accent), 0 0 0 1px var(--line); }
+.teams-fold .team-cards .role-chips .fact.sometimes { background:transparent; box-shadow:inset 3px 0 0 color-mix(in srgb, var(--accent) 40%, transparent); border:1px dashed color-mix(in srgb, var(--ink) 30%, transparent); color:var(--muted); }
+.teams-fold .team-cards .role-chips .fact b { font-family:var(--body, inherit); font-stretch:100%; font-weight:600; font-size:.82rem; color:var(--ink); }
+.teams-fold .team-cards > li::after { content:counter(role) ' roles'; }
+.teams-fold .team-cards > li::after { content:none; }
+.teams-fold .team-key { margin:.2rem .9rem 0; padding:.4rem .7rem; border-left:4px solid var(--accent); border-radius:4px 10px 10px 4px; background:var(--sunken); }
+.teams-fold > button.admin-only { margin:.8rem .9rem 1rem; border-radius:999px; background:#1b1612; color:#fff; border:0; }
+.modal:has(form.team-editor) > .modal-head { position:relative; overflow:hidden; margin:-1.4rem -1.5rem 1.1rem; padding:1.1rem 1.2rem 1.1rem 1.6rem; border-radius:var(--r-lg, 18px) var(--r-lg, 18px) 0 0; color:#fff; background:linear-gradient(120deg, #17130f, #2b241d 65%, color-mix(in srgb, var(--accent) 50%, #17130f)); background-size:220% 220%; }
+.modal:has(form.team-editor) > .modal-head::before { content:''; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--sun, var(--accent)); }
+.modal:has(form.team-editor) > .modal-head h2 { color:#fff; font-size:1.6rem; text-transform:uppercase; }
+.modal:has(form.team-editor) > .modal-head button { color:#fff; background:#ffffff1f; border-radius:50%; }
+.team-editor > .field input { font-family:var(--display); font-stretch:84%; font-weight:800; font-size:1.25rem; border-radius:12px 12px 12px 4px; }
+.team-editor .label { font-family:var(--display); font-stretch:80%; font-weight:800; font-size:.95rem; letter-spacing:.05em; color:var(--ink); }
+.team-editor .role-lines { counter-reset:line; display:grid; gap:.6rem; }
+.team-editor .role-lines > li { counter-increment:line; position:relative; padding:.7rem .7rem .7rem 2.9rem; border:0; border-radius:14px 14px 14px 4px; background:var(--sunken); box-shadow:inset 4px 0 0 var(--accent); }
+.team-editor .role-lines > li::before { content:counter(line, decimal-leading-zero); position:absolute; left:.75rem; top:.95rem; width:1.7rem; height:1.7rem; display:grid; place-items:center; border-radius:50%; background:#1b1612; color:#fff; font-family:var(--display); font-stretch:80%; font-weight:800; font-size:.75rem; }
+.team-editor .role-lines > li > input { font-family:var(--display); font-stretch:86%; font-weight:700; font-size:1.05rem; background:#fff; }
+.team-editor .role-lines > li:has(.every input:checked) { background:color-mix(in srgb, #35c27a 9%, #fff); box-shadow:inset 4px 0 0 #35c27a; }
+.team-editor .role-lines .every span { font-weight:700; }
+.team-editor .role-lines select { border-radius:10px; background-color:#fff; }
+.team-editor .role-add { padding:.6rem; border:1px dashed color-mix(in srgb, var(--ink) 25%, transparent); border-radius:14px 14px 14px 4px; }
+.team-editor .role-add button { border-radius:999px; background:#1b1612; color:#fff; border:0; }
+.team-editor .role-add button:disabled { opacity:.35; }
+.team-editor .form-actions .primary { border-radius:999px; min-width:8rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .teams-fold[open] .team-cards > li { animation:t-rise .45s var(--ease) both; }
+  .teams-fold[open] .team-cards > li:nth-child(2) { animation-delay:70ms; } .teams-fold[open] .team-cards > li:nth-child(3) { animation-delay:140ms; } .teams-fold[open] .team-cards > li:nth-child(n+4) { animation-delay:210ms; }
+  .teams-fold[open] .team-cards > li > .spread { background-size:220% 220%; animation:t-drift 14s ease-in-out infinite alternate; }
+  .teams-fold[open] .team-cards > li > .spread::before { animation:t-pop .5s .25s var(--ease) both; }
+  .teams-fold[open] .team-cards .role-chips .fact { animation:t-pop .35s var(--ease) both; transition:transform .2s var(--ease); }
+  .teams-fold[open] .team-cards .role-chips .fact:nth-child(1) { animation-delay:250ms; }
+  .teams-fold[open] .team-cards .role-chips .fact:nth-child(2) { animation-delay:300ms; }
+  .teams-fold[open] .team-cards .role-chips .fact:nth-child(3) { animation-delay:350ms; }
+  .teams-fold[open] .team-cards .role-chips .fact:nth-child(4) { animation-delay:400ms; }
+  .teams-fold[open] .team-cards .role-chips .fact:nth-child(5) { animation-delay:450ms; }
+  .teams-fold[open] .team-cards .role-chips .fact:nth-child(6) { animation-delay:500ms; }
+  .teams-fold[open] .team-cards .role-chips .fact:nth-child(7) { animation-delay:550ms; }
+  .teams-fold[open] .team-cards .role-chips .fact:nth-child(8) { animation-delay:600ms; }
+  .teams-fold .team-cards .role-chips .fact:hover { transform:translateY(-2px) rotate(-1.5deg); }
+  .modal:has(form.team-editor) { animation:n-up .45s var(--ease) both; }
+  .modal:has(form.team-editor) > .modal-head { animation:t-drift 16s ease-in-out infinite alternate; }
+  .modal:has(form.team-editor) > .modal-head h2 { animation:t-title .6s .1s var(--ease) both; }
+  .team-editor .role-lines > li { animation:t-rise .4s var(--ease) both; transition:background .25s var(--ease), box-shadow .25s var(--ease); }
+  .team-editor .role-lines > li:nth-child(2) { animation-delay:50ms; }
+  .team-editor .role-lines > li:nth-child(3) { animation-delay:100ms; }
+  .team-editor .role-lines > li:nth-child(4) { animation-delay:150ms; }
+  .team-editor .role-lines > li:nth-child(5) { animation-delay:200ms; }
+  .team-editor .role-lines > li:nth-child(6) { animation-delay:250ms; }
+  .team-editor .role-lines > li:nth-child(7) { animation-delay:300ms; }
+  .team-editor .role-lines > li:nth-child(8) { animation-delay:350ms; }
+  .team-editor .role-lines > li::before { animation:t-pop .4s .2s var(--ease) both; }
+  .team-editor .role-lines button.ghost.sm { transition:transform .15s var(--ease); }
+  .team-editor .role-lines button.ghost.sm:active { transform:scale(.8); }
+}
+.team-editor .form-actions .primary { justify-content:center; text-align:center; }
