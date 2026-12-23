@@ -2539,3 +2539,27 @@ main .member-main, main .member-main strong { color:var(--ink); }
   .top-actions .top-search { width:34px; }
   .sidebar:not(.open) .brand { padding-right:11.6rem!important; font-size:.74rem; line-height:1.1; gap:.5rem; }
 }
+
+/* Groups: the same dark band as People, with faces and a serving line beneath */
+.group-grid { gap:1.1rem; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); }
+.group-card2 { display:flex; flex-direction:column; overflow:hidden; border-radius:16px; background:var(--surface, #fff); color:var(--ink); text-decoration:none;
+  box-shadow:0 1px 2px #17130f14, 0 6px 18px #17130f12; transition:transform .18s ease, box-shadow .18s ease; }
+.group-card2:hover { transform:translateY(-2px); box-shadow:0 2px 4px #17130f1a, 0 12px 26px #17130f24; }
+.group-card2:active { transform:translateY(0) scale(.995); }
+.group-card2 .team-band { border-radius:0; align-items:center; }
+.group-card2 .team-band h2 { flex:1 1 auto; }
+.group-card2 .team-band span { flex:1 1 100%; }
+.team-band .yours { font-style:normal; font-size:.66rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:.2rem .5rem; border-radius:6px; background:#fff; color:#17130f; white-space:nowrap; }
+.group-body { display:grid; gap:.8rem; padding:1rem 1.2rem 1.1rem; }
+.group-faces { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:.7rem .5rem; }
+.group-faces li { width:58px; display:grid; justify-items:center; gap:.25rem; text-align:center; }
+.group-faces .avatar { width:48px; height:48px; font-size:.95rem; font-weight:700; }
+.group-faces small { font-size:.74rem; line-height:1.15; color:var(--ink); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.group-serving { display:grid; gap:.3rem; }
+.group-serving small { font-size:.82rem; font-weight:650; color:var(--muted); }
+.meter-line { display:block; height:6px; border-radius:3px; background:var(--sunken); overflow:hidden; }
+.meter-line i { display:block; height:100%; border-radius:3px; background:var(--accent); }
+.group-card2 .group-facts:empty { display:none; }
+
+.team-band { background:linear-gradient(120deg, #17130f, #2b241d 70%, color-mix(in srgb, var(--accent) 45%, #17130f)); }
+.group-serving small { color:#5f574e; }

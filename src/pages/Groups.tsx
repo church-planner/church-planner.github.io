@@ -53,43 +53,48 @@ export default function Groups() {
               const members = g.memberIds.map(person).filter((p) => p !== undefined)
               const last = [...g.sessions].sort((a, b) => b.date.localeCompare(a.date))[0]
               const mine = !!meId && g.memberIds.includes(meId)
+              const leader = g.leaderId ? person(g.leaderId) : undefined
+              const serving = members.filter((p) => on.has(p.id)).length
               return (
-                <a key={g.id} className={`card group-card${mine ? ' mine' : ''}`} href={`#/groups/${g.id}`}>
-                  <div className="group-top">
-                    <div className="grow">
-                      {mine && <span className="eyebrow">{t('Your group')}</span>}
-                      <h2>{g.name}</h2>
-                    </div>
-                    <span className="group-count"><b>{members.length}</b><small>{members.length === 1 ? t('member') : t('members')}</small></span>
-                  </div>
-                  {members.length === 0 ? (
-                    <p className="muted small">{t('No members yet.')}</p>
-                  ) : (
-                    <div className="group-people">
-                      <div className="avatar-stack">
-                        {members.slice(0, 6).map((p) => (
-                          <Avatar key={p.id} name={fullName(p)} photo={p.photo} />
+                <a key={g.id} className="group-card2" href={`#/groups/${g.id}`}>
+                  <header className="team-band">
+                    <h2>{g.name}</h2>
+                    {mine && <em className="yours">{t('Your group')}</em>}
+                    <span>
+                      {members.length === 1 ? t('1 person') : t('{n} people', { n: members.length })}
+                      {leader ? ` · ${t('Led by {name}', { name: fullName(leader) })}` : ''}
+                    </span>
+                  </header>
+                  <div className="group-body">
+                    {members.length === 0 ? (
+                      <p className="muted small">{t('No members yet.')}</p>
+                    ) : (
+                      <ul className="group-faces">
+                        {/* The leader stands first. */}
+                        {[...members].sort((x, y) => Number(y.id === g.leaderId) - Number(x.id === g.leaderId)).slice(0, 8).map((p) => (
+                          <li key={p.id}>
+                            <Avatar name={fullName(p)} photo={p.photo} />
+                            <small>{(p.firstName || fullName(p)).replace(/^(min\.|bishop|pastor|rev\.)\s+/i, '').split(' ')[0]}</small>
+                          </li>
                         ))}
-                        {members.length > 6 && <span className="avatar more">+{members.length - 6}</span>}
+                        {members.length > 8 && <li><span className="avatar more">+{members.length - 8}</span></li>}
+                      </ul>
+                    )}
+                    {next && members.length > 0 && (serving > 0 || !g.outsideChoir) && (
+                      <div className="group-serving">
+                        <span className="meter-line"><i style={{ width: `${(serving / members.length) * 100}%` }} /></span>
+                        <small>{t('{n} of {m} serving {date}', { n: serving, m: members.length, date: fmtDate(next.date, { weekday: 'short', month: 'short', day: 'numeric' }) })}</small>
                       </div>
-                      <span className="group-names">{members.map((p) => p.firstName || fullName(p)).join(', ')}</span>
+                    )}
+                    <div className="group-facts">
+                      {admin && !leader && members.length > 0 && <span className="fact wait">{t('No leader yet')}</span>}
+                      {(g.meetingDay || g.location) && <span className="fact">{[g.meetingDay, g.location].filter(Boolean).join(' · ')}</span>}
+                      {last && (
+                        <span className="fact">
+                          {t('Last met {date}', { date: fmtDate(last.date, { month: 'short', day: 'numeric' }) })} · {t('{n} of {m} present', { n: last.presentIds.length, m: members.length })}
+                        </span>
+                      )}
                     </div>
-                  )}
-                  <div className="group-facts">
-                    {g.leaderId && person(g.leaderId)
-                      ? <span className="fact">{t('Led by {name}', { name: fullName(person(g.leaderId)) })}</span>
-                      : admin && members.length > 0 && <span className="fact wait">{t('No leader yet')}</span>}
-                    {next && members.length > 0 && (
-                      <span className={`fact ${members.every((p) => on.has(p.id)) ? 'ok' : ''}`}>
-                        {t('{n} of {m} serving {date}', { n: members.filter((p) => on.has(p.id)).length, m: members.length, date: fmtDate(next.date, { weekday: 'short', month: 'short', day: 'numeric' }) })}
-                      </span>
-                    )}
-                    {(g.meetingDay || g.location) && <span className="fact">{[g.meetingDay, g.location].filter(Boolean).join(' · ')}</span>}
-                    {last && (
-                      <span className="fact">
-                        {t('Last met {date}', { date: fmtDate(last.date, { month: 'short', day: 'numeric' }) })} · {t('{n} of {m} present', { n: last.presentIds.length, m: members.length })}
-                      </span>
-                    )}
                   </div>
                 </a>
               )
