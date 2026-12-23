@@ -233,10 +233,13 @@ function AdminCotisations() {
         </button>
       </Header>
 
-      <CorrectionHistory key={prefix} month={prefix} fmt={fmt}/>
-      <div className="card dues-top">
+      <div className="dues-top team-band">
        <div className="sheet-summary">
-        <div>
+        <span className="att-ring" role="img" aria-label={t('{n} of {m}', { n: contributed, m: roster.length })}
+          style={{ background: `conic-gradient(#35c27a 0deg ${(contributed / Math.max(1, roster.length)) * 360}deg, rgba(255,255,255,.16) 0deg 360deg)` }}>
+          <span><b>{contributed}</b><small>/{roster.length}</small></span>
+        </span>
+        <div className="dues-figure">
           <span className="eyebrow">
             {t(MONTHS[Number(month) - 1])} {year}
           </span>
@@ -244,21 +247,10 @@ function AdminCotisations() {
           <small>{t('{n} amounts recorded',{n:saved.size})}</small>
           {changes.length > 0 && <div className="muted small">{t('after saving')}</div>}
         </div>
-        <div className="muted" style={{ textAlign: 'right' }}>
-          <div>
-            <strong style={{ color: 'var(--ink)' }}>
-              {t('{n} of {m}', { n: contributed, m: roster.length })}
-            </strong>{' '}
-            {t('contributed')}
-          </div>
-          <span className="staff-meter" aria-hidden="true" style={{ margin: '.35rem 0 .35rem auto' }}>
-            {contributed > 0 && <i className="ok" style={{ flexGrow: contributed }} />}
-            {roster.length - contributed > 0 && <i className="none" style={{ flexGrow: roster.length - contributed }} />}
-          </span>
-          <div className="small">
-            {t('{year} so far: {total}', { year, total: fmt(yearTotal) })}
-          </div>
-        </div>
+       </div>
+       <div className="facts dues-facts">
+         <span className={contributed ? 'att-present' : ''}>{t('{n} of {m}', { n: contributed, m: roster.length })} {t('contributed')}</span>
+         <span>{t('{year} so far: {total}', { year, total: fmt(yearTotal) })}</span>
        </div>
         <YearBars totals={byMonth} month={month} onPick={(mm) => mm !== month && switchTo(() => setMonth(mm))} fmt={fmt} />
       </div>
@@ -306,7 +298,7 @@ function AdminCotisations() {
                 const value = parse(shown(p.id))
                 const changed = changes.some((c) => c.p.id === p.id)
                 return (
-                  <li key={p.id} className={changed ? 'changed' : ''}>
+                  <li key={p.id} className={`${changed ? 'changed' : ''}${(value ?? 0) > 0 ? ' paid' : ''}`}>
                     <Avatar name={fullName(p)} photo={p.photo} />
                     <label className="grow dues-name" htmlFor={`amt-${p.id}`}>
                       {fullName(p)}
@@ -341,6 +333,8 @@ function AdminCotisations() {
           </>
         )}
       </div>
+
+      <CorrectionHistory key={prefix} month={prefix} fmt={fmt}/>
 
       {waiting && !saving && (
         <p className="notice" role="status">
