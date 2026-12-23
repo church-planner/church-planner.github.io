@@ -72,9 +72,11 @@ function PeopleList() {
   const needle = q.trim().toLowerCase()
   const list = db.people
     .filter((p) => status === 'all' || p.status === status)
-    .filter((p) => filter === 'all' || (filter === 'noemail' ? p.status !== 'inactive' && !p.email.trim() : groups.find((g) => g.id === filter)?.memberIds.includes(p.id)))
+    .filter((p) => filter === 'all' || (filter === 'waiting' ? !!serving.get(p.id)?.pending : filter === 'scheduled' ? serving.has(p.id) : filter === 'noemail' ? p.status !== 'inactive' && !p.email.trim() : groups.find((g) => g.id === filter)?.memberIds.includes(p.id)))
     .filter((p) => !needle || `${fullName(p)} ${p.email} ${p.phone} ${partOf(p)} ${groupsOf(p).map((g) => g.name).join(' ')}`.toLowerCase().includes(needle))
     .sort((x, y) => Number(x.status === 'inactive') - Number(y.status === 'inactive') || byName(x, y))
+  const waitingCount = db.people.filter((p) => serving.get(p.id)?.pending).length
+  const scheduledCount = db.people.filter((p) => serving.has(p.id)).length
   const mixed = db.people.some((p) => p.status !== 'member')
   const tabs: [string, string, number][] = [['all', t('All'), db.people.length], ...groups.slice(0, 4).map((g): [string, string, number] => [g.id, g.name, g.memberIds.filter((id) => db.people.some((p) => p.id === id)).length])]
   if (admin && noEmail > 0) tabs.push(['noemail', t('No email'), noEmail])
@@ -100,6 +102,19 @@ function PeopleList() {
       {inviting && <InviteToJoin onClose={() => setInviting(false)} />}
 
       {admin && <Screening />}
+      {db.people.length > 0 && (
+        <div className="my-summary people-summary">
+          <button type="button" className={`next${filter === 'all' ? ' on' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
+            <b>{db.people.length}</b><small>{t('People')}</small>
+          </button>
+          <button type="button" className={`yes${filter === 'scheduled' ? ' on' : ''}`} aria-pressed={filter === 'scheduled'} onClick={() => setFilter(filter === 'scheduled' ? 'all' : 'scheduled')}>
+            <b>{scheduledCount}</b><small>{t('Scheduled')}</small>
+          </button>
+          <button type="button" className={`${waitingCount ? 'ask' : 'zero'}${filter === 'waiting' ? ' on' : ''}`} aria-pressed={filter === 'waiting'} onClick={() => setFilter(filter === 'waiting' ? 'all' : 'waiting')}>
+            <b>{waitingCount}</b><small>{t('To answer')}</small>
+          </button>
+        </div>
+      )}
       <div className="song-tools">
         <div className="search">
           <Icon name="search" size={16} />
@@ -160,7 +175,7 @@ function PeopleList() {
                             </small>
                             {next ? (
                               <small className={`face-next ${next.pending ? 'wait' : 'on'}`}>
-                                {t('Next: {date} · {role}', { date: fmtDate(next.date, { month: 'short', day: 'numeric' }), role: next.position })}
+                                <i>{fmtDate(next.date, { month: 'short', day: 'numeric' })}</i>{next.position}
                               </small>
                             ) : (
                               p.status !== 'inactive' && <small className="face-next">{t('Not scheduled')}</small>
