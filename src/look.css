@@ -1636,3 +1636,46 @@ main a.library-link span:last-child { flex:none; display:grid; place-items:cente
 }
 
 .playlist-grid .playlist .eyebrow::before { display:inline-block !important; flex:none; position:static; width:8px; height:8px; min-width:8px; margin:0; border-radius:50%; background:var(--src, var(--sun)) !important; transform:none; opacity:1; }
+
+/* ---------- Home, next pass: dark rehearsal band, numbered attention rows, one-line answers, dark More pill ---------- */
+main .page:has(> .card.hero) a.rehearsal-strip { background:linear-gradient(120deg, #17130f, #2b241d 65%, color-mix(in srgb, #f0b232 30%, #17130f)); color:#fff; border-radius:20px 20px 20px 6px; min-height:72px; box-shadow:0 16px 34px -22px #000; }
+main .page:has(> .card.hero) a.rehearsal-strip svg { color:#f0b232; }
+main .page:has(> .card.hero) a.rehearsal-strip small { color:#f0b232; font-weight:800; font-size:.68rem; letter-spacing:.14em; text-transform:uppercase; }
+main .page:has(> .card.hero) a.rehearsal-strip strong { color:#fff; }
+main .page:has(> .card.hero) a.rehearsal-strip > span:last-child { flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#f0b232; color:#1b1612; font-weight:800; }
+.page:has(> .card.hero) .card.coordinator { border-radius:22px 22px 22px 8px; }
+.page:has(> .card.hero) .coordinator .staff-meter.tall { height:12px; border-radius:6px; }
+.page:has(> .card.hero) .needs { counter-reset:need; }
+.page:has(> .card.hero) .needs a.plan-row { counter-increment:need; position:relative; }
+.page:has(> .card.hero) .needs a.plan-row > span:last-child { flex:none; display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:#1b1612; color:#fff; font-size:0; }
+.page:has(> .card.hero) .needs a.plan-row > span:last-child::before { content:counter(need); font-family:var(--display); font-stretch:80%; font-weight:800; font-size:.85rem; }
+.page:has(> .card.hero) .needs a.plan-row.next > span:last-child { background:#ef5a4c; }
+.page:has(> .card.hero) .card.setlist { border-radius:22px 22px 22px 8px; }
+.page:has(> .card.hero) .setlist .picks .pick { border-radius:10px 10px 10px 3px; }
+.page:has(> .card.hero) .card:has(> .items > li > .respond) .items > li { border-radius:14px 14px 14px 4px; }
+.page:has(> .card.hero) .items > li > .respond { flex-wrap:wrap; gap:.4rem; align-items:center; }
+.page:has(> .card.hero) .items > li > .respond .badge { border-radius:6px 999px 999px 6px; }
+.page:has(> .card.hero) .items > li > .respond button { min-height:38px; padding:.3rem .8rem; font-size:.7rem; }
+.page:has(> .card.hero) .items > li > .respond button.ghost { background:#1b1612; color:#fff; border:0; }
+.page:has(> .card.hero) .announce-head button { border-radius:999px; background:#1b1612; color:#fff; border:0; }
+.page:has(> .card.hero) .home-more-toggle { width:100%; min-height:60px; border:0; border-radius:20px 20px 20px 6px; background:linear-gradient(120deg, #17130f, #2b241d 65%, color-mix(in srgb, var(--accent) 50%, #17130f)); color:#fff; box-shadow:inset 6px 0 0 var(--sun, var(--accent)); text-align:left; padding:.8rem 1.1rem .8rem 1.5rem; }
+/* ---------- Services, next pass: pill New plan, thicker meters, tidier chips ---------- */
+.page:has(> .svc-tools) .page-head .row button.primary { border-radius:999px; }
+.page:has(> .svc-tools) .svc-tools .fix-chip { border-radius:6px 999px 999px 6px; }
+.page:has(> .svc-tools) .card.next-up { border-radius:24px 24px 24px 8px; }
+.page:has(> .svc-tools) .card.next-up .next-actions a.btn { border-radius:999px; }
+.page:has(> .svc-tools) .card.svc-group { border-radius:22px 22px 22px 8px; }
+.page:has(> .svc-tools) .svc-row .staffing small { font-family:var(--display); font-stretch:80%; font-weight:800; font-size:.95rem; }
+.page:has(> .svc-tools) .svc-row .answer-due { border-radius:6px 999px 999px 6px; }
+@media (max-width:860px) {
+  .page:has(> .svc-tools) .svc-row .svc-side { width:100%; justify-content:space-between; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page:has(> .card.hero) .needs a.plan-row > span:last-child { transition:transform .25s var(--ease); }
+  .page:has(> .card.hero) .needs a.plan-row:hover > span:last-child { transform:scale(1.12); }
+  .page:has(> .card.hero) .home-more-toggle { transition:transform .2s var(--ease); }
+  .page:has(> .card.hero) .home-more-toggle:active { transform:scale(.97); }
+  .page:has(> .card.hero) .items > li > .respond button:active { transform:scale(.94); }
+  .page:has(> .svc-tools) .card.next-up .next-actions a.btn { transition:transform .2s var(--ease); }
+  .page:has(> .svc-tools) .card.next-up .next-actions a.btn:active { transform:scale(.96); }
+}
