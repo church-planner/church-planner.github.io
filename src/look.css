@@ -738,3 +738,50 @@ form.new-plan { counter-reset:step; }
 }
 .modal:has(form.new-plan) > .modal-head { margin:-1.4rem -1.5rem 1.1rem; border-radius:var(--r-lg, 18px) var(--r-lg, 18px) 0 0; }
 @media (max-width:640px) { .modal:has(form.new-plan) > .modal-head { margin:-1.4rem -1.5rem 1rem; } }
+
+/* ---------- Services list, second pass: dark tabs, a count on each month, a dated rail, bolder staffing, dark folds ---------- */
+.svc-tools .seg { background:#1b1612; border-radius:999px; padding:4px; }
+.svc-tools .seg button { color:#ffffffb8; border-radius:999px; }
+.svc-tools .seg button.on { background:var(--sun, #e8c9a0); color:#1b1612; box-shadow:none; }
+.svc-tools .fix-chip { background:#1b1612; color:#fff; border:0; }
+.svc-tools .fix-chip .count { background:#f0b232; color:#3a2600; }
+.card.svc-group { position:relative; counter-reset:svc; border-radius:20px 20px 20px 6px; }
+.svc-group > .svc-row { counter-increment:svc; position:relative; }
+.card.svc-group::after { content:counter(svc); position:absolute; top:.5rem; right:.8rem; min-width:1.7rem; height:1.7rem; padding:0 .4rem; display:grid; place-items:center; border-radius:999px; background:var(--sun, #e8c9a0); color:#1b1612; font-family:var(--display); font-stretch:82%; font-weight:800; font-size:.85rem; }
+.svc-group > .svc-row::before { content:''; position:absolute; left:calc(1rem + 24px); top:0; bottom:0; width:2px; background:color-mix(in srgb, var(--accent) 22%, transparent); z-index:0; }
+.svc-group > .svc-head + .svc-row::before { top:50%; }
+.svc-group > .svc-row:last-child::before { bottom:50%; }
+.svc-group > .svc-head + .svc-row:last-child::before { display:none; }
+.svc-row > .date-tile { position:relative; z-index:1; transform:rotate(-4deg); }
+.svc-row:nth-child(odd) > .date-tile { transform:rotate(3deg); }
+.svc-row.mine { box-shadow:inset 4px 0 0 var(--accent); }
+.svc-row.mine > .date-tile { background:#1b1612; color:#fff; box-shadow:2px 2px 0 var(--accent); }
+.svc-row.mine > .date-tile :is(small, strong) { color:#fff; }
+.svc-row .answer-due { display:inline-block; margin-top:.25rem; padding:.12rem .55rem; border-radius:999px; background:#ef5a4c; color:#fff; font-size:.72rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; }
+.svc-row .staff-meter { height:10px; border-radius:5px; min-width:4.2rem; }
+.svc-row .staffing small { font-family:var(--display); font-stretch:82%; font-weight:800; font-size:.95rem; color:var(--ink); font-variant-numeric:tabular-nums; }
+.svc-row .ready-chip { border-radius:6px 999px 999px 6px; font-weight:700; }
+.page > .stack > details.teams-fold { border-radius:16px 16px 16px 5px; overflow:hidden; }
+.page > .stack > details.teams-fold > summary { position:relative; background:#1b1612; color:#fff; padding-left:1.2rem; }
+.page > .stack > details.teams-fold > summary::before { content:''; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--sun, var(--accent)); }
+.page > .stack > details.teams-fold > summary strong { color:#fff; font-family:var(--display); font-stretch:82%; font-weight:800; font-size:1.1rem; }
+.page > .stack > details.teams-fold > summary .muted { color:#ffffffb0 !important; }
+.page > .stack > details.teams-fold > summary::after { width:1.7rem; height:1.7rem; display:grid; place-items:center; border-radius:50%; background:var(--sun, #e8c9a0); color:#1b1612; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes l-due { 0%, 100% { box-shadow:0 0 0 0 #ef5a4c80; } 50% { box-shadow:0 0 0 6px transparent; } }
+  @keyframes l-rail { from { transform:scaleY(0); } to { transform:scaleY(1); } }
+  .svc-tools .seg button { transition:background .3s var(--ease), color .3s var(--ease), transform .2s var(--ease); }
+  .svc-tools .seg button:active { transform:scale(.94); }
+  .svc-tools .seg button.on { animation:t-pop .35s var(--ease) both; }
+  .card.svc-group::after { animation:t-pop .45s .35s var(--ease) both; }
+  .svc-group > .svc-row::before { transform-origin:top center; animation:l-rail .7s .25s var(--ease) both; }
+  .svc-row > .date-tile { transition:transform .3s var(--ease); }
+  .svc-row:hover > .date-tile { transform:rotate(0) scale(1.1); }
+  .svc-row .answer-due { animation:l-due 2s ease-in-out infinite; }
+  .svc-row .ready-chip { animation:t-pop .4s .3s var(--ease) both; }
+  .page > .stack > details.teams-fold > summary::after { transition:transform .3s var(--ease); }
+  .page > .stack > details.teams-fold[open] > summary::after { transform:rotate(180deg); }
+  .page > .stack > details.teams-fold[open] > :not(summary) { animation:n-open .35s var(--ease) both; }
+}
+.svc-row .answer-due { margin-left:.4rem; }
+.page > .stack > details.teams-fold[open] > summary { margin-bottom:.8rem; }
