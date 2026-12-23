@@ -1348,3 +1348,43 @@ form.new-plan { counter-reset:step; }
   .site-foot { margin-bottom:calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
   .site-foot .foot-base { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem; }
 }
+
+/* ---------- Contributions, second pass: pill pickers, dark tabs and fill bar, numbered rows with a status edge, dark fold ---------- */
+.page:has(> .dues-top) .page-head .row select { border-radius:999px; font-family:var(--display); font-stretch:86%; font-weight:700; }
+.page:has(> .dues-top) .page-head .row .export-dues { border:0; border-radius:50%; background:#1b1612; color:#fff; }
+.dues-top.team-band { border-radius:24px 24px 24px 8px; box-shadow:inset 6px 0 0 var(--sun, var(--accent)); }
+.dues-top .dues-facts span { border-radius:6px 999px 999px 6px; }
+.dues-top .year-bars button.on .m, .dues-top .year-bars button[aria-pressed="true"] .m { color:var(--sun, #e8c9a0); }
+.page:has(> .dues-top) > .card { border-radius:20px 20px 20px 6px; box-shadow:inset 5px 0 0 var(--accent); overflow:hidden; }
+.page:has(> .dues-top) .roster-tools .seg { background:#1b1612; border-radius:999px; padding:4px; }
+.page:has(> .dues-top) .roster-tools .seg button { color:#ffffffb8; border-radius:999px; background:transparent; }
+.page:has(> .dues-top) .roster-tools .seg button.on { background:var(--sun, #e8c9a0); color:#1b1612; box-shadow:none; }
+.page:has(> .dues-top) .roster-tools .seg button .count { background:transparent !important; color:var(--sun, #e8c9a0) !important; padding:0; min-width:0; }
+.page:has(> .dues-top) .roster-tools .seg button.on .count { background:#1b1612 !important; color:#fff !important; padding:0 .4rem; }
+.page:has(> .dues-top) .roster-tools input { border-radius:999px; }
+.page:has(> .dues-top) .fill-row { border:0; border-radius:14px 14px 14px 4px; background:#1b1612; color:#fff; box-shadow:inset 4px 0 0 var(--sun, var(--accent)); }
+.page:has(> .dues-top) .fill-row label { color:#fff; font-family:var(--display); font-stretch:86%; font-weight:700; }
+.page:has(> .dues-top) .fill-row .amount-box i { color:#ffffffb0; }
+.page:has(> .dues-top) .fill-row button { border:0; border-radius:999px; background:var(--sun, #e8c9a0); color:#1b1612; }
+.page:has(> .dues-top) .fill-row button:disabled { background:#ffffff1f; color:#ffffff80; }
+.page:has(> .dues-top) .sheet { counter-reset:due; }
+.page:has(> .dues-top) .sheet > li { counter-increment:due; position:relative; border:0; border-radius:14px 14px 14px 4px; background:var(--sunken); margin:.45rem 0 0; padding:.55rem .7rem; box-shadow:inset 4px 0 0 #1b161233; }
+.page:has(> .dues-top) .sheet > li.paid { background:color-mix(in srgb, #35c27a 12%, var(--sunken)); margin-inline:0; padding-inline:.7rem; border-radius:14px 14px 14px 4px; box-shadow:inset 4px 0 0 #35c27a; }
+.page:has(> .dues-top) .sheet > li .dues-name { font-weight:800; font-size:1.08rem; }
+.page:has(> .dues-top) .sheet > li .dues-name::before { content:counter(due, decimal-leading-zero); margin-right:.5rem; font-family:var(--display); font-stretch:78%; font-weight:800; font-size:.95rem; color:transparent; -webkit-text-stroke:1px #1b161270; }
+.page:has(> .dues-top) .sheet > li .amount-box input { border-radius:999px; font-family:var(--display); font-stretch:84%; font-weight:800; }
+.page:has(> .dues-top) > details.card > summary { display:flex; align-items:center; gap:.5rem; cursor:pointer; list-style:none; font-family:var(--display); font-stretch:84%; font-weight:800; text-transform:uppercase; letter-spacing:.03em; }
+.page:has(> .dues-top) > details.card > summary::-webkit-details-marker { display:none; }
+.page:has(> .dues-top) > details.card > summary::after { content:'+'; margin-left:auto; width:1.6rem; height:1.6rem; display:grid; place-items:center; border-radius:50%; background:#1b1612; color:#fff; }
+.page:has(> .dues-top) > details.card[open] > summary::after { content:'\2212'; }
+@media (prefers-reduced-motion: no-preference) {
+  .page:has(> .dues-top) .page-head .row .export-dues { transition:transform .2s var(--ease); }
+  .page:has(> .dues-top) .page-head .row .export-dues:hover { transform:translateY(2px); }
+  .page:has(> .dues-top) .roster-tools .seg button.on { animation:t-pop .35s var(--ease) both; }
+  .page:has(> .dues-top) .fill-row { animation:t-rise .45s .1s var(--ease) both; }
+  .page:has(> .dues-top) .sheet > li { transition:box-shadow .3s var(--ease), background .3s var(--ease); }
+  .page:has(> .dues-top) .sheet > li:focus-within { box-shadow:inset 6px 0 0 var(--accent); }
+  .page:has(> .dues-top) .sheet > li.paid:focus-within { box-shadow:inset 6px 0 0 #35c27a; }
+  .page:has(> .dues-top) > details.card > summary::after { transition:transform .3s var(--ease); }
+  .page:has(> .dues-top) > details.card[open] > summary::after { transform:rotate(180deg); }
+}
