@@ -19,8 +19,14 @@ export function Shell({ title, sub, children }: { title: string; sub?: string; c
         <div className="brand">
           <ChoirMark />
           <span>{church}</span>
+          <i className="auth-eq" aria-hidden="true"><b /><b /><b /><b /><b /></i>
         </div>
-        <p className="auth-quote">{t('One choir. One voice.')}</p>
+        <p className="auth-quote">
+          {t('One choir. One voice.').split(/(?<=\.)\s+/).map((line, i) => <span key={i} className={i % 2 ? 'out' : undefined}>{line}</span>)}
+        </p>
+        <div className="auth-ticker" aria-hidden="true">
+          <span>{[0, 1].map((k) => [t('Your schedule'), t('The songs'), t('The choir'), t('By invitation only')].map((w) => <em key={k + w}>{w}</em>))}</span>
+        </div>
         <ul className="auth-points">
           <li><b>{t('Your schedule')}</b>{t('See when you serve and answer in one tap.')}</li>
           <li><b>{t('The songs')}</b>{t('Listen and practise before the service.')}</li>
@@ -37,6 +43,7 @@ export function Shell({ title, sub, children }: { title: string; sub?: string; c
           </div>
         </div>
       </div>
+      <i className="auth-progress" aria-hidden="true" />
     </div>
   )
 }

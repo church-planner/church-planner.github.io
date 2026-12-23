@@ -1388,3 +1388,63 @@ form.new-plan { counter-reset:step; }
   .page:has(> .dues-top) > details.card > summary::after { transition:transform .3s var(--ease); }
   .page:has(> .dues-top) > details.card[open] > summary::after { transform:rotate(180deg); }
 }
+
+/* ---------- Sign-in, bolder pass: colours follow the photo, two-line headline with an outlined line, word ticker, dark glass card, photo timer ---------- */
+.auth-photo { animation:theme20 140s linear infinite; }
+.auth-photo .slides::after { background:radial-gradient(120% 80% at 15% 10%, transparent 0%, rgba(23,19,15,.55) 55%, rgba(23,19,15,.9) 100%), linear-gradient(180deg, rgba(23,19,15,.35), rgba(23,19,15,.75)); }
+.auth-photo .brand { max-width:none; }
+.auth-eq { display:inline-flex; align-items:flex-end; gap:3px; height:22px; margin-left:auto; padding-left:.8rem; }
+.auth-eq b { width:4px; height:100%; border-radius:2px; background:var(--sun, #e8c9a0); transform-origin:bottom; transform:scaleY(.4); }
+.auth-photo .auth-quote { display:grid; gap:.05em; background:none; -webkit-background-clip:border-box; background-clip:border-box; color:#fff; font-size:clamp(3rem,6vw,5.4rem); line-height:.9; max-width:none; }
+.auth-photo .auth-quote span { display:block; }
+.auth-photo .auth-quote span.out { color:transparent; -webkit-text-stroke:1.5px var(--sun, #e8c9a0); }
+.auth-ticker { position:relative; z-index:1; overflow:hidden; margin-inline:-1rem; padding:.55rem 0; background:#1b1612cc; border-block:1px solid #ffffff24; transform:rotate(-1.5deg); -webkit-mask:linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask:linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.auth-ticker > span { display:inline-flex; white-space:nowrap; }
+.auth-ticker em { font-style:normal; font-family:var(--display); font-stretch:78%; font-weight:800; font-size:.95rem; letter-spacing:.14em; text-transform:uppercase; color:#fff; padding-right:1.1rem; }
+.auth-ticker em::after { content:'\2726'; margin-left:1.1rem; color:var(--sun, #e8c9a0); }
+.auth-photo .auth-card { --surface:#17130fd9; --ink:#fff; --muted:#ffffffad; --line:#ffffff26; --sunken:#ffffff14; color-scheme:dark; color:#fff; background:#17130fd9; backdrop-filter:blur(18px) saturate(1.2); -webkit-backdrop-filter:blur(18px) saturate(1.2); border:1px solid #ffffff24; box-shadow:0 30px 80px rgba(0,0,0,.55), inset 6px 0 0 var(--sun, var(--accent)); }
+.auth-photo .auth-card h1 { color:#fff; font-size:2.7rem; }
+.auth-photo .auth-card h1::after { content:''; display:block; width:3rem; height:5px; margin-top:.5rem; border-radius:3px; background:var(--sun, #e8c9a0); }
+.auth-photo .auth-card .auth-sub { color:#ffffffb8; }
+.auth-photo .auth-card :is(label, .field > span, legend) { color:#ffffffd6; }
+.auth-photo .auth-card :is(input, select, textarea) { background:#ffffff12; border:1px solid #ffffff2e; color:#fff; }
+.auth-photo .auth-card :is(input, textarea)::placeholder { color:#ffffff70; }
+.auth-photo .auth-card :is(input, select, textarea):focus { border-color:var(--sun, #e8c9a0); box-shadow:0 0 0 3px color-mix(in srgb, var(--sun, #e8c9a0) 30%, transparent); outline:0; background:#ffffff1c; }
+.auth-photo .auth-card select option { background:#1b1612; color:#fff; }
+.auth-photo .auth-card :is(.forgot, .auth-links button, a) { color:var(--sun, #e8c9a0); }
+.auth-photo .auth-card .pw-toggle, .auth-photo .auth-card .show-password { color:var(--sun, #e8c9a0); background:transparent; }
+.auth-photo .auth-card form button.primary { background:var(--sun, #e8c9a0); color:#1b1612; font-family:var(--display); font-stretch:82%; font-weight:800; letter-spacing:.08em; }
+.auth-photo .auth-card form button:not(.primary):not(.forgot):not(.pw-toggle):not(.show-password) { color:#fff; }
+.auth-photo .auth-card :is(.muted, small, .small, .code-hint, p) { color:#ffffffb8; }
+.auth-card .invite-only { background:#ffffff12; border:1px dashed #ffffff3d; box-shadow:none; }
+.auth-photo .auth-card .invite-only b { color:#fff; }
+.auth .lang-switch { background:#ffffff14; }
+.auth-photo .auth-card .audition-form label.field > span:first-child::before { background:var(--sun, #e8c9a0); color:#1b1612; }
+.auth-progress { position:fixed; left:0; bottom:0; z-index:3; height:3px; width:100%; background:var(--sun, #e8c9a0); transform-origin:left center; transform:scaleX(0); }
+@media (max-width:860px) {
+  .auth-photo .auth-quote { font-size:3.3rem; }
+  .auth-photo .auth-aside { gap:1.1rem; }
+  .auth-photo .auth-card h1 { font-size:2.2rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes s-eq { 0%, 100% { transform:scaleY(.25); } 50% { transform:scaleY(1); } }
+  @keyframes s-tick { to { transform:translateX(-50%); } }
+  @keyframes s-prog { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+  @keyframes s-fill { 0%, 55% { color:transparent; } 75%, 90% { color:var(--sun, #e8c9a0); } 100% { color:transparent; } }
+  .auth-eq b { animation:s-eq 1.1s ease-in-out infinite; }
+  .auth-eq b:nth-child(2) { animation-duration:.8s; animation-delay:-.3s; } .auth-eq b:nth-child(3) { animation-duration:1.3s; animation-delay:-.6s; } .auth-eq b:nth-child(4) { animation-duration:.9s; animation-delay:-.2s; } .auth-eq b:nth-child(5) { animation-duration:1.2s; animation-delay:-.8s; }
+  .auth-photo .auth-quote { animation:none; }
+  .auth-photo .auth-quote span { animation:t-title .8s .1s var(--ease) both; }
+  .auth-photo .auth-quote span.out { animation:t-title .8s .28s var(--ease) both, s-fill 7s 1.5s ease-in-out infinite; }
+  .auth-ticker { animation:t-rise .6s .45s var(--ease) both; }
+  .auth-ticker > span { animation:s-tick 22s linear infinite; }
+  .auth-photo .auth-card h1::after { transform-origin:left center; animation:t-grow .7s .6s var(--ease) both; }
+  .auth-progress { animation:s-prog 7s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .auth-photo { animation:none; } }
+.auth-photo { grid-template-columns:minmax(0,1fr) minmax(22rem, 30rem); }
+.auth-photo .auth-aside, .auth-photo .auth-main { min-width:0; }
+.auth-ticker { max-width:calc(100% + 2rem); }
+.auth-photo .auth-quote span.out { color:var(--sun, #e8c9a0); -webkit-text-stroke:0; }
+@media (max-width:860px) { .auth-photo { grid-template-columns:minmax(0,1fr); } }
+@media (prefers-reduced-motion: no-preference) { .auth-photo .auth-quote span.out { animation:t-title .8s .28s var(--ease) both; } }
