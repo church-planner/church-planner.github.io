@@ -1194,3 +1194,40 @@ form.new-plan { counter-reset:step; }
   .page:has(> .person-hero) .person-kv > span { animation:t-rise .4s var(--ease) both; }
   .page:has(> .person-hero) .person-kv > span:nth-child(2) { animation-delay:60ms; } .page:has(> .person-hero) .person-kv > span:nth-child(n+3) { animation-delay:120ms; }
 }
+
+/* ---------- Groups, second pass: numbered cards, ringed faces with the leader marked, a big serving figure with a status bar ---------- */
+.group-grid { counter-reset:grp; }
+.group-grid > .group-card2 { counter-increment:grp; border-radius:22px 22px 22px 6px; overflow:hidden; }
+.group-card2 .team-band::after { content:counter(grp, decimal-leading-zero); position:absolute; right:.5rem; bottom:-1.1rem; font-family:var(--display); font-stretch:76%; font-weight:800; font-size:4.6rem; line-height:1; color:transparent; -webkit-text-stroke:1.3px #ffffff38; pointer-events:none; }
+.group-card2 .team-band h2 { font-size:1.6rem; text-transform:uppercase; letter-spacing:.02em; }
+.group-card2 .team-band .yours { position:relative; z-index:1; border-radius:5px 999px 999px 5px; background:var(--sun, #e8c9a0); color:#1b1612; }
+.group-card2 .group-faces { gap:.75rem .35rem; }
+.group-card2 .group-faces li { position:relative; }
+.group-card2 .group-faces .avatar { width:54px; height:54px; border-radius:38% 38% 38% 14%; box-shadow:0 0 0 2px #fff, 0 0 0 4px #1b161226; }
+.group-card2 .group-faces .avatar img { border-radius:inherit; }
+.group-card2 .group-faces li.lead .avatar { box-shadow:0 0 0 2px #fff, 0 0 0 4.5px var(--accent); }
+.group-card2 .group-faces li.lead::after { content:'\2605'; position:absolute; top:-.4rem; right:.1rem; width:1.25rem; height:1.25rem; display:grid; place-items:center; border-radius:50%; background:#1b1612; color:var(--sun, #e8c9a0); font-size:.7rem; line-height:1; box-shadow:0 0 0 2px #fff; }
+.group-card2 .group-faces small { font-weight:700; }
+.group-card2 .group-serving { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; column-gap:.8rem; row-gap:.2rem; margin-top:.9rem; padding:.65rem .8rem; border-radius:14px 14px 14px 4px; background:var(--sunken); box-shadow:inset 4px 0 0 #f0b232; }
+.group-card2 .group-serving.full { box-shadow:inset 4px 0 0 #35c27a; }
+.group-card2 .group-serving.none { box-shadow:inset 4px 0 0 #ef5a4c; }
+.group-card2 .serve-num { grid-row:1 / span 2; font-family:var(--display); font-stretch:76%; font-weight:800; font-size:2.3rem; line-height:1; color:var(--ink); }
+.group-card2 .serve-num i { font-style:normal; font-size:1.15rem; color:var(--muted); }
+.group-card2 .group-serving .meter-line { height:9px; border-radius:999px; background:#1b16121f; overflow:hidden; }
+.group-card2 .group-serving .meter-line i { display:block; height:100%; border-radius:999px; background:#f0b232; }
+.group-card2 .group-serving.full .meter-line i { background:#35c27a; }
+.group-card2 .group-serving small { font-weight:700; font-size:.82rem; }
+.group-card2 .group-facts:empty { display:none; }
+.group-card2 .group-facts .fact { border-radius:6px 999px 999px 6px; font-weight:700; }
+.group-card2 .group-body::after { content:'\2192'; display:grid; place-items:center; width:2rem; height:2rem; margin:.8rem 0 0 auto; border-radius:50%; background:#1b1612; color:#fff; font-weight:800; }
+@media (prefers-reduced-motion: no-preference) {
+  .group-card2 .team-band::after { animation:t-pop .6s .2s var(--ease) both; }
+  .group-card2 .group-faces li.lead::after { animation:t-pop .45s .5s var(--ease) both; }
+  .group-card2 .group-faces .avatar { transition:transform .3s var(--ease); }
+  .group-card2:hover .group-faces li:nth-child(odd) .avatar { transform:translateY(-4px) rotate(-4deg); }
+  .group-card2:hover .group-faces li:nth-child(even) .avatar { transform:translateY(-2px) rotate(4deg); }
+  .group-card2 .serve-num { animation:h-num .6s .35s var(--ease) both; }
+  .group-card2 .group-body::after { transition:transform .25s var(--ease); }
+  .group-card2:hover .group-body::after { transform:translateX(4px); }
+}
+.group-card2 .group-serving .serve-num i { display:inline; width:auto; height:auto; background:none !important; color:#7a6a58; animation:none; transform:none; }

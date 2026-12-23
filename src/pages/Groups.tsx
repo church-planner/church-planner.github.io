@@ -72,7 +72,7 @@ export default function Groups() {
                       <ul className="group-faces">
                         {/* The leader stands first. */}
                         {[...members].sort((x, y) => Number(y.id === g.leaderId) - Number(x.id === g.leaderId)).slice(0, 8).map((p) => (
-                          <li key={p.id}>
+                          <li key={p.id} className={p.id === g.leaderId ? 'lead' : undefined}>
                             <Avatar name={fullName(p)} photo={p.photo} />
                             <small>{(p.firstName || fullName(p)).replace(/^(min\.|bishop|pastor|rev\.)\s+/i, '').split(' ')[0]}</small>
                           </li>
@@ -81,7 +81,8 @@ export default function Groups() {
                       </ul>
                     )}
                     {next && members.length > 0 && (serving > 0 || !g.outsideChoir) && (
-                      <div className="group-serving">
+                      <div className={`group-serving ${serving === members.length ? 'full' : serving === 0 ? 'none' : 'part'}`}>
+                        <b className="serve-num">{serving}<i>/{members.length}</i></b>
                         <span className="meter-line"><i style={{ width: `${(serving / members.length) * 100}%` }} /></span>
                         <small>{t('{n} of {m} serving {date}', { n: serving, m: members.length, date: fmtDate(next.date, { weekday: 'short', month: 'short', day: 'numeric' }) })}</small>
                       </div>
