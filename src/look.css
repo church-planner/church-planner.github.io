@@ -652,3 +652,26 @@ main button.team-jump span, main button.team-jump em { color:#fff; }
     .plan-edit .items li { animation-timeline:view(); animation-range:entry 0% entry 90%; animation-duration:auto; animation-timing-function:linear; }
   }
 }
+@media (max-width:860px) {
+  .plan-edit .items li.plain-row { flex-wrap:wrap; row-gap:.4rem; }
+  .plan-edit .items li.plain-row > .grow { display:contents; }
+  .plan-edit .items li.plain-row > .grow > .item-title { flex:1 1 4rem; min-width:0; }
+  .plan-edit .items li.plain-row > .grow > .item-note { order:10; flex:1 1 100%; width:100%; }
+  .plan-edit .items li.plain-row > .grow > .lead-pick { order:11; flex:1 1 100%; width:100%; max-width:none; }
+  .plan-edit .items li.plain-row > .grow > :not(.item-title):not(.item-note):not(.lead-pick) { order:12; flex:1 1 100%; }
+}
+
+/* Home, "After that": name and time on their own line, the answers in a tidy row beneath */
+.overview .card > ul.items > li.wrap:has(> .respond) { display:grid; grid-template-columns:minmax(0,1fr); gap:.55rem; padding:.85rem 0 .85rem .9rem; border-left:4px solid var(--accent); border-top:0; border-radius:4px; margin-top:.6rem; background:color-mix(in srgb, var(--accent) 5%, transparent); }
+.overview .card > ul.items > li.wrap:has(> .respond) > .grow a { text-decoration:none; color:var(--ink); }
+.overview .card > ul.items > li.wrap:has(> .respond) > .grow strong { font-family:var(--display); font-stretch:84%; font-weight:800; font-size:1.2rem; }
+.overview .card > ul.items > li.wrap:has(> .respond) > .grow .muted { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:.9rem; }
+.overview .card > ul.items > li.wrap:has(> .respond) > .respond { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin:0; padding-right:.6rem; }
+.overview .card > ul.items > li.wrap:has(> .respond) > .respond .ghost { border:1px solid var(--line); border-radius:999px; padding-inline:.8rem; }
+.overview .card > ul.items > li.wrap:has(> .respond) > .respond .danger { border-radius:999px; }
+.overview .card > a.more-link { display:inline-block; margin-top:.9rem; font-family:var(--display); font-stretch:86%; font-weight:700; }
+@media (prefers-reduced-motion: no-preference) {
+  .overview .card > ul.items > li.wrap:has(> .respond) { animation:t-rise .45s var(--ease) both; transition:transform .25s var(--ease); }
+  .overview .card > ul.items > li.wrap:has(> .respond):nth-child(2) { animation-delay:80ms; }
+  .overview .card > ul.items > li.wrap:has(> .respond):hover { transform:translateX(4px); }
+}
