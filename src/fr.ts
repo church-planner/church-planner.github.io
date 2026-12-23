@@ -782,6 +782,7 @@ export const fr: Record<string, string> = {
   'By invitation only': 'Sur invitation uniquement',
   'Ask your choir leader to invite your email. The invitation lets you choose a password.': "Demandez à votre responsable de chorale d'inviter votre adresse e-mail. L'invitation vous permet de choisir un mot de passe.",
   'Welcome back.': 'Bon retour.',
+  Translator: 'Traducteur',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',

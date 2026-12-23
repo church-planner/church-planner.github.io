@@ -1760,3 +1760,21 @@ main .page:has(> .card.hero) a.rehearsal-strip > span:last-child { flex:none; di
 
 .page:has(> .svc-tools) .page-head .row { position:relative; z-index:2; }
 .page:has(> .svc-tools) .page-head .row button.primary { opacity:1; background:var(--sun, #e8c9a0) !important; color:#1b1612 !important; }
+
+/* ---------- Teams and positions, next pass: role counts, usual person on its own tag line, pill actions ---------- */
+.teams-fold .team-cards > li { border-radius:20px 20px 20px 6px; overflow:hidden; }
+.teams-fold .team-cards > li > .spread button { border-radius:999px; background:var(--sun, #e8c9a0); color:#1b1612; border:0; font-weight:800; min-height:38px; padding-inline:.95rem; }
+.teams-fold .team-cards .role-chips .fact b { display:block; margin-top:.15rem; font-weight:600; font-size:.74rem; color:var(--accent-strong, var(--accent)); }
+.teams-fold .team-cards .role-chips .fact:has(b) { border-radius:10px 14px 14px 4px; text-align:left; }
+.teams-fold .team-cards .role-chips .fact.sometimes { border-style:dashed; }
+.teams-fold .team-key { display:flex; align-items:center; gap:.5rem; }
+.teams-fold .team-key::before { content:''; flex:none; width:26px; height:14px; border:1.5px dashed var(--muted); border-radius:4px 999px 999px 4px; }
+.teams-fold > button.admin-only { width:100%; min-height:52px; border:0; border-radius:16px 16px 16px 5px; background:linear-gradient(120deg, #17130f, #2b241d 65%, color-mix(in srgb, var(--accent) 50%, #17130f)); color:#fff; box-shadow:inset 5px 0 0 var(--sun, var(--accent)); font-weight:800; letter-spacing:.08em; }
+@media (prefers-reduced-motion: no-preference) {
+  .teams-fold .team-cards > li > .spread button, .teams-fold > button.admin-only { transition:transform .2s var(--ease); }
+  .teams-fold .team-cards > li > .spread button:active, .teams-fold > button.admin-only:active { transform:scale(.95); }
+  .teams-fold[open] .team-cards .role-chips .fact:nth-child(9) { animation-delay:650ms; }
+}
+
+.teams-fold .team-cards .role-chips { align-items:flex-start; }
+.teams-fold > button.admin-only { display:block; width:auto; align-self:stretch; box-sizing:border-box; max-width:100%; margin-inline:0; text-align:left; padding-inline:1.2rem; }
