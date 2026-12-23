@@ -1720,3 +1720,25 @@ main .page:has(> .card.hero) a.rehearsal-strip > span:last-child { flex:none; di
   :is(.view-only, .plan-edit) #team-schedule .roster-person .avatar { transition:transform .3s var(--ease); }
   :is(.view-only, .plan-edit) #team-schedule .roster-person:hover .avatar { transform:scale(1.08) rotate(-3deg); }
 }
+
+/* ---------- New plan, next pass: the Create bar sits on the screen's bottom edge as a dark band; pill fields; numbered steps ---------- */
+.overlay:has(form.new-plan) { padding-bottom:0; }
+.overlay:has(form.new-plan) .modal { margin-bottom:0; border-bottom-left-radius:0; border-bottom-right-radius:0; padding-bottom:0; }
+.new-plan .form-actions { position:sticky; bottom:0; z-index:3; margin:.6rem -1.5rem 0; padding:.8rem 1.2rem calc(.9rem + env(safe-area-inset-bottom, 0px)); border-top:0; border-radius:22px 22px 0 0; background:linear-gradient(120deg, #17130f, #2b241d 65%, color-mix(in srgb, var(--accent) 45%, #17130f)); box-shadow:0 -14px 30px -18px #000; }
+.new-plan .form-actions p, .new-plan .form-actions .muted { color:#ffffffc7; margin:0 0 .6rem; text-align:left; padding-left:.9rem; border-left:3px solid #f0b232; }
+.new-plan .form-actions .primary { width:100%; background:var(--sun, #e8c9a0); color:#1b1612; font-family:var(--display); font-stretch:84%; font-weight:800; letter-spacing:.08em; }
+.new-plan .form-actions button:not(.primary) { color:#fff; }
+.new-plan .field > span, .new-plan .plan-presets .label { letter-spacing:.14em; font-size:.68rem; }
+.new-plan .field :is(input, select) { border-radius:14px 14px 14px 5px; min-height:48px; }
+.new-plan .field :is(input, select):focus { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); outline:0; }
+.new-plan .preset-row { scroll-snap-type:x proximity; padding-bottom:.4rem; }
+.new-plan .preset-row .chip { scroll-snap-align:start; border-radius:16px 16px 16px 5px; box-shadow:inset 4px 0 0 var(--sun, var(--accent)); }
+.new-plan > details.no-print > summary, .new-plan .new-plan-part > details.no-print > summary { display:inline-flex; align-items:center; gap:.4rem; padding:.45rem .9rem; border-radius:999px; background:#1b1612; color:#fff; font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; cursor:pointer; list-style:none; }
+.new-plan .new-plan-part > details.no-print > summary::-webkit-details-marker { display:none; }
+.new-plan .new-plan-part > details.no-print > summary::before { content:'+'; color:var(--sun, #e8c9a0); font-size:1rem; line-height:1; }
+.new-plan .new-plan-part > details.no-print[open] > summary::before { content:'\2212'; }
+.new-plan .role-row select { border-radius:999px; }
+.new-plan .check-line { box-shadow:inset 4px 0 0 var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .new-plan .form-actions .primary:active { transform:scale(.97); }
+}
