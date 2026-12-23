@@ -25,7 +25,7 @@ export function Shell({ title, sub, children }: { title: string; sub?: string; c
           {t('One choir. One voice.').split(/(?<=\.)\s+/).map((line, i) => <span key={i} className={i % 2 ? 'out' : undefined}>{line}</span>)}
         </p>
         <div className="auth-ticker" aria-hidden="true">
-          <span>{[0, 1].map((k) => [t('Your schedule'), t('The songs'), t('The choir'), t('By invitation only')].map((w) => <em key={k + w}>{w}</em>))}</span>
+          <span>{[0, 1].map((k) => [t('Your schedule'), t('The songs'), t('The choir'), t('Rehearsals'), t('Services')].map((w) => <em key={k + w}>{w}</em>))}</span>
         </div>
         <ul className="auth-points">
           <li><b>{t('Your schedule')}</b>{t('See when you serve and answer in one tap.')}</li>
@@ -44,6 +44,7 @@ export function Shell({ title, sub, children }: { title: string; sub?: string; c
         </div>
       </div>
       <i className="auth-progress" aria-hidden="true" />
+      <i className="auth-count" aria-hidden="true" />
     </div>
   )
 }
@@ -80,7 +81,7 @@ export function Login() {
   return (
     <Shell
       title={mode === 'in' ? t('Sign in') : t('Reset your password')}
-      sub={mode === 'in' ? t('Welcome back. Use the email your leader invited.') : t('We will email you a link to choose a new password.')}
+      sub={mode === 'in' ? t('Welcome back.') : t('We will email you a link to choose a new password.')}
     >
       <form className="stack" style={{ gap: '.8rem' }} onSubmit={(e) => void submit(formData(e))}>
         <Field label={t('Email')}>
@@ -115,12 +116,6 @@ export function Login() {
           </button>
         )}
       </div>
-      {mode === 'in' && (
-        <p className="invite-only">
-          <b>{t('By invitation only')}</b>
-          {t('Ask your choir leader to invite your email. The invitation lets you choose a password.')}
-        </p>
-      )}
     </Shell>
   )
 }

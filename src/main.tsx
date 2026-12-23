@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { loadLanguage } from './i18n'
 import { watchForUpdates } from './update'
 import '@fontsource-variable/archivo/wdth.css'
+import '@fontsource-variable/fraunces/opsz.css'
+import '@fontsource-variable/fraunces/opsz-italic.css'
 import './styles.css'
 import './look.css'
 

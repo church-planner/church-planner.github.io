@@ -1489,3 +1489,43 @@ form.new-plan { counter-reset:step; }
   .msg-actions button:active { transform:scale(.93); }
   .composer .replying { animation:t-rise .3s var(--ease) both; }
 }
+
+/* ---------- Sign-in, refined: a serif italic paired with the grotesque, calmer card, photo counter ---------- */
+.auth-photo { --serif:'Fraunces Variable', 'Iowan Old Style', Georgia, serif; }
+.auth-photo .auth-quote { gap:0; font-size:clamp(3.2rem,6.4vw,5.8rem); }
+.auth-photo .auth-quote span { letter-spacing:.01em; }
+.auth-photo .auth-quote span.out { font-family:var(--serif); font-style:italic; font-weight:400; font-stretch:100%; font-optical-sizing:auto; text-transform:none; letter-spacing:-.02em; font-size:1.08em; line-height:1; margin-top:-.06em; padding-bottom:.08em; background:linear-gradient(100deg, var(--sun, #e8c9a0), #fff 85%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.auth-photo .auth-quote::after { width:4rem; height:2px; margin-top:1rem; -webkit-mask:none; mask:none; background:var(--sun, #e8c9a0); }
+.auth-photo .brand span { font-size:.86rem; letter-spacing:.16em; font-stretch:90%; font-weight:700; }
+.auth-ticker { transform:none; background:transparent; border-block:1px solid #ffffff33; padding:.7rem 0; }
+.auth-ticker em { font-family:var(--serif); font-style:italic; font-weight:400; font-stretch:100%; text-transform:none; letter-spacing:0; font-size:1.15rem; color:#ffffffe6; }
+.auth-ticker em::after { content:'\2014'; color:var(--sun, #e8c9a0); }
+.auth-photo .auth-card { border-radius:28px; box-shadow:0 40px 90px rgba(0,0,0,.6); background:#14110ed9; padding-top:2.4rem; }
+.auth-photo .auth-card::before { content:''; position:absolute; left:2.2rem; right:2.2rem; top:0; height:3px; border-radius:0 0 3px 3px; background:linear-gradient(90deg, var(--sun, #e8c9a0), transparent); }
+.auth-photo .auth-card h1 { font-family:var(--serif); font-weight:500; font-stretch:100%; font-optical-sizing:auto; text-transform:none; letter-spacing:-.025em; font-size:3rem; line-height:1; }
+.auth-photo .auth-card h1::after { display:none; }
+.auth-photo .auth-card .auth-sub { font-family:var(--serif); font-style:italic; font-size:1.1rem; color:#ffffffc2; margin-top:.5rem; }
+.auth-photo .auth-card :is(label, .field > span) { font-size:.68rem; letter-spacing:.16em; }
+.auth-photo .auth-card :is(input, select, textarea) { border-radius:12px; border-color:#ffffff24; background:#ffffff0d; min-height:54px; font-size:1.05rem; }
+.auth-photo .auth-card form button.primary { border-radius:12px; min-height:56px; font-family:var(--body, inherit); font-stretch:100%; font-weight:700; font-size:.82rem; letter-spacing:.22em; }
+.auth .lang-switch { background:transparent; border:1px solid #ffffff2e; padding:3px; }
+.auth .lang-switch button { font-size:.7rem; letter-spacing:.14em; min-height:38px; }
+.auth-progress { height:2px; }
+.auth-count { position:fixed; right:1.2rem; bottom:.9rem; z-index:3; font-style:normal; font-family:var(--serif); font-size:.95rem; color:#ffffffc7; letter-spacing:.04em; counter-reset:pn var(--pn, 1); }
+.auth-count::before { content:counter(pn, decimal-leading-zero); font-style:italic; font-size:1.5rem; color:var(--sun, #e8c9a0); margin-right:.3rem; }
+.auth-count::after { content:'/ 20'; }
+@property --pn { syntax:'<integer>'; inherits:true; initial-value:1; }
+@media (max-width:860px) {
+  .auth-photo .auth-quote { font-size:3.5rem; }
+  .auth-photo .auth-card { padding-top:2rem; border-radius:24px; }
+  .auth-photo .auth-card::before { left:1.2rem; right:1.2rem; }
+  .auth-photo .auth-card h1 { font-size:2.6rem; }
+  .auth-count { position:absolute; top:1.5rem; right:1.1rem; bottom:auto; }
+  .auth-eq { display:none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes s-count { from { --pn:1; } to { --pn:21; } }
+  .auth-count { animation:s-count 140s steps(20, end) infinite, t-rise .6s .5s var(--ease) both; }
+  .auth-ticker > span { animation-duration:34s; }
+  .auth-photo .auth-card::before { transform-origin:left center; animation:t-grow .9s .5s var(--ease) both; }
+}
