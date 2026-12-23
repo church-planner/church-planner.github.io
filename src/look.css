@@ -904,3 +904,37 @@ form.new-plan { counter-reset:step; }
 }
 .card.blockouts { padding:1.1rem; }
 .card.blockouts > .spread:first-child { margin:-1.1rem -1.1rem .9rem; }
+
+/* ---------- Calendar, second pass: round month arrows, dark tabs, services as dark headline rows, rehearsals as amber notes ---------- */
+.page-head > .row:has(.cal-nav) > button { border-radius:999px; background:#1b1612; color:#fff; border:0; }
+.page-head .cal-nav { font-family:var(--display); font-stretch:80%; font-weight:800; font-size:1.25rem; letter-spacing:.03em; text-transform:uppercase; }
+.phone-bar .seg { background:#1b1612; border-radius:999px; padding:4px; }
+.phone-bar .seg button { color:#ffffffb8; border-radius:999px; }
+.phone-bar .seg button.on { background:var(--sun, #e8c9a0); color:#1b1612; box-shadow:none; }
+.phone-bar .mine-toggle { border-radius:999px; background:#1b1612; color:#fff; border:0; }
+.phone-bar .mine-toggle:is(.on, [aria-pressed="true"]) { background:var(--sun, #e8c9a0); color:#1b1612; }
+.agenda-day .agenda-list > .k-service { background:linear-gradient(120deg, #17130f, #2b241d 70%, color-mix(in srgb, var(--accent) 40%, #17130f)); color:#fff; border:0; box-shadow:inset 5px 0 0 var(--sun, var(--accent)); }
+.agenda-day .agenda-list > .k-service strong { color:#fff; font-size:1.15rem; font-stretch:82%; font-weight:800; }
+.agenda-day .agenda-list > .k-service small { color:#ffffffc7 !important; }
+.agenda-day .agenda-list > .k-service > b { color:#1b1612; background:var(--sun, #e8c9a0); width:1.9rem; height:1.9rem; display:grid; place-items:center; border-radius:50%; flex:none; }
+.agenda-day .agenda-list > .k-service .yours-tag { background:var(--sun, #e8c9a0); color:#1b1612; }
+.agenda-day .agenda-list > .k-rehearsal { background:color-mix(in srgb, #f0b232 9%, #fff); border:0; box-shadow:inset 5px 0 0 #f0b232; }
+.agenda-day .agenda-list > .k-rehearsal > b { color:#3a2600; background:color-mix(in srgb, #f0b232 30%, #fff); width:1.9rem; height:1.9rem; display:grid; place-items:center; border-radius:50%; flex:none; }
+.agenda-day:has(.mine) > time { background:#1b1612; color:#fff; }
+.agenda-day:has(.mine) > time small { color:var(--sun, #e8c9a0); }
+.agenda-day:has(.mine) > time > i { background:var(--sun, #e8c9a0); color:#1b1612; }
+.phone-calendar > button.admin-only { border:2px dashed #ffffff80; background:#ffffff14; color:#fff; border-radius:16px 16px 16px 4px; }
+.phone-calendar > button:not(.admin-only):not(.mine-toggle), .phone-calendar > .next-month { border-radius:999px; }
+@media (prefers-reduced-motion: no-preference) {
+  .page-head > .row:has(.cal-nav) > button { transition:transform .2s var(--ease), background .2s var(--ease); }
+  .page-head > .row:has(.cal-nav) > button:active { transform:scale(.88); }
+  .page-head .cal-nav { animation:t-title .45s var(--ease) both; }
+  .phone-bar .seg button { transition:background .3s var(--ease), color .3s var(--ease); }
+  .phone-bar .seg button.on { animation:t-pop .35s var(--ease) both; }
+  .agenda-day .agenda-list > .k-service { background-size:220% 220%; }
+  .agenda-day .agenda-list > .k-service .yours-tag { animation:a-stamp .4s .35s var(--ease) both; }
+}
+.agenda-day .agenda-list > .k-service.mine { background:linear-gradient(120deg, #17130f, #2b241d 60%, color-mix(in srgb, var(--accent) 60%, #17130f)) !important; }
+.agenda-day .agenda-list > :is(.k-service, .k-rehearsal) > b { width:1.7rem; height:1.7rem; margin-right:.55rem; }
+.agenda-day .agenda-list > :is(.k-service, .k-rehearsal) { grid-template-columns:minmax(0,1fr) 1.7rem; }
+.agenda-day .agenda-list > :is(.k-service, .k-rehearsal) > b { margin-right:0; }
