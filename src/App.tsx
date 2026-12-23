@@ -132,6 +132,8 @@ export default function App() {
 
   // The audition form is public: it opens for anyone, signed in or not.
   if (section === 'audition') return <AuditionForm />
+  // Local development only: look at the sign-in page without signing out.
+  if (import.meta.env.DEV && section === 'preview-sign-in') return <Login />
   if (auth.status === 'loading') return <Message title={t('Loading…')} />
   if (auth.status === 'signedOut') return <Login />
   if (auth.status === 'recovery') return <NewPassword invite={auth.invite} />

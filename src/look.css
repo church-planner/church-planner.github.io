@@ -990,3 +990,106 @@ form.new-plan { counter-reset:step; }
 .settings-body > details.card { box-shadow:none; }
 .settings-body > .card.danger-zone { box-shadow:inset 5px 0 0 #ef5a4c; }
 .settings-body > .card.danger-zone::after { -webkit-text-stroke-color:#ef5a4c55; }
+
+/* ---------- Team access: a dark heading with figures, the invite as a dark ticket, people as rows with a role edge ---------- */
+.settings-body > .card.team { padding-top:0; }
+.card.team > .spread:first-child { position:relative; margin:0 -1.25rem 0; padding:1rem 1.1rem .9rem 1.5rem; color:#fff; background:linear-gradient(120deg, #17130f, #2b241d 65%, color-mix(in srgb, var(--accent) 50%, #17130f)); background-size:220% 220%; }
+.card.team > .spread:first-child::before { content:''; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--sun, var(--accent)); }
+.card.team > .spread:first-child h2 { color:#fff; font-size:1.7rem; }
+.card.team > .spread:first-child .eyebrow { color:var(--sun, #e8c9a0); }
+.card.team > .spread:first-child button { background:#ffffff1f; color:#fff; border:0; border-radius:999px; }
+.card.team .team-facts { margin:0 -1.25rem 1rem; padding:.2rem 1.1rem 1rem 1.5rem; background:#1b1612; display:flex; flex-wrap:wrap; gap:.4rem; }
+.card.team .team-facts .fact { background:#ffffff1f; color:#fff; border-radius:999px; font-weight:700; }
+.card.team .team-facts .fact.ok { background:#35c27a; color:#06301c; }
+.card.team .team-facts .fact.wait { background:#f0b232; color:#3a2600; }
+.card.team .team-invite { position:relative; border:0; border-radius:16px 16px 16px 5px; background:var(--sunken); box-shadow:inset 4px 0 0 var(--accent); }
+.card.team .team-invite .label { font-family:var(--display); font-stretch:80%; font-weight:800; font-size:1rem; letter-spacing:.04em; color:var(--ink); }
+.card.team .team-invite input { border-radius:12px 12px 12px 4px; }
+.card.team .team-invite .primary { border-radius:999px; background:#1b1612; color:#fff; border:0; }
+.card.team .team-label { display:flex; align-items:center; gap:.6rem; margin-top:1.2rem; font-family:var(--display); font-stretch:80%; font-weight:800; font-size:.95rem; letter-spacing:.05em; color:var(--ink); }
+.card.team .team-label::after { content:''; flex:1; height:2px; border-radius:1px; background:linear-gradient(90deg, var(--accent), transparent); }
+.card.team .team-row { border:0; border-radius:14px 14px 14px 4px; background:var(--sunken); box-shadow:inset 4px 0 0 var(--line); margin-top:.5rem; }
+.card.team .team-row:has(.seg button.on:last-child), .card.team .team-row:has(.fact.you) { box-shadow:inset 4px 0 0 var(--accent); }
+.card.team .team-row.waiting { background:color-mix(in srgb, #f0b232 12%, #fff); box-shadow:inset 4px 0 0 #f0b232; }
+.card.team .team-who strong { font-family:var(--display); font-stretch:84%; font-weight:800; font-size:1.1rem; overflow-wrap:anywhere; }
+.card.team .team-row .avatar { border-radius:30% 30% 30% 10%; }
+.card.team .team-row .fact.you { background:#1b1612; color:#fff; border-radius:999px; }
+.card.team .team-row .seg.small { background:#1b1612; border-radius:999px; padding:3px; }
+.card.team .team-row .seg.small button { color:#ffffffb8; border-radius:999px; }
+.card.team .team-row .seg.small button.on { background:var(--sun, #e8c9a0); color:#1b1612; box-shadow:none; }
+.card.team .team-actions .primary { border-radius:999px; background:#1b1612; color:#fff; border:0; }
+.card.team .team-foot { padding:.5rem .7rem; border-left:4px solid var(--accent); border-radius:4px 10px 10px 4px; background:var(--sunken); }
+/* ---------- Sign-in and the public form: brighter headline, glass points, a card that rises, invitation-only strip ---------- */
+.auth-photo .auth-quote { background:linear-gradient(100deg, #fff 30%, var(--sun, #f3d9b1)); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:none; }
+.auth-photo .auth-quote::after { content:''; display:block; width:5.5rem; height:10px; margin-top:.6rem; background:var(--sun, #e8c9a0); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10'%3E%3Cpath d='M0 5 Q5 0 10 5 T20 5 T30 5 T40 5' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E") left center/40px 10px repeat-x; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10'%3E%3Cpath d='M0 5 Q5 0 10 5 T20 5 T30 5 T40 5' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E") left center/40px 10px repeat-x; }
+.auth-photo .auth-points li { padding:.7rem .9rem; border:0; border-radius:14px 14px 14px 4px; background:#ffffff14; box-shadow:inset 4px 0 0 var(--sun, #e8c9a0); backdrop-filter:blur(6px); }
+.auth-photo .auth-points b { font-family:var(--display); font-stretch:80%; font-size:.9rem; color:var(--sun, #f3d9b1); }
+.auth-photo .auth-card { position:relative; overflow:hidden; border-radius:24px 24px 24px 8px; box-shadow:0 30px 80px rgba(0,0,0,.5), inset 6px 0 0 var(--accent); }
+.auth-photo .auth-card h1 { font-size:2.5rem; }
+.auth-photo .auth-card :is(input, select, textarea) { border-radius:14px 14px 14px 4px; }
+.auth-photo .auth-card form button.primary { border-radius:999px; justify-content:center; font-size:1rem; min-height:54px; background:#1b1612; color:#fff; border:0; position:relative; overflow:hidden; }
+.auth-card .pw-toggle { border-radius:999px; }
+.auth-card .invite-only { display:grid; gap:.15rem; margin:1.2rem 0 0; padding:.8rem 1rem; border-radius:14px 14px 14px 4px; background:#1b1612; color:#ffffffd0; font-size:.9rem; line-height:1.4; box-shadow:inset 4px 0 0 var(--sun, var(--accent)); }
+.auth-card .invite-only b { display:flex; align-items:center; gap:.45rem; color:#fff; font-family:var(--display); font-stretch:80%; font-weight:800; font-size:1rem; letter-spacing:.04em; text-transform:uppercase; }
+.auth-card .invite-only b::before { content:''; width:9px; height:9px; border-radius:50%; background:var(--sun, #e8c9a0); }
+.auth-photo .auth-links:empty { display:none; }
+.auth .lang-switch { background:#1b1612; border-radius:999px; padding:4px; }
+.auth .lang-switch button { color:#ffffffb8; border-radius:999px; }
+.auth .lang-switch button.on { background:var(--sun, #e8c9a0); color:#1b1612; box-shadow:none; }
+.audition-form { counter-reset:q; }
+.audition-form label.field > span:first-child { display:flex; align-items:center; gap:.45rem; }
+.audition-form label.field > span:first-child::before { counter-increment:q; content:counter(q); flex:none; width:1.35rem; height:1.35rem; display:grid; place-items:center; border-radius:50%; background:#1b1612; color:#fff; font-family:var(--display); font-stretch:82%; font-weight:800; font-size:.72rem; letter-spacing:0; }
+.audition-form label.field:has(:is(input, select, textarea):focus) > span:first-child::before { background:var(--accent); }
+.audition-form .code-hint { text-align:center; }
+/* ---------- Auditions (leaders): the link as a dark ticket, requests as cards with a status edge ---------- */
+.card.audition-share { position:relative; overflow:hidden; color:#fff; border-radius:20px 20px 20px 6px; background:linear-gradient(120deg, #17130f, #2b241d 65%, color-mix(in srgb, var(--accent) 50%, #17130f)); background-size:220% 220%; box-shadow:inset 6px 0 0 var(--sun, var(--accent)); }
+.card.audition-share .eyebrow { color:var(--sun, #e8c9a0); }
+.card.audition-share p { color:#ffffffd0; }
+.card.audition-share input { background:#ffffff14; color:#fff; border:1px dashed #ffffff59; border-radius:12px 12px 12px 4px; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.85rem; }
+.card.audition-share .primary { background:var(--sun, #e8c9a0); color:#1b1612; border:0; border-radius:999px; }
+.card.audition-share .btn { background:#ffffff1f; color:#fff; border:0; border-radius:999px; }
+.card.audition-share + .card { border-radius:20px 20px 20px 6px; }
+.card.audition-share + .card .seg { background:#1b1612; border-radius:999px; padding:4px; }
+.card.audition-share + .card .seg button { color:#ffffffb8; border-radius:999px; }
+.card.audition-share + .card .seg button.on { background:var(--sun, #e8c9a0); color:#1b1612; box-shadow:none; }
+.card.audition-share + .card .spread > button.sm { border-radius:999px; }
+.audition-list > li { border:0; border-radius:16px 16px 16px 5px; background:var(--sunken); box-shadow:inset 5px 0 0 #f0b232; }
+.audition-list > li:has(.fact.ok) { box-shadow:inset 5px 0 0 #35c27a; }
+.audition-list > li:has(.fact.bad) { box-shadow:inset 5px 0 0 #ef5a4c; opacity:.85; }
+.audition-list > li > .spread strong { font-family:var(--display); font-stretch:84%; font-weight:800; font-size:1.2rem; }
+.audition-list > li > .spread .fact { border-radius:999px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; font-size:.72rem; }
+.audition-list .audition-text { padding:.5rem .7rem; border-radius:10px 10px 10px 3px; background:#fff; }
+.audition-list .audition-actions .primary { border-radius:999px; background:#1b1612; color:#fff; border:0; }
+.audition-list .audition-actions button { border-radius:999px; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes g-wave { to { -webkit-mask-position:40px center; mask-position:40px center; } }
+  .card.team > .spread:first-child { animation:t-drift 16s ease-in-out infinite alternate; }
+  .card.team .team-facts .fact { animation:t-pop .4s var(--ease) both; }
+  .card.team .team-facts .fact:nth-child(2) { animation-delay:80ms; } .card.team .team-facts .fact:nth-child(3) { animation-delay:160ms; }
+  .card.team .team-label::after { transform-origin:left center; animation:t-grow .9s .2s var(--ease) both; }
+  .card.team .team-row { transition:transform .25s var(--ease), box-shadow .25s var(--ease); }
+  .card.team .team-row:hover { transform:translateX(4px); }
+  .card.team .team-row.waiting .avatar { animation:m-wait 1.8s ease-in-out infinite; }
+  .card.team .team-row .seg.small button { transition:background .3s var(--ease), color .3s var(--ease); }
+  .auth-photo .brand { animation:t-rise .6s var(--ease) both; }
+  .auth-photo .auth-quote { animation:t-title .8s .1s var(--ease) both; }
+  .auth-photo .auth-quote::after { animation:g-wave 2.4s linear infinite; }
+  .auth-photo .auth-points li { animation:t-rise .55s var(--ease) both; }
+  .auth-photo .auth-points li:nth-child(1) { animation-delay:.3s; } .auth-photo .auth-points li:nth-child(2) { animation-delay:.4s; } .auth-photo .auth-points li:nth-child(3) { animation-delay:.5s; }
+  .auth-photo .auth-card { animation:n-up .6s .15s var(--ease) both; }
+  .auth-photo .auth-card h1 { animation:t-title .6s .35s var(--ease) both; }
+  .auth-photo .auth-card form > * { animation:t-rise .45s var(--ease) both; }
+  .auth-photo .auth-card form > :nth-child(1) { animation-delay:.4s; } .auth-photo .auth-card form > :nth-child(2) { animation-delay:.46s; } .auth-photo .auth-card form > :nth-child(3) { animation-delay:.52s; } .auth-photo .auth-card form > :nth-child(4) { animation-delay:.58s; } .auth-photo .auth-card form > :nth-child(n+5) { animation-delay:.64s; }
+  .auth-photo .auth-card form button.primary::after { content:''; position:absolute; inset:0; background:linear-gradient(100deg, transparent 35%, #ffffff40 50%, transparent 65%); transform:translateX(-120%); animation:b-sheen 4.5s 1.2s ease-in-out infinite; }
+  .auth-photo .auth-card form button.primary { transition:transform .2s var(--ease); }
+  .auth-photo .auth-card form button.primary:hover { transform:translateY(-2px); }
+  .auth-photo .auth-card form button.primary:active { transform:scale(.97); }
+  .auth-card .invite-only { animation:t-rise .5s .7s var(--ease) both; }
+  .auth-card .invite-only b::before { animation:t-beat 1.8s ease-in-out infinite; }
+  .audition-form label.field > span:first-child::before { transition:background .25s var(--ease), transform .25s var(--ease); }
+  .audition-form label.field:has(:is(input, select, textarea):focus) > span:first-child::before { transform:scale(1.2); }
+  .card.audition-share { animation:t-rise .5s var(--ease) both, t-drift 16s ease-in-out infinite alternate; }
+  .audition-list > li { animation:t-rise .45s var(--ease) both; transition:transform .25s var(--ease); }
+  .audition-list > li:hover { transform:translateX(4px); }
+}
+.card.audition-share + .card { margin-top:.9rem; }

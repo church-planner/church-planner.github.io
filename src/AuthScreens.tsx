@@ -43,7 +43,7 @@ export function Shell({ title, sub, children }: { title: string; sub?: string; c
 
 export function Login() {
   const [reveal, setReveal] = useState(false)
-  const [mode, setMode] = useState<'in' | 'up' | 'forgot'>('in')
+  const [mode, setMode] = useState<'in' | 'forgot'>('in')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(linkError && t('That email link did not work: {error}.', { error: linkError }))
   const [info, setInfo] = useState('')
@@ -62,17 +62,6 @@ export function Login() {
     if (mode === 'in') {
       const { error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.password })
       if (error) setError(error.message)
-    } else if (mode === 'up') {
-      const { data, error } = await supabase.auth.signUp({
-        email: f.email,
-        password: f.password,
-        options: { emailRedirectTo: APP_URL },
-      })
-      if (error) setError(error.message)
-      else if (!data.session) {
-        setMode('in')
-        setInfo(t('Account created. Open the confirmation link we emailed you, then sign in here.'))
-      }
     } else {
       const { error } = await supabase.auth.resetPasswordForEmail(f.email, { redirectTo: APP_URL })
       if (error) setError(error.message)
@@ -83,21 +72,20 @@ export function Login() {
 
   return (
     <Shell
-      title={mode === 'in' ? t('Sign in') : mode === 'up' ? t('Create your account') : t('Reset your password')}
-      sub={mode === 'in' ? t('Welcome back. Use the email your leader invited.') : mode === 'up' ? t('Use the email your leader has for you.') : t('We will email you a link to choose a new password.')}
+      title={mode === 'in' ? t('Sign in') : t('Reset your password')}
+      sub={mode === 'in' ? t('Welcome back. Use the email your leader invited.') : t('We will email you a link to choose a new password.')}
     >
       <form className="stack" style={{ gap: '.8rem' }} onSubmit={(e) => void submit(formData(e))}>
         <Field label={t('Email')}>
           <input name="email" type="email" autoComplete="email" required autoFocus />
         </Field>
         {mode !== 'forgot' && (
-          <Field label={mode === 'up' ? t('Password (at least 8 characters)') : t('Password')}>
+          <Field label={t('Password')}>
             <span className="pw">
               <input
                 name="password"
                 type={reveal ? 'text' : 'password'}
-                minLength={mode === 'up' ? 8 : undefined}
-                autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
+                autoComplete="current-password"
                 required
               />
               <button className="pw-toggle" type="button" aria-pressed={reveal} aria-label={reveal ? t('Hide password') : t('Show password')} onClick={() => setReveal(!reveal)}>
@@ -110,7 +98,7 @@ export function Login() {
         {error && <p className="notice bad">{error}</p>}
         {info && <p className="notice good">{info}</p>}
         <button className="primary" disabled={busy}>
-          {busy ? t('Please wait…') : mode === 'in' ? t('Sign in') : mode === 'up' ? t('Create account') : t('Send reset link')}
+          {busy ? t('Please wait…') : mode === 'in' ? t('Sign in') : t('Send reset link')}
         </button>
       </form>
       <div className="auth-links">
@@ -119,18 +107,11 @@ export function Login() {
             {t('Back to sign in')}
           </button>
         )}
-        {mode === 'in' && (
-          <>
-            <span className="muted">{t('New here?')}</span>
-            <button className="ghost" onClick={() => switchTo('up')}>
-              {t('Create an account')}
-            </button>
-          </>
-        )}
       </div>
-      {mode === 'up' && (
-        <p className="muted small">
-          {t("The first account created becomes the church administrator. Everyone after that needs the administrator's approval before they can see any data.")}
+      {mode === 'in' && (
+        <p className="invite-only">
+          <b>{t('By invitation only')}</b>
+          {t('Ask your choir leader to invite your email. The invitation lets you choose a password.')}
         </p>
       )}
     </Shell>
