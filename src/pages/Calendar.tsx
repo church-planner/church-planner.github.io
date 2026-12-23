@@ -161,10 +161,22 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
   }
   const upcomingPlans = db.plans.filter((p) => p.date >= today()).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
 
+  const clock = new Date().toTimeString().slice(0, 5)
+  const upNext = items
+    .filter((i) => (i.kind === 'service' || i.kind === 'rehearsal') && (i.date > today() || (i.date === today() && (!i.time || i.time >= clock))))
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0]
+
   const row = (i: CalItem, withDate: boolean) => {
+    // The time gets its own tag; the line under the title keeps the rest.
+    const at = !withDate && i.time ? fmtTime(i.time) : ''
+    const full = detail(i) || ''
+    const rest = at && full.startsWith(at) ? full.slice(at.length).replace(/^\s*·\s*/, '') : full
     const content = <>
       {withDate && <time dateTime={i.date}><small>{fmtDate(i.date, { weekday: 'short' })}</small>{Number(i.date.slice(8))}</time>}
-      <span>{i.role && <em className="yours-tag">{t('You')}</em>}<strong>{label(i)}</strong>{detail(i) && <small>{detail(i)}</small>}</span>
+      <span>
+        {at && <i className="at">{at}</i>}
+        {i.role && <em className="yours-tag">{t('You')}</em>}<strong>{label(i)}</strong>{rest && <small>{rest}</small>}
+      </span>
       {(i.planId || i.event) && <b aria-hidden="true">›</b>}
     </>
     const cls = `k-${i.kind}${i.role ? ' mine' : ''}`
@@ -238,6 +250,13 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
               <span className="k-rehearsal">{t('Rehearsals')} {items.filter((i) => i.kind === 'rehearsal').length}</span>
               <span className="yours">{t('Yours')} {items.filter((i) => i.role).length}</span>
             </p>
+            {upNext && (
+              <p className="up-next">
+                <small>{t('Up next')}</small>
+                <strong>{upNext.title}</strong>
+                <span>{upNext.date === today() ? t('Today') : upNext.date === tomorrow ? t('Tomorrow') : fmtDate(upNext.date, { weekday: 'short', month: 'short', day: 'numeric' })}{upNext.time ? ` · ${fmtTime(upNext.time)}` : ''}</span>
+              </p>
+            )}
           </header>
         )}
         <div className="agenda" aria-live="polite">
