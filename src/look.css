@@ -1562,3 +1562,41 @@ form.new-plan { counter-reset:step; }
   .agenda-foot > button:first-child:hover { transform:translateX(4px); letter-spacing:.05em; }
   .agenda-foot > button:first-child:active { transform:scale(.97); }
 }
+
+/* ---------- Songs, third pass: dark pill switch and tabs, pill search, numbered rows, sun play on coming-up songs ---------- */
+.page:has(> .library-switch) .library-switch { background:#1b1612; border-radius:999px; padding:4px; box-shadow:0 10px 24px -14px #000; }
+.page:has(> .library-switch) .library-switch a { color:#ffffffb8; border-radius:999px; font-family:var(--display); font-stretch:82%; font-weight:800; letter-spacing:.08em; }
+.page:has(> .library-switch) .library-switch a:is(.on, [aria-current]) { background:var(--sun, #e8c9a0); color:#1b1612; box-shadow:none; }
+.page:has(> .song-tools) .song-tools input[type="search"] { border-radius:999px; min-height:50px; padding-inline:1.2rem; border:0; box-shadow:inset 0 0 0 1.5px #1b161226, 0 10px 22px -16px #000; }
+.page:has(> .song-tools) .song-tools input[type="search"]:focus { box-shadow:inset 0 0 0 2px var(--accent), 0 12px 26px -14px color-mix(in srgb, var(--accent) 70%, #000); outline:0; }
+.page:has(> .song-tools) .song-tools .seg { background:#1b1612; border-radius:999px; padding:4px; }
+.page:has(> .song-tools) .song-tools .seg button { color:#ffffffb8; border-radius:999px; }
+.page:has(> .song-tools) .song-tools .seg button.on { background:var(--sun, #e8c9a0); color:#1b1612; box-shadow:none; }
+.page:has(> .song-tools) .song-tools .seg button .count { background:transparent; color:var(--sun, #e8c9a0); padding:0; min-width:0; }
+.page:has(> .song-tools) .song-tools .seg button.on .count { background:#1b1612; color:#fff; padding:0 .4rem; }
+.page:has(> .song-tools) a.next-set { border-radius:22px 22px 22px 6px; box-shadow:inset 6px 0 0 var(--sun, var(--accent)), 0 18px 40px -24px #000; }
+.page:has(> .song-tools) a.next-set small { color:var(--sun, #e8c9a0); letter-spacing:.14em; }
+.page:has(> .song-tools) a.next-set > span:last-child { flex:none; display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:var(--sun, #e8c9a0); color:#1b1612; font-weight:800; }
+.page:has(> .song-tools) .card.song-list { border-radius:22px 22px 22px 8px; }
+.page:has(> .song-tools) .song-rows { counter-reset:song; }
+.page:has(> .song-tools) .song-rows li:not(.letter-head) { counter-increment:song; position:relative; }
+.page:has(> .song-tools) .song-rows li:not(.letter-head) .song-main::before { content:counter(song, decimal-leading-zero); flex:none; width:1.7rem; font-family:var(--display); font-stretch:78%; font-weight:800; font-size:.95rem; color:transparent; -webkit-text-stroke:1px color-mix(in srgb, var(--ink) 45%, transparent); }
+.page:has(> .song-tools) .song-rows li.soon { box-shadow:inset 4px 0 0 var(--accent); }
+.page:has(> .song-tools) .song-rows li.soon .song-main::before { color:var(--accent); -webkit-text-stroke:0; }
+.page:has(> .song-tools) .song-rows li.soon button.listen { background:var(--accent); color:#fff; }
+.page:has(> .song-tools) .song-rows .song-text strong { font-family:var(--display); font-stretch:86%; font-weight:700; letter-spacing:-.005em; }
+.page:has(> .song-tools) .song-rows li.letter-head { font-size:1.5rem; letter-spacing:.04em; background:linear-gradient(120deg, #17130f, #2b241d 65%, color-mix(in srgb, var(--accent) 45%, #17130f)); }
+@media (max-width:860px) {
+  .page:has(> .song-tools) .song-rows li:not(.letter-head) .song-main::before { width:1.45rem; font-size:.85rem; }
+  .page:has(> .song-tools) .song-rows .song-main { gap:.55rem; }
+  .page:has(> .song-tools) .song-rows button.listen { padding:0 .7rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page:has(> .library-switch) .library-switch a { transition:background .3s var(--ease), color .3s var(--ease); }
+  .page:has(> .library-switch) .library-switch a:is(.on, [aria-current]) { animation:t-pop .35s var(--ease) both; }
+  .page:has(> .song-tools) .song-tools input[type="search"] { transition:box-shadow .3s var(--ease); }
+  .page:has(> .song-tools) .song-tools .seg button.on { animation:t-pop .35s var(--ease) both; }
+  .page:has(> .song-tools) .song-rows li:not(.letter-head) { transition:background .25s var(--ease); }
+  .page:has(> .song-tools) .song-rows li:not(.letter-head):hover { background:color-mix(in srgb, var(--accent) 6%, transparent); }
+  .page:has(> .song-tools) .song-rows button.listen:active { transform:scale(.92); }
+}
