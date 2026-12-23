@@ -310,3 +310,59 @@ button.primary::after, .btn.primary::after {
 .bubble::before, .msg.mine .bubble::before { display:none; }
 .msg.mine .bubble { border-radius:18px 18px 4px 18px; }
 .bubble { border-radius:18px 18px 18px 4px; }
+
+/* ---------- Calendar: a month band, sticker dates on a timeline, tagged cards ---------- */
+.month-band.team-band { display:grid; grid-template-columns:minmax(0,1fr); gap:.5rem; position:relative; overflow:hidden; padding:1rem 1.2rem 1rem 1.5rem; border-radius:18px; margin:.2rem 0 .3rem; }
+.month-band.team-band > * { order:0 !important; }
+.month-band h2 { margin:0; color:#fff; font-size:clamp(2rem, 9vw, 2.8rem); line-height:.95; text-transform:uppercase; letter-spacing:-.01em; position:relative; z-index:1; }
+.month-year { position:absolute; right:.5rem; bottom:-.28em; font-family:var(--display); font-stretch:75%; font-weight:800; font-size:5.4rem; line-height:1; color:transparent; -webkit-text-stroke:1.5px rgba(255,255,255,.2); pointer-events:none; }
+.month-band .facts { display:flex; flex-wrap:wrap; gap:.3rem; margin:0; position:relative; z-index:1; }
+.month-band.team-band .facts span { flex:0 0 auto !important; font-size:.76rem; font-weight:700; padding:.2rem .6rem; border-radius:999px; background:#ffffff1f; color:#fff; }
+.month-band.team-band .facts span::before { content:''; display:inline-block; width:8px; height:8px; margin-right:.35rem; border-radius:50%; background:#8fa3c7; }
+.month-band.team-band .facts .k-rehearsal::before { background:#f0b232; }
+.month-band.team-band .facts .yours { background:var(--sun, #e8c9a0); color:#1b1612; }
+.month-band.team-band .facts .yours::before { background:#1b1612; }
+.yours-tag { display:inline-block; margin:0 .45rem .15rem 0; padding:.08rem .45rem; border-radius:5px; vertical-align:middle; font-style:normal; font-size:.62rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; background:#1b1612; color:#fff; }
+.agenda-list > :is(a, button, div) strong { font-family:var(--display); font-stretch:86%; font-weight:700; }
+@media (max-width:860px) {
+  .agenda { position:relative; }
+  .agenda::before { content:''; position:absolute; left:28px; top:1rem; bottom:1rem; width:2px; border-radius:1px; background:linear-gradient(180deg, transparent, #ffffff59 8%, #ffffff59 92%, transparent); }
+  .agenda-day > time { z-index:1; padding:.4rem .2rem .45rem; border-radius:12px; background:#fff; color:#1b1612; text-shadow:none; box-shadow:2px 3px 0 color-mix(in srgb, var(--accent) 40%, transparent); transform:rotate(-3deg); }
+  .agenda-day:nth-child(even) > time { transform:rotate(2.5deg); }
+  .agenda-day > time small { opacity:1; color:var(--accent-strong); font-weight:800; }
+  .agenda-day > time b { font-stretch:80%; font-size:1.6rem; }
+  .agenda-day.is-today > time { background:#1b1612; color:#fff; }
+  .agenda-day.is-today > time b { width:auto; height:auto; background:none; font-size:1.6rem; }
+  .agenda-day.is-today > time small { color:var(--sun, #e8c9a0); }
+  .agenda-day > time em { color:var(--accent-strong); opacity:1; }
+  .agenda-day > time > i { background:#1b1612; color:#fff; }
+  .agenda-day .agenda-list > :is(a, button, div) { border-radius:16px 16px 16px 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes k-date { from { opacity:0; transform:translateX(-18px) rotate(-14deg) scale(.7); } }
+  @keyframes k-card { from { opacity:0; transform:translateX(26px); } to { opacity:1; transform:none; } }
+  @keyframes k-line { from { transform:scaleY(0); } to { transform:scaleY(1); } }
+  .agenda::before { transform-origin:top center; animation:k-line 1s .2s var(--ease) both; }
+  .agenda-day > time { animation:k-date .5s var(--ease) backwards; transition:transform .25s var(--ease); }
+  .agenda-day .agenda-list > * { animation:k-card .5s var(--ease) both; transition:transform .25s var(--ease), box-shadow .25s var(--ease); }
+  .agenda-day:nth-of-type(2) > time, .agenda-day:nth-of-type(2) .agenda-list > * { animation-delay:70ms; }
+  .agenda-day:nth-of-type(3) > time, .agenda-day:nth-of-type(3) .agenda-list > * { animation-delay:140ms; }
+  .agenda-day:nth-of-type(4) > time, .agenda-day:nth-of-type(4) .agenda-list > * { animation-delay:210ms; }
+  .agenda-day:nth-of-type(5) > time, .agenda-day:nth-of-type(5) .agenda-list > * { animation-delay:280ms; }
+  .agenda-day:nth-of-type(6) > time, .agenda-day:nth-of-type(6) .agenda-list > * { animation-delay:350ms; }
+  .agenda-day:nth-of-type(7) > time, .agenda-day:nth-of-type(7) .agenda-list > * { animation-delay:420ms; }
+  .agenda-day:nth-of-type(8) > time, .agenda-day:nth-of-type(8) .agenda-list > * { animation-delay:490ms; }
+  .agenda-day:nth-of-type(9) > time, .agenda-day:nth-of-type(9) .agenda-list > * { animation-delay:560ms; }
+  .agenda-day:nth-of-type(10) > time, .agenda-day:nth-of-type(10) .agenda-list > * { animation-delay:630ms; }
+  .agenda-day > time:active { transform:rotate(0) scale(.92); }
+  .agenda-day .agenda-list > :is(a, button):hover { transform:translateX(4px); }
+  .agenda-day .agenda-list > :is(a, button) > b { transition:transform .25s var(--ease); }
+  .agenda-day .agenda-list > :is(a, button):hover > b { transform:translateX(4px); }
+  .month-band h2 { animation:t-title .7s var(--ease) both; }
+  .month-band .facts span { animation:t-pop .4s .25s var(--ease) both; }
+  .month-year { animation:b-ghost 14s ease-in-out infinite alternate; }
+  .date-picker button { transition:transform .2s var(--ease), background .2s var(--ease); }
+  .date-picker button:active { transform:scale(.88); }
+  .date-picker button[aria-pressed="true"] { animation:t-pop .3s var(--ease) both; }
+}
+@media (max-width:860px) { .agenda-day > time em { font-size:.5rem; letter-spacing:0; } .agenda-day > time { overflow:hidden; } }

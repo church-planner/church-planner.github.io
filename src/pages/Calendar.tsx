@@ -164,7 +164,7 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
   const row = (i: CalItem, withDate: boolean) => {
     const content = <>
       {withDate && <time dateTime={i.date}><small>{fmtDate(i.date, { weekday: 'short' })}</small>{Number(i.date.slice(8))}</time>}
-      <span><strong>{label(i)}</strong>{detail(i) && <small>{detail(i)}</small>}</span>
+      <span>{i.role && <em className="yours-tag">{t('You')}</em>}<strong>{label(i)}</strong>{detail(i) && <small>{detail(i)}</small>}</span>
       {(i.planId || i.event) && <b aria-hidden="true">›</b>}
     </>
     const cls = `k-${i.kind}${i.role ? ' mine' : ''}`
@@ -229,6 +229,17 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
           ) : <span key={i}/>)}
         </div>}
         {day && <button className="clear-day" onClick={() => setDay('')}>{t('All dates')} ×</button>}
+        {!day && (
+          <header className="month-band team-band" key={key}>
+            <h2>{month.toLocaleDateString(locale(), { month: 'long' })}</h2>
+            <b className="month-year" aria-hidden="true">{month.getFullYear()}</b>
+            <p className="facts">
+              <span className="k-service">{t('Services')} {items.filter((i) => i.kind === 'service').length}</span>
+              <span className="k-rehearsal">{t('Rehearsals')} {items.filter((i) => i.kind === 'rehearsal').length}</span>
+              <span className="yours">{t('Yours')} {items.filter((i) => i.role).length}</span>
+            </p>
+          </header>
+        )}
         <div className="agenda" aria-live="polite">
           {earlier > 0 && <button className="ghost sm earlier" onClick={() => setShowPast(true)}>{t('Show earlier this month ({n})', { n: earlier })}</button>}
           {!agenda.length && <p className="agenda-empty">{day ? t('Nothing on this day.') : mineOnly ? t('Nothing for you this month.') : earlier ? t('Nothing else this month.') : t('No events scheduled.')}</p>}
@@ -321,7 +332,7 @@ export default function Calendar({ requestedDay = '' }: { requestedDay?: string 
           <div className="agenda-list pick-list">
             {addable(pickDay).map((i) => (
               <button key={i.key} className={`k-${i.kind}`} onClick={() => { setPickDay(''); setAdding(entryOf(i)) }}>
-                <span><strong>{label(i)}</strong>{detail(i) && <small>{detail(i)}</small>}</span>
+                <span>{i.role && <em className="yours-tag">{t('You')}</em>}<strong>{label(i)}</strong>{detail(i) && <small>{detail(i)}</small>}</span>
                 <b aria-hidden="true">+</b>
               </button>
             ))}
