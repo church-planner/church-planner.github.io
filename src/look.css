@@ -1742,3 +1742,21 @@ main .page:has(> .card.hero) a.rehearsal-strip > span:last-child { flex:none; di
 @media (prefers-reduced-motion: no-preference) {
   .new-plan .form-actions .primary:active { transform:scale(.97); }
 }
+
+/* ---------- Services list, next pass: New plan always readable, a designed empty state, tap feedback on rows ---------- */
+.page:has(> .svc-tools) .page-head .row button.primary { background:var(--sun, #e8c9a0); color:#1b1612; font-weight:800; box-shadow:0 10px 22px -12px #000; }
+.page:has(> .svc-tools) .card:has(> .empty) { background:linear-gradient(140deg, #17130f, #2b241d 70%, color-mix(in srgb, var(--accent) 40%, #17130f)); color:#fff; border:1.5px dashed #ffffff40; border-radius:22px 22px 22px 8px; box-shadow:none; }
+.page:has(> .svc-tools) .card > .empty { color:#ffffffd9; font-family:var(--display); font-stretch:84%; font-weight:700; font-size:1.15rem; }
+.page:has(> .svc-tools) .card > .empty .empty-icon { background:var(--sun, #e8c9a0); color:#1b1612; border-radius:38% 38% 38% 14%; width:52px; height:52px; }
+.page:has(> .svc-tools) .my-row .respond button.primary { background:#35c27a; color:#0d2a1b; border:0; }
+.page:has(> .svc-tools) .my-waiting .svc-head button.primary { border-radius:999px; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes v-float { 0%, 100% { transform:translateY(0) rotate(0); } 50% { transform:translateY(-6px) rotate(-4deg); } }
+  .page:has(> .svc-tools) .card > .empty .empty-icon { animation:v-float 3.6s ease-in-out infinite; }
+  .page:has(> .svc-tools) a.svc-row { transition:background .2s var(--ease), transform .2s var(--ease); }
+  .page:has(> .svc-tools) a.svc-row:active { transform:scale(.985); background:color-mix(in srgb, var(--accent) 10%, transparent); }
+  .page:has(> .svc-tools) .my-row .respond button:active { transform:scale(.95); }
+}
+
+.page:has(> .svc-tools) .page-head .row { position:relative; z-index:2; }
+.page:has(> .svc-tools) .page-head .row button.primary { opacity:1; background:var(--sun, #e8c9a0) !important; color:#1b1612 !important; }
