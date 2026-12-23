@@ -1231,3 +1231,66 @@ form.new-plan { counter-reset:step; }
   .group-card2:hover .group-body::after { transform:translateX(4px); }
 }
 .group-card2 .group-serving .serve-num i { display:inline; width:auto; height:auto; background:none !important; color:#7a6a58; animation:none; transform:none; }
+
+/* ---------- Group page, second pass: a bigger dark pass, members as dark-caption faces, attendance as a dark ticket and stamped chips ---------- */
+.page:has(> .group-hero) .page-head .row .btn, .page:has(> .group-hero) .page-head .row button { border-radius:999px; }
+.group-hero.team-band { border-radius:24px 24px 24px 8px; padding:1.2rem 1.2rem 1.3rem 1.6rem; background:linear-gradient(120deg, #17130f, #2b241d 62%, color-mix(in srgb, var(--accent) 50%, #17130f)); background-size:220% 220%; box-shadow:inset 6px 0 0 var(--sun, var(--accent)); }
+.group-hero .eyebrow { color:var(--sun, #e8c9a0); }
+.group-hero .group-about { color:#ffffffd0; font-size:1.02rem; max-width:60ch; }
+.group-hero .person-stats > * { border:0; border-radius:14px 14px 14px 4px; background:#ffffff14; padding:.7rem .85rem; }
+.group-hero .person-stats b { font-family:var(--display); font-stretch:76%; font-weight:800; font-size:2.2rem; line-height:1; color:#fff; }
+.group-hero .person-stats small { color:#ffffffa8; font-weight:800; letter-spacing:.07em; }
+.group-hero .person-stats a { position:relative; background:#f0b232; }
+.group-hero .person-stats a :is(b, small) { color:#3a2600; }
+.group-hero .person-stats a.ok { background:#35c27a; }
+.group-hero .person-stats a.ok :is(b, small) { color:#06301c; }
+.group-hero .person-stats a::after { content:'\2192'; position:absolute; right:.7rem; top:.6rem; font-weight:800; color:#1b1612; }
+.group-hero .meter-line { height:9px; border-radius:999px; background:#ffffff24; overflow:hidden; }
+.group-hero .meter-line i { background:var(--sun, #e8c9a0); border-radius:999px; }
+.group-hero .group-meets { display:inline-block; margin-top:.7rem; padding:.2rem .7rem; border-radius:6px 999px 999px 6px; background:#ffffff1f; color:#fff; font-weight:700; }
+.page:has(> .group-hero) .two-col > .card { position:relative; overflow:hidden; border-radius:20px 20px 20px 6px; box-shadow:inset 5px 0 0 var(--accent); }
+.page:has(> .group-hero) .two-col > .card h2 { font-size:1.45rem; text-transform:uppercase; letter-spacing:.02em; }
+.page:has(> .group-hero) .card-head button.ghost { border-radius:999px; background:#1b1612; color:#fff; padding-inline:1rem; }
+.page:has(> .group-hero) .card-head button.ghost[aria-pressed="true"] { background:var(--sun, #e8c9a0); color:#1b1612; }
+.page:has(> .group-hero) .face-grid.in-card { counter-reset:face; }
+.page:has(> .group-hero) .face-grid.in-card > li { counter-increment:face; }
+.page:has(> .group-hero) .face-grid.in-card a { position:relative; overflow:hidden; background:#1b1612; }
+.page:has(> .group-hero) .face-grid.in-card .face::before { content:counter(face, decimal-leading-zero); position:absolute; z-index:2; left:.45rem; top:.35rem; font-family:var(--display); font-stretch:78%; font-weight:800; font-size:1.15rem; line-height:1; color:transparent; -webkit-text-stroke:1px #ffffffd9; mix-blend-mode:difference; }
+.page:has(> .group-hero) .face-grid.in-card .face-text { background:#1b1612; color:#fff; padding:.55rem .6rem .65rem; box-shadow:inset 0 3px 0 var(--sun, var(--accent)); }
+.page:has(> .group-hero) .face-grid.in-card .face-text strong { color:#fff; font-stretch:82%; font-weight:800; }
+.page:has(> .group-hero) .face-grid.in-card .face-role { color:#ffffffb0 !important; }
+.page:has(> .group-hero) .face-grid.in-card .face-role:first-of-type { justify-self:start; }
+.page:has(> .group-hero) .face-grid.in-card .face-next { display:inline-block; justify-self:start; margin-top:.3rem; padding:.1rem .45rem; border-radius:5px 12px 12px 5px; background:#ffffff1f; color:#ffffffc7 !important; font-weight:700; font-size:.72rem; line-height:1.25; }
+.page:has(> .group-hero) .face-grid.in-card .face-next.on { background:#35c27a; color:#06301c !important; }
+.page:has(> .group-hero) .face-grid.in-card .face-next.wait { background:#f0b232; color:#3a2600 !important; }
+.page:has(> .group-hero) .member-list > li { border:0; border-radius:14px 14px 14px 4px; background:var(--sunken); margin-top:.45rem; padding:.55rem .7rem; box-shadow:inset 4px 0 0 var(--accent); }
+.page:has(> .group-hero) .add-member { padding:.6rem; border-radius:14px 14px 14px 4px; background:#1b1612; }
+.page:has(> .group-hero) .add-member button { border-radius:999px; background:var(--sun, #e8c9a0); color:#1b1612; border:0; }
+.page:has(> .group-hero) .add-meeting { padding:.6rem; border:0; border-radius:14px 14px 14px 4px; background:#1b1612; }
+.page:has(> .group-hero) .add-meeting input { border-radius:999px; }
+.page:has(> .group-hero) .add-meeting button { border:0; border-radius:999px; background:var(--sun, #e8c9a0); color:#1b1612; }
+.page:has(> .group-hero) .meeting { border:0; border-radius:14px 14px 14px 4px; background:var(--sunken); margin-top:.5rem; overflow:hidden; box-shadow:inset 4px 0 0 var(--accent); }
+.page:has(> .group-hero) .meeting > summary { padding:.65rem .8rem; cursor:pointer; font-family:var(--display); font-stretch:84%; font-weight:800; }
+.page:has(> .group-hero) .meeting[open] > summary { background:#1b1612; color:#fff; }
+.page:has(> .group-hero) .meeting[open] > summary .muted { color:#ffffffb0; }
+.page:has(> .group-hero) .meeting .att-chips { padding:.7rem .8rem 0; }
+.page:has(> .group-hero) .meeting > .row { padding:0 .8rem .7rem; }
+.page:has(> .group-hero) .att-chip { border-radius:6px 999px 999px 6px; font-weight:700; }
+.page:has(> .group-hero) .att-chip.on { background:#35c27a; border-color:#35c27a; color:#06301c; }
+@media (prefers-reduced-motion: no-preference) {
+  .group-hero.team-band { animation:t-rise .5s var(--ease) both, t-drift 16s ease-in-out infinite alternate; }
+  .group-hero .person-stats > * { animation:t-rise .45s .1s var(--ease) both; transition:transform .25s var(--ease); }
+  .group-hero .person-stats > :nth-child(2) { animation-delay:.2s; }
+  .group-hero .person-stats b { animation:h-num .6s .35s var(--ease) both; }
+  .group-hero .person-stats a:hover { transform:translateY(-3px); }
+  .group-hero .person-stats a::after { transition:transform .25s var(--ease); }
+  .group-hero .person-stats a:hover::after { transform:translateX(4px); }
+  .page:has(> .group-hero) .face-grid.in-card .face::before { animation:t-pop .5s .35s var(--ease) both; }
+  .page:has(> .group-hero) .face-grid.in-card .face-next { animation:t-pop .4s .45s var(--ease) both; }
+  .page:has(> .group-hero) .member-list > li { animation:t-rise .4s var(--ease) both; }
+  .page:has(> .group-hero) .meeting { animation:t-rise .45s var(--ease) both; }
+  .page:has(> .group-hero) .meeting[open] .att-chips { animation:v-open .35s var(--ease) both; }
+  .page:has(> .group-hero) .att-chip { transition:transform .2s var(--ease), background .2s var(--ease); }
+  .page:has(> .group-hero) .att-chip:active { transform:scale(.92); }
+  .page:has(> .group-hero) .att-chip.on { animation:a-stamp .35s var(--ease) both; }
+}
