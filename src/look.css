@@ -938,3 +938,55 @@ form.new-plan { counter-reset:step; }
 .agenda-day .agenda-list > :is(.k-service, .k-rehearsal) > b { width:1.7rem; height:1.7rem; margin-right:.55rem; }
 .agenda-day .agenda-list > :is(.k-service, .k-rehearsal) { grid-template-columns:minmax(0,1fr) 1.7rem; }
 .agenda-day .agenda-list > :is(.k-service, .k-rehearsal) > b { margin-right:0; }
+
+/* ---------- Settings: dark tabs, the account card as a dark pass, numbered cards with an outlined numeral, platform tags ---------- */
+.settings-tabs { background:#1b1612; border-radius:999px; padding:4px; }
+.settings-tabs button { color:#ffffffb8; border-radius:999px; }
+.settings-tabs button.on { background:var(--sun, #e8c9a0); color:#1b1612; box-shadow:none; }
+.settings-body { counter-reset:set; }
+.settings-body > .card { counter-increment:set; position:relative; overflow:hidden; border-radius:20px 20px 20px 6px; box-shadow:inset 5px 0 0 var(--accent); }
+.settings-body > .card::after { content:counter(set, decimal-leading-zero); position:absolute; right:.7rem; top:.3rem; font-family:var(--display); font-stretch:76%; font-weight:800; font-size:3.2rem; line-height:1; color:transparent; -webkit-text-stroke:1.2px color-mix(in srgb, var(--accent) 30%, transparent); pointer-events:none; z-index:0; }
+.settings-body > .card > * { position:relative; z-index:1; }
+.settings-body > .card h2 { font-size:1.45rem; text-transform:uppercase; letter-spacing:.02em; }
+.settings-body > .card.twostep { color:#fff; background:linear-gradient(120deg, #17130f, #2b241d 65%, color-mix(in srgb, var(--accent) 50%, #17130f)); background-size:220% 220%; box-shadow:inset 6px 0 0 var(--sun, var(--accent)); }
+.settings-body > .card.twostep::after { -webkit-text-stroke-color:#ffffff40; }
+.settings-body > .card.twostep h2, .settings-body > .card.twostep strong { color:#fff; }
+.settings-body > .card.twostep .eyebrow { color:var(--sun, #e8c9a0); }
+.settings-body > .card.twostep :is(p, .muted) { color:#ffffffd0 !important; }
+.settings-body > .card.twostep .spread { padding-right:3.4rem; }
+.settings-body > .card.twostep .spread .fact { background:#ef5a4c; color:#fff; border-radius:999px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; }
+.settings-body > .card.twostep .spread .fact.ok { background:#35c27a; color:#06301c; }
+.settings-body > .card.twostep .primary { background:var(--sun, #e8c9a0); color:#1b1612; border:0; border-radius:999px; }
+.settings-body > .card.twostep button:not(.primary) { background:#ffffff1f; color:#fff; border-color:transparent; border-radius:999px; }
+.settings-body > .card.twostep input { background:#fff; color:#1b1612; }
+.settings-body .setting-line .seg { background:#1b1612; border-radius:999px; padding:4px; margin-right:2.6rem; }
+.settings-body .setting-line .seg button { color:#ffffffb8; border-radius:999px; padding-inline:.9rem; }
+.settings-body .setting-line .seg button.on { background:var(--sun, #e8c9a0); color:#1b1612; box-shadow:none; }
+.settings-body > .card > ul.small { list-style:none; padding:0; display:grid; gap:.5rem; }
+.settings-body > .card > ul.small > li { padding:.6rem .8rem; border-radius:12px 12px 12px 4px; background:var(--sunken); }
+.settings-body > .card > ul.small > li > strong:first-child { display:inline-block; margin-right:.3rem; padding:.05rem .55rem; border-radius:6px 999px 999px 6px; background:#1b1612; color:#fff; font-family:var(--display); font-stretch:86%; font-weight:700; }
+.settings-body > .card .notice { border-radius:12px 12px 12px 4px; }
+.settings-body > .card :is(button, .btn):not(.ghost):not(.sm) { border-radius:999px; }
+.settings-body > .card :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) { border-radius:12px 12px 12px 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .settings-tabs button { transition:background .3s var(--ease), color .3s var(--ease), transform .2s var(--ease); }
+  .settings-tabs button:active { transform:scale(.94); }
+  .settings-tabs button.on { animation:t-pop .35s var(--ease) both; }
+  .settings-body > .card { animation:t-rise .5s var(--ease) both; }
+  .settings-body > .card:nth-child(2) { animation-delay:80ms; }
+  .settings-body > .card:nth-child(3) { animation-delay:160ms; }
+  .settings-body > .card:nth-child(4) { animation-delay:240ms; }
+  .settings-body > .card:nth-child(5) { animation-delay:320ms; }
+  .settings-body > .card:nth-child(6) { animation-delay:400ms; }
+  .settings-body > .card:nth-child(7) { animation-delay:480ms; }
+  .settings-body > .card::after { animation:b-ghost .8s .2s var(--ease) both; }
+  .settings-body > .card.twostep { animation:t-rise .5s var(--ease) both, t-drift 16s ease-in-out infinite alternate; }
+  .settings-body > .card.twostep .spread .fact { animation:a-stamp .45s .4s var(--ease) both; }
+  .settings-body > .card > ul.small > li { animation:t-rise .4s var(--ease) both; transition:transform .25s var(--ease); }
+  .settings-body > .card > ul.small > li:nth-child(2) { animation-delay:80ms; } .settings-body > .card > ul.small > li:nth-child(3) { animation-delay:160ms; }
+  .settings-body > .card > ul.small > li:hover { transform:translateX(4px); }
+}
+.settings-body > .card.team::after, .settings-body > details.card::after { content:none; }
+.settings-body > details.card { box-shadow:none; }
+.settings-body > .card.danger-zone { box-shadow:inset 5px 0 0 #ef5a4c; }
+.settings-body > .card.danger-zone::after { -webkit-text-stroke-color:#ef5a4c55; }
