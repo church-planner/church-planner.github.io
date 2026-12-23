@@ -67,3 +67,83 @@ h2, .modal-head h2 { letter-spacing:-.008em; font-weight:800; }
     }
   }
 }
+
+/* ---------- Poster touches: outlined title echo, wave rule, poster tiles, numbered bands, sticker dates ---------- */
+
+/* A giant outlined echo of the page title drifts behind it */
+.page-head { position:relative; overflow-x:clip; }
+.page-head h1 { position:relative; z-index:1; }
+.page-head h1::before {
+  content:attr(data-ghost); position:absolute; left:-.04em; bottom:-.12em; z-index:-1; pointer-events:none; white-space:nowrap;
+  font-size:3.1em; line-height:.8; letter-spacing:-.02em; color:transparent; -webkit-text-stroke:1.5px rgba(255,255,255,.16);
+}
+
+/* The stroke under the title becomes a moving wave */
+.page-head h1::after {
+  width:5.2rem; height:12px; border-radius:0; background:var(--sun, var(--accent));
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='12' viewBox='0 0 26 12'%3E%3Cpath d='M0 6c3.25 0 3.25-4 6.5-4s3.25 4 6.5 4 3.25 4 6.5 4 3.25-4 6.5-4' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 50% / 26px 12px repeat-x;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='12' viewBox='0 0 26 12'%3E%3Cpath d='M0 6c3.25 0 3.25-4 6.5-4s3.25 4 6.5 4 3.25 4 6.5 4 3.25-4 6.5-4' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 50% / 26px 12px repeat-x;
+}
+
+/* The Home greeting carries the photo's colours */
+.hero h1, .greeting h1 {
+  background:linear-gradient(100deg, #fff 0%, #fff 36%, color-mix(in srgb, var(--sun, #e8c9a0) 60%, #fff) 60%, #fff 100%); background-size:220% 100%;
+  -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;
+}
+
+/* Portrait tiles as posters: big cropped initials, a diagonal wash, fine grain */
+.face-grid .face { position:relative; overflow:hidden; }
+.face-grid .face .avatar:not(.photo) {
+  place-items:end start; padding:0 0 .05em .14em; font-size:5.6rem; line-height:.78; letter-spacing:-.04em; font-weight:800;
+  background-image:linear-gradient(135deg, rgba(255,255,255,.55), rgba(255,255,255,0) 55%), radial-gradient(120% 90% at 100% 0%, rgba(0,0,0,.10), transparent 60%);
+}
+.face-grid .face::after {
+  content:''; position:absolute; inset:0; pointer-events:none; opacity:.22; mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.face-grid a { border-radius:18px 18px 18px 4px; }
+.face-grid li:nth-child(even) a { border-radius:18px 18px 4px 18px; }
+
+/* Dark bands: an oversized outlined count on the right, a bright rule on the left */
+.team-wall { counter-reset:team; }
+.team-wall .team-band { counter-increment:team; position:relative; overflow:hidden; padding-left:1.5rem; }
+.team-band::before { content:''; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--sun, var(--accent)); }
+.team-wall .team-band::after {
+  content:counter(team, decimal-leading-zero); position:absolute; right:.4rem; bottom:-.32em; pointer-events:none;
+  font-family:var(--display); font-stretch:75%; font-weight:800; font-size:5.2rem; line-height:1; color:transparent; -webkit-text-stroke:1.5px rgba(255,255,255,.2);
+}
+.team-wall .team-band a { position:relative; z-index:1; }
+.group-card2 .team-band, .group-hero { position:relative; overflow:hidden; padding-left:1.5rem; }
+
+/* Date tiles sit like stickers */
+.next-date.sm, .date-tile, .service-date { transform:rotate(-3deg); box-shadow:2px 3px 0 color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* Labels open with a short rule */
+.card > .eyebrow::before, .featured-service .eyebrow::before { content:''; display:inline-block; width:1.1rem; height:3px; margin-right:.45rem; vertical-align:middle; border-radius:2px; background:currentColor; }
+
+/* Primary buttons catch the light */
+button.primary, .btn.primary { position:relative; overflow:hidden; isolation:isolate; }
+button.primary::after, .btn.primary::after {
+  content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; transform:translateX(-120%) skewX(-20deg);
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes b-ghost { from { transform:translateX(0); } to { transform:translateX(-7%); } }
+  @keyframes b-wave { to { -webkit-mask-position:-26px 50%; mask-position:-26px 50%; } }
+  @keyframes b-sheen { 0%, 70% { transform:translateX(-120%) skewX(-20deg); } 100% { transform:translateX(220%) skewX(-20deg); } }
+  @keyframes b-shine { from { background-position:100% 0; } to { background-position:-20% 0; } }
+  @keyframes b-tilt { from { opacity:0; transform:translateY(24px) rotate(-2.5deg) scale(.96); } to { opacity:1; transform:none; } }
+  @keyframes b-title { from { opacity:0; transform:translateY(45%); } to { opacity:1; transform:none; } }
+  .page-head h1 { animation:b-title .7s var(--ease) both; }
+  .page-head h1::before { animation:b-ghost 18s ease-in-out infinite alternate; }
+  .page-head h1::after { animation:t-grow .8s .3s var(--ease) both, b-wave 1.4s linear infinite; }
+  .hero h1, .greeting h1 { animation:t-title .75s var(--ease) both, b-shine 6s ease-in-out infinite alternate; }
+  button.primary::after, .btn.primary::after { animation:b-sheen 4.5s ease-in-out infinite; }
+  .face-grid > * { animation-name:b-tilt; }
+  .face-grid li:nth-child(even) { --r:2.5deg; }
+  .face-grid a:hover { transform:translateY(-4px) rotate(-1.2deg); }
+  .face-grid li:nth-child(even) a:hover { transform:translateY(-4px) rotate(1.2deg); }
+  .next-date.sm, .date-tile, .service-date { transition:transform .3s var(--ease); }
+  :is(a, li, .card):hover > :is(.next-date.sm, .date-tile, .service-date) { transform:rotate(2deg) scale(1.05); }
+}

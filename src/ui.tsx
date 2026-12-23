@@ -72,7 +72,7 @@ export function Header({ title, sub, children }: { title: string; sub?: string; 
   return (
     <div className="page-head">
       <div>
-        <h1>{title}</h1>
+        <h1 data-ghost={title}>{title}</h1>
         {sub && <p className="muted">{sub}</p>}
       </div>
       <div className="row">{children}</div>
