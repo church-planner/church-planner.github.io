@@ -553,3 +553,102 @@ main .card.next-up::after { content:''; position:absolute; inset:0; pointer-even
   .featured-service .respond button:hover, .next-up .next-actions .btn:hover { transform:translateY(-2px); }
 }
 main .card.featured-service::after { width:9px; opacity:.2 !important; animation:none !important; }
+
+/* ---------- Service page: dark summary with figures, timeline order of service, roster strips ---------- */
+.plan-summary .plan-times { display:grid; grid-template-columns:repeat(auto-fit, minmax(5.6rem, 1fr)); gap:.4rem; }
+.plan-summary .plan-times > span { display:grid; gap:.1rem; padding:.45rem .6rem; border-radius:10px; background:#ffffff12; }
+.plan-summary .plan-times small { color:#ffffffa6 !important; font-size:.62rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.plan-summary .plan-times strong { color:#fff; font-family:var(--display); font-stretch:80%; font-weight:800; font-size:1.25rem; line-height:1.1; }
+.plan-summary .plan-times > span:first-child strong { color:var(--sun, #f3d9b1); }
+.plan-summary .change-time { align-self:flex-start; background:transparent !important; color:#fff !important; border:1px solid #ffffff59 !important; box-shadow:none; }
+.plan-summary .staff-meter { background:#ffffff1f; }
+.plan-summary .my-part { position:relative; z-index:1; border-top:2px dashed #ffffff40; color:#fff; }
+.plan-summary .my-part small { color:var(--sun, #e8c9a0) !important; }
+.plan-summary .my-part strong { color:#fff; font-family:var(--display); font-stretch:82%; font-weight:800; font-size:1.5rem; }
+.plan-summary .my-part .ghost, .plan-summary .my-part button:not(.primary):not(.danger):not(.badge) { background:#ffffff1f !important; color:#fff !important; border-color:transparent !important; }
+.plan-summary .my-part .danger { background:transparent !important; color:#ffb4a8 !important; border-color:#ffb4a880 !important; }
+.plan-summary .my-part .primary { background:var(--sun, #e8c9a0) !important; color:#1b1612 !important; border:0; }
+.plan-summary .my-part .muted { color:#ffffffc7 !important; }
+.plan-times-card { border-radius:20px 20px 20px 6px; }
+.time-list li { border-radius:14px 14px 14px 4px; }
+.time-list .time-day { transform:rotate(-4deg); font-family:var(--display); font-stretch:82%; font-weight:800; box-shadow:2px 2px 0 color-mix(in srgb, var(--accent) 35%, transparent); }
+.time-list li.main { background:#1b1612; border-color:#1b1612; color:#fff; }
+.time-list li.main strong { color:#fff; }
+.time-list li.main small { color:#ffffffc7 !important; }
+.time-list li.main .time-day { background:var(--sun, #e8c9a0); color:#1b1612; }
+.time-list li.main .cal-add { background:transparent; color:#fff; border-color:#ffffff59; }
+.time-list strong { font-family:var(--display); font-stretch:86%; font-weight:700; font-size:1.05rem; }
+main button.team-jump { border-radius:999px; background:#1b1612; color:#fff; border:0; padding-inline:1.2rem; }
+main button.team-jump strong { color:var(--sun, #e8c9a0); }
+main button.team-jump span, main button.team-jump em { color:#fff; }
+.view-only .items li.header { border-radius:4px 12px 12px 4px; margin-top:.5rem; }
+.view-only .items li.header .item-title { font-family:var(--display); font-stretch:80%; font-weight:800; font-size:1.1rem; letter-spacing:.04em; }
+.view-only .items li.plain-row .item-title, .view-only .items li .item-title { font-family:var(--display); font-stretch:86%; font-weight:700; }
+.view-only .items .item-clock { font-variant-numeric:tabular-nums; font-weight:700; }
+.view-only .items .mins-read { font-family:var(--display); font-stretch:82%; font-weight:800; font-size:1.15rem; }
+.view-only .items .item-dot { box-shadow:0 0 0 4px color-mix(in srgb, currentColor 14%, transparent); }
+.roster-team > .label { display:flex; align-items:center; gap:.6rem; font-family:var(--display); font-stretch:80%; font-weight:800; font-size:.95rem; letter-spacing:.05em; color:var(--ink); }
+.roster-team > .label::after { content:''; flex:1; height:2px; border-radius:1px; background:linear-gradient(90deg, var(--accent), transparent); }
+.roster-slot .role { font-family:var(--display); font-stretch:84%; font-weight:700; }
+.roster-slot .open-spot { border-radius:12px 12px 12px 4px; }
+.roster-person strong { font-family:var(--display); font-stretch:86%; font-weight:700; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes v-dash { to { background-position:24px 0; } }
+  @keyframes v-open { 0%, 100% { box-shadow:0 0 0 0 color-mix(in srgb, #f0b232 45%, transparent); } 50% { box-shadow:0 0 0 6px transparent; } }
+  .plan-summary .plan-times > span { animation:t-pop .45s var(--ease) both; }
+  .plan-summary .plan-times > span:nth-child(2) { animation-delay:170ms; }
+  .plan-summary .plan-times > span:nth-child(3) { animation-delay:240ms; }
+  .plan-summary .plan-times > span:nth-child(4) { animation-delay:310ms; }
+  .plan-summary .plan-times > span:nth-child(5) { animation-delay:380ms; }
+  .plan-summary .plan-times > span:nth-child(6) { animation-delay:450ms; }
+  .plan-summary .staff-meter i { transform-origin:left center; animation:t-grow 1s .4s var(--ease) both; }
+  .time-list li { animation:t-rise .45s var(--ease) both; transition:transform .25s var(--ease); }
+  .time-list li:nth-child(2) { animation-delay:70ms; } .time-list li:nth-child(3) { animation-delay:140ms; } .time-list li:nth-child(n+4) { animation-delay:210ms; }
+  .time-list li:hover { transform:translateX(4px); }
+  .time-list .time-day { transition:transform .3s var(--ease); }
+  .time-list li:hover .time-day { transform:rotate(3deg) scale(1.08); }
+  .view-only .items li.header { animation:s-letter .5s var(--ease) both; }
+  .view-only .items li:not(.header) { animation:t-rise .45s var(--ease) both; }
+  .view-only .items li .item-dot { animation:t-pop .4s .2s var(--ease) both; }
+  .view-only .items li img { transition:transform .4s var(--ease), border-radius .4s var(--ease); }
+  .view-only .items li:hover img { transform:scale(1.08) rotate(-3deg); border-radius:50%; }
+  .roster-team > .label::after { transform-origin:left center; animation:t-grow .9s .2s var(--ease) both; }
+  .roster-slot { animation:t-rise .45s var(--ease) both; }
+  .roster-slot.open .open-spot { animation:v-open 2.2s ease-in-out infinite; }
+  main button.team-jump > span:last-child { display:inline-block; animation:t-beat 1.8s ease-in-out infinite; }
+  @supports (animation-timeline: view()) {
+    .view-only .items li, .roster-slot { animation-timeline:view(); animation-range:entry 0% entry 90%; animation-duration:auto; animation-timing-function:linear; }
+  }
+}
+@media (max-width:860px) { .plan-edit .two-col, .view-only .two-col { grid-template-columns:minmax(0,1fr); } .two-col > .card { min-width:0; } }
+
+/* ---------- Service edit page: the same voice, with controls that answer the hand ---------- */
+.plan-edit .items li.header { border-radius:4px 14px 14px 4px; margin-top:.6rem; }
+.plan-edit .items li.header .item-title, .plan-edit .items li.header input.item-title { font-family:var(--display); font-stretch:80%; font-weight:800; font-size:1.1rem; letter-spacing:.04em; }
+.plan-edit .items li .item-title { font-family:var(--display); font-stretch:86%; font-weight:700; }
+.plan-edit .items li.header button:not(.ghost) { border-radius:999px; background:#1b1612; color:#fff; border:0; }
+.plan-edit .items .item-clock { font-variant-numeric:tabular-nums; font-weight:700; }
+.plan-edit .items .item-dot { box-shadow:0 0 0 4px color-mix(in srgb, currentColor 14%, transparent); }
+.plan-edit .items input[inputmode="numeric"], .plan-edit .items input[type="number"] { font-family:var(--display); font-stretch:82%; font-weight:800; font-size:1.1rem; }
+.plan-edit .add-bar { border-radius:16px 16px 16px 4px; }
+.plan-edit .drag-hint { padding:.4rem .7rem; border-left:4px solid var(--accent); border-radius:4px 10px 10px 4px; background:var(--sunken); }
+.plan-edit .page-head .btn.primary { border-radius:999px; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes e-wiggle { 0%, 100% { transform:rotate(0); } 25% { transform:rotate(-8deg); } 75% { transform:rotate(8deg); } }
+  .plan-edit .items li.header { animation:s-letter .5s var(--ease) both; }
+  .plan-edit .items li:not(.header) { animation:t-rise .4s var(--ease) both; }
+  .plan-edit .items li { transition:box-shadow .25s var(--ease), transform .25s var(--ease), background .25s var(--ease); }
+  .plan-edit .items li:not(.header):focus-within { box-shadow:inset 4px 0 0 var(--accent); background:color-mix(in srgb, var(--accent) 5%, transparent); }
+  .plan-edit .items li.header.can-drag:hover .item-title::before, .plan-edit .items li.header.can-drag:active { animation:none; }
+  .plan-edit .items li.header.can-drag:active { transform:scale(1.015); box-shadow:0 12px 24px -14px #000; }
+  .plan-edit .items button.ghost.sm { transition:transform .15s var(--ease), background .2s var(--ease); }
+  .plan-edit .items button.ghost.sm:active { transform:scale(.8); }
+  .plan-edit .items :is(input, select, textarea) { transition:box-shadow .2s var(--ease), border-color .2s var(--ease), background .2s var(--ease); }
+  .plan-edit .items li img { transition:transform .4s var(--ease), border-radius .4s var(--ease); }
+  .plan-edit .items li:hover img { transform:scale(1.08) rotate(-3deg); border-radius:50%; }
+  .plan-edit .add-bar button { transition:transform .2s var(--ease); }
+  .plan-edit .add-bar button:hover { transform:translateY(-2px); }
+  @supports (animation-timeline: view()) {
+    .plan-edit .items li { animation-timeline:view(); animation-range:entry 0% entry 90%; animation-duration:auto; animation-timing-function:linear; }
+  }
+}
