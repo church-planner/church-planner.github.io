@@ -183,6 +183,14 @@ export function MySchedule({ kind = '' }: { kind?: string }) {
 
   return (
     <>
+      <div className="my-summary">
+        <span className={waiting.length ? 'ask' : 'zero'}><b>{waiting.length}</b><small>{t('To answer')}</small></span>
+        <span className="yes"><b>{rest.filter((x) => x.a.status === 'confirmed').length}</b><small>{t('Accepted')}</small></span>
+        <span className="next">
+          <b>{fmtDate((mine.find((x) => x.a.status !== 'declined') ?? mine[0]).plan.date, { month: 'short', day: 'numeric' })}</b>
+          <small>{t('Next')} · {(mine.find((x) => x.a.status !== 'declined') ?? mine[0]).a.position}</small>
+        </span>
+      </div>
       {waiting.length > 0 && (
         <div className="card svc-group my-waiting">
           <div className="svc-head spread">

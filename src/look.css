@@ -1778,3 +1778,23 @@ main .page:has(> .card.hero) a.rehearsal-strip > span:last-child { flex:none; di
 
 .teams-fold .team-cards .role-chips { align-items:flex-start; }
 .teams-fold > button.admin-only { display:block; width:auto; align-self:stretch; box-sizing:border-box; max-width:100%; margin-inline:0; text-align:left; padding-inline:1.2rem; }
+
+/* ---------- My schedule, next pass: a three-number summary band, tidier answers ---------- */
+.my-summary { display:grid; grid-template-columns:1fr 1fr 1.5fr; gap:.5rem; }
+.my-summary > span { position:relative; overflow:hidden; display:grid; gap:.1rem; padding:.75rem .9rem .7rem 1.1rem; border-radius:18px 18px 18px 6px; background:linear-gradient(140deg, #17130f, #2b241d 70%, color-mix(in srgb, var(--accent) 40%, #17130f)); color:#fff; box-shadow:inset 5px 0 0 var(--edge, var(--sun, var(--accent))), 0 14px 30px -22px #000; min-width:0; }
+.my-summary > span b { font-family:var(--display); font-stretch:78%; font-weight:800; font-size:2rem; line-height:1; white-space:nowrap; }
+.my-summary > span small { font-size:.64rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#ffffffb8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.my-summary .ask { --edge:#f0b232; } .my-summary .ask b { color:#f0b232; }
+.my-summary .zero { --edge:#35c27a; }
+.my-summary .yes { --edge:#35c27a; } .my-summary .yes b { color:#35c27a; }
+.my-summary .next b { color:var(--sun, #e8c9a0); }
+.my-row .respond .badge { border-radius:6px 999px 999px 6px; }
+.my-row .respond button.danger { border-radius:999px; }
+.my-row .serve-as { border-radius:5px 999px 999px 5px; padding-right:.6rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .my-summary > span { animation:t-rise .45s var(--ease) both; }
+  .my-summary > span:nth-child(2) { animation-delay:70ms; } .my-summary > span:nth-child(3) { animation-delay:140ms; }
+  .my-summary > span b { animation:h-num .6s .2s var(--ease) both; }
+}
+
+@media (max-width:480px) { .my-summary { gap:.4rem; grid-template-columns:1fr 1fr 1.35fr; } .my-summary > span { padding:.7rem .5rem .65rem .85rem; } .my-summary > span small { font-size:.58rem; letter-spacing:.05em; } .my-summary > span b { font-size:1.8rem; } }
