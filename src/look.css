@@ -675,3 +675,66 @@ main button.team-jump span, main button.team-jump em { color:#fff; }
   .overview .card > ul.items > li.wrap:has(> .respond):nth-child(2) { animation-delay:80ms; }
   .overview .card > ul.items > li.wrap:has(> .respond):hover { transform:translateX(4px); }
 }
+
+/* ---------- New service plan: a dark heading, record-sleeve presets, numbered steps, team cards ---------- */
+.modal:has(form.new-plan) { overflow-x:clip; }
+.modal:has(form.new-plan) > .modal-head { position:relative; overflow:hidden; margin:-1.6rem -1.6rem 1.1rem; padding:1.1rem 1.2rem 1.1rem 1.6rem; border-radius:0; color:#fff; background:linear-gradient(120deg, #17130f, #2b241d 65%, color-mix(in srgb, var(--accent) 50%, #17130f)); background-size:220% 220%; }
+.modal:has(form.new-plan) > .modal-head::before { content:''; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--sun, var(--accent)); }
+.modal:has(form.new-plan) > .modal-head h2 { color:#fff; font-size:1.6rem; text-transform:uppercase; }
+.modal:has(form.new-plan) > .modal-head button { color:#fff; background:#ffffff1f; border-radius:50%; }
+.new-plan .plan-presets .label { font-family:var(--display); font-stretch:80%; font-weight:800; font-size:.9rem; letter-spacing:.05em; color:var(--ink); }
+.new-plan .preset-row { gap:.55rem; padding:.2rem .1rem .5rem; }
+.new-plan .preset-row .chip { flex:none; width:auto; display:grid; gap:.1rem; padding:.7rem .95rem; border:0; border-radius:14px 14px 14px 4px; background:#1b1612; color:#fff; text-align:left; box-shadow:0 8px 16px -10px #000; }
+.new-plan .preset-row .chip :is(strong, b) { color:#fff; font-family:var(--display); font-stretch:84%; font-weight:700; }
+.new-plan .preset-row .chip :is(small, span) { color:#ffffffb8; }
+.new-plan .preset-row .chip:is(.on, [aria-pressed="true"]) { background:var(--sun, #e8c9a0); color:#1b1612; }
+.new-plan .preset-row .chip:is(.on, [aria-pressed="true"]) * { color:#1b1612; }
+.new-plan .field > span:first-child { font-weight:800; letter-spacing:.07em; }
+.new-plan :is(input, select):not([type="checkbox"]) { border-radius:12px 12px 12px 4px; }
+form.new-plan { counter-reset:step; }
+.new-plan .new-plan-part { counter-increment:step; position:relative; border-top:0; margin-top:.5rem; padding:1rem 0 0; }
+.new-plan .new-plan-part::before { content:''; position:absolute; left:0; right:0; top:0; height:2px; border-radius:1px; background:linear-gradient(90deg, var(--accent), transparent); }
+.new-plan .new-plan-part .eyebrow { display:flex; align-items:center; gap:.55rem; font-family:var(--display); font-stretch:80%; font-weight:800; font-size:1.15rem; letter-spacing:.03em; color:var(--ink); }
+.new-plan .new-plan-part .eyebrow::before { content:counter(step, decimal-leading-zero) !important; display:grid !important; place-items:center; width:2rem !important; height:2rem !important; margin:0 !important; border-radius:50% !important; background:#1b1612 !important; color:#fff; font-size:.8rem; letter-spacing:0; }
+.new-plan .role-fold { border:0; border-radius:14px 14px 14px 4px; background:var(--sunken); overflow:hidden; box-shadow:inset 4px 0 0 var(--accent); }
+.new-plan .role-fold[open] { background:#fff; box-shadow:inset 4px 0 0 var(--accent), 0 0 0 1px var(--line); }
+.new-plan .role-fold summary strong { font-family:var(--display); font-stretch:84%; font-weight:800; font-size:1.1rem; }
+.new-plan .role-fold summary::after { width:1.6rem; height:1.6rem; display:grid; place-items:center; border-radius:50%; background:#1b1612; color:#fff; font-size:.9rem; }
+.new-plan .role-name { font-family:var(--display); font-stretch:86%; font-weight:700; }
+.new-plan .role-name small { font-family:inherit; font-stretch:100%; font-weight:500; }
+.new-plan .role-row select { border-radius:10px; }
+.new-plan .role-row:has(select option:checked:not([value=""])) select { border-color:#35c27a; background-color:color-mix(in srgb, #35c27a 7%, #fff); }
+.new-plan .add-role { border-style:dashed; }
+.new-plan .check-line { padding:.7rem .8rem; border-radius:12px 12px 12px 4px; background:var(--sunken); }
+.new-plan .form-actions .primary { border-radius:999px; min-height:52px; font-size:1rem; }
+.new-plan .form-actions p, .new-plan .form-actions .muted { font-size:.84rem; }
+@media (max-width:640px) { .modal:has(form.new-plan) > .modal-head { margin:-1.1rem -1.1rem 1rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes n-up { from { opacity:0; transform:translateY(40px) scale(.97); } to { opacity:1; transform:none; } }
+  @keyframes n-open { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
+  .modal:has(form.new-plan) { animation:n-up .45s var(--ease) both; }
+  .modal:has(form.new-plan) > .modal-head { animation:t-drift 16s ease-in-out infinite alternate; }
+  .modal:has(form.new-plan) > .modal-head h2 { animation:t-title .6s .1s var(--ease) both; }
+  .new-plan .preset-row .chip { animation:t-rise .45s var(--ease) both; transition:transform .25s var(--ease), background .25s var(--ease); }
+  .new-plan .preset-row .chip:nth-child(2) { animation-delay:160ms; }
+  .new-plan .preset-row .chip:nth-child(3) { animation-delay:220ms; }
+  .new-plan .preset-row .chip:nth-child(4) { animation-delay:280ms; }
+  .new-plan .preset-row .chip:nth-child(5) { animation-delay:340ms; }
+  .new-plan .preset-row .chip:nth-child(6) { animation-delay:400ms; }
+  .new-plan .preset-row .chip:nth-child(7) { animation-delay:460ms; }
+  .new-plan .preset-row .chip:hover { transform:translateY(-3px) rotate(-1.5deg); }
+  .new-plan .preset-row .chip:active { transform:scale(.95); }
+  form.new-plan > :is(.full, .field) { animation:t-rise .4s var(--ease) both; }
+  .new-plan .new-plan-part::before { transform-origin:left center; animation:t-grow .9s .2s var(--ease) both; }
+  .new-plan .new-plan-part .eyebrow::before { animation:t-pop .45s .2s var(--ease) both; }
+  .new-plan .role-fold { transition:background .25s var(--ease), box-shadow .25s var(--ease); }
+  .new-plan .role-fold[open] .role-grid { animation:n-open .3s var(--ease) both; }
+  .new-plan .role-fold summary::after { transition:transform .3s var(--ease); }
+  .new-plan .role-fold[open] summary::after { transform:rotate(180deg); }
+  .new-plan .role-fold summary .fact { animation:t-pop .35s var(--ease) both; }
+  .new-plan :is(input, select) { transition:border-color .2s var(--ease), box-shadow .2s var(--ease), background-color .25s var(--ease); }
+  .new-plan .form-actions .primary { transition:transform .2s var(--ease); }
+  .new-plan .form-actions .primary:hover { transform:translateY(-2px); }
+}
+.modal:has(form.new-plan) > .modal-head { margin:-1.4rem -1.5rem 1.1rem; border-radius:var(--r-lg, 18px) var(--r-lg, 18px) 0 0; }
+@media (max-width:640px) { .modal:has(form.new-plan) > .modal-head { margin:-1.4rem -1.5rem 1rem; } }
