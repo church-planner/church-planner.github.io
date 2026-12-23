@@ -1339,3 +1339,12 @@ form.new-plan { counter-reset:step; }
   .attendance .sheet li.att-row .seg.small button:active { transform:scale(.9); }
   .attendance .sheet li.att-row .seg.small button.on { animation:a-stamp .35s var(--ease) both; }
 }
+
+/* ---------- Footer on phones: the copyright and language switch clear the bottom bar ---------- */
+.site-foot .lang-switch { background:#1b161266; border-radius:999px; padding:3px; }
+.site-foot .lang-switch button { border-radius:999px; min-height:36px; padding-inline:.9rem; color:#ffffffcc; }
+.site-foot .lang-switch button.on { background:var(--sun, #e8c9a0); color:#1b1612; box-shadow:none; }
+@media (max-width:860px) {
+  .site-foot { margin-bottom:calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
+  .site-foot .foot-base { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem; }
+}
