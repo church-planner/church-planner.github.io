@@ -1679,3 +1679,44 @@ main .page:has(> .card.hero) a.rehearsal-strip > span:last-child { flex:none; di
   .page:has(> .svc-tools) .card.next-up .next-actions a.btn { transition:transform .2s var(--ease); }
   .page:has(> .svc-tools) .card.next-up .next-actions a.btn:active { transform:scale(.96); }
 }
+
+/* ---------- Service view and edit, next pass: pill toolbar, dark calendar pills, team tags, round move buttons ---------- */
+:is(.view-only, .plan-edit) > .page-head .row { gap:.45rem; }
+:is(.view-only, .plan-edit) > .page-head .row :is(a.btn, button) { border-radius:999px; min-height:42px; padding-inline:1rem; background:#1b1612; color:#fff; border:0; box-shadow:0 8px 18px -12px #000; }
+:is(.view-only, .plan-edit) > .page-head .row :is(a.btn, button).primary { background:var(--sun, #e8c9a0); color:#1b1612; }
+:is(.view-only, .plan-edit) .plan-summary .change-time { border-radius:999px; }
+:is(.view-only, .plan-edit) .plan-summary .my-part .respond button.ghost { border-radius:999px; }
+:is(.view-only, .plan-edit) .plan-times-card { border-radius:22px 22px 22px 8px; }
+:is(.view-only, .plan-edit) .plan-times-card .spread > button { border-radius:999px; background:#1b1612; color:#fff; border:0; }
+:is(.view-only, .plan-edit) .time-list li { border-radius:16px 16px 16px 5px; }
+:is(.view-only, .plan-edit) .time-list li > button.sm:not(.danger) { border-radius:999px; background:#1b1612; color:#fff; border:0; min-height:38px; padding-inline:.85rem; font-size:.68rem; }
+:is(.view-only, .plan-edit) .time-list li.main > button.sm:not(.danger) { background:var(--sun, #e8c9a0); color:#1b1612; }
+:is(.view-only, .plan-edit) .time-list .time-day { border-radius:8px 8px 8px 3px; }
+:is(.view-only, .plan-edit) button.team-jump > span:last-child { flex:none; display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--sun, #e8c9a0); color:#1b1612; font-weight:800; }
+:is(.view-only, .plan-edit) .items .item-clock { font-family:var(--display); font-stretch:80%; font-weight:800; letter-spacing:.02em; }
+:is(.view-only, .plan-edit) .items .mins-read { font-family:var(--display); font-stretch:80%; font-weight:800; }
+:is(.view-only, .plan-edit) #team-schedule { border-radius:22px 22px 22px 8px; }
+:is(.view-only, .plan-edit) #team-schedule .roster-team > .label { display:flex; align-items:center; gap:.7rem; }
+:is(.view-only, .plan-edit) #team-schedule .roster-team > .label::before { content:''; flex:none; width:8px; height:8px; border-radius:2px; background:var(--accent); transform:rotate(45deg); }
+:is(.view-only, .plan-edit) #team-schedule .roster-slot .role { font-family:var(--display); font-stretch:84%; font-weight:700; }
+:is(.view-only, .plan-edit) #team-schedule .roster-person .avatar { border-radius:38% 38% 38% 14%; }
+:is(.view-only, .plan-edit) #team-schedule .roster-person .avatar img { border-radius:inherit; }
+:is(.view-only, .plan-edit) #team-schedule .badge { border-radius:6px 999px 999px 6px; }
+:is(.view-only, .plan-edit) #team-schedule .respond button.ghost { border-radius:999px; background:#1b1612; color:#fff; min-height:36px; padding:.25rem .8rem; font-size:.68rem; }
+:is(.view-only, .plan-edit) #team-schedule .respond button.danger { min-height:36px; padding:.25rem .8rem; font-size:.68rem; border-radius:999px; }
+:is(.view-only, .plan-edit) #team-schedule .open-spot { border-radius:12px 12px 12px 4px; }
+.plan-edit .items li > .admin-only.row { gap:.3rem; }
+.plan-edit .items li > .admin-only.row button.ghost.sm { width:36px; min-width:36px; height:36px; min-height:36px; padding:0; border-radius:50%; background:#1b161212; color:var(--ink); display:grid; place-items:center; }
+.plan-edit .items li > .admin-only.row button.ghost.sm.danger { background:#ef5a4c1f; color:#b42318; }
+.plan-edit .items li > .admin-only.row button.ghost.sm:disabled { opacity:.35; }
+.plan-edit .items li select { border-radius:999px; }
+.plan-edit #team-schedule > details > summary { border-radius:999px; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.view-only, .plan-edit) > .page-head .row :is(a.btn, button) { transition:transform .2s var(--ease), background .25s var(--ease); }
+  :is(.view-only, .plan-edit) > .page-head .row :is(a.btn, button):active { transform:scale(.95); }
+  .plan-edit .items li > .admin-only.row button.ghost.sm { transition:transform .15s var(--ease), background .2s var(--ease); }
+  .plan-edit .items li > .admin-only.row button.ghost.sm:not(:disabled):hover { background:#1b1612; color:#fff; }
+  .plan-edit .items li > .admin-only.row button.ghost.sm:active { transform:scale(.85); }
+  :is(.view-only, .plan-edit) #team-schedule .roster-person .avatar { transition:transform .3s var(--ease); }
+  :is(.view-only, .plan-edit) #team-schedule .roster-person:hover .avatar { transform:scale(1.08) rotate(-3deg); }
+}
