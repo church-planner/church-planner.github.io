@@ -928,35 +928,43 @@ strong, .item-title { font-weight:650; }
   .brand { font-size:1.05rem; }
 }
 
-/* ---------- Twelve photos, 7s each; the theme colour is generated per photo in the same order ---------- */
-.slides.backdrop span { animation:slide12 84s linear infinite both; }
-@keyframes slide12 {
+/* ---------- Twenty photos, 7s each; the theme colour is generated per photo in the same order ---------- */
+.slides.backdrop span { animation:slide20 140s linear infinite both; }
+@keyframes slide20 {
   0% { opacity:0; transform:scale(1.02) translateX(2.5%); }
-  2.1% { opacity:1; }
-  8.33% { opacity:1; }
-  10.83%, 100% { opacity:0; transform:scale(1.12) translateX(-2.5%); }
+  1.26% { opacity:1; }
+  5% { opacity:1; }
+  6.5%, 100% { opacity:0; transform:scale(1.12) translateX(-2.5%); }
 }
-.app { animation:theme12 84s linear infinite; }
-@keyframes theme12 {
+.app { animation:theme20 140s linear infinite; }
+@keyframes theme20 {
   0%, 100% { --accent:#2f5fb3; --accent-strong:#234786; --accent-soft:#e4eaf5; --sun:#86a2d3; }
-  2.10%, 8.33% { --accent:#2f5fb3; --accent-strong:#234786; --accent-soft:#e4eaf5; --sun:#86a2d3; }
-  10.43%, 16.67% { --accent:#8a5a3c; --accent-strong:#68442d; --accent-soft:#f0eae6; --sun:#bb9f8e; }
-  18.77%, 25.00% { --accent:#9c5a08; --accent-strong:#754406; --accent-soft:#f2eadf; --sun:#c69f70; }
-  27.10%, 33.33% { --accent:#2c5d8f; --accent-strong:#21466b; --accent-soft:#e4eaf0; --sun:#85a1be; }
-  35.43%, 41.67% { --accent:#b4501a; --accent-strong:#873c14; --accent-soft:#f5e8e1; --sun:#d49a7a; }
-  43.77%, 50.00% { --accent:#0f766e; --accent-strong:#0b5852; --accent-soft:#e0edec; --sun:#74b0ab; }
-  52.10%, 58.33% { --accent:#a3274f; --accent-strong:#7a1d3b; --accent-soft:#f3e3e8; --sun:#ca8299; }
-  60.43%, 66.67% { --accent:#6b5a45; --accent-strong:#504434; --accent-soft:#eceae7; --sun:#a99f93; }
-  68.77%, 75.00% { --accent:#2446a8; --accent-strong:#1b347e; --accent-soft:#e3e7f4; --sun:#8094cd; }
-  77.10%, 83.33% { --accent:#a8501f; --accent-strong:#7e3c17; --accent-soft:#f4e8e2; --sun:#cd9a7d; }
-  85.43%, 91.67% { --accent:#8b2fa8; --accent-strong:#68237e; --accent-soft:#f0e4f4; --sun:#bc86cd; }
-  93.77%, 97.90% { --accent:#9a3d1f; --accent-strong:#742e17; --accent-soft:#f2e6e2; --sun:#c48e7d; }
+  1.26%, 5.00% { --accent:#2f5fb3; --accent-strong:#234786; --accent-soft:#e4eaf5; --sun:#86a2d3; }
+  6.26%, 10.00% { --accent:#8a5a3c; --accent-strong:#68442d; --accent-soft:#f0eae6; --sun:#bb9f8e; }
+  11.26%, 15.00% { --accent:#994c24; --accent-strong:#73391b; --accent-soft:#f2e8e3; --sun:#c79d86; }
+  16.26%, 20.00% { --accent:#9c5a08; --accent-strong:#754406; --accent-soft:#f2eadf; --sun:#c69f70; }
+  21.26%, 25.00% { --accent:#99247c; --accent-strong:#731b5d; --accent-soft:#f2e3ee; --sun:#c786b7; }
+  26.26%, 30.00% { --accent:#2c5d8f; --accent-strong:#21466b; --accent-soft:#e4eaf0; --sun:#85a1be; }
+  31.26%, 35.00% { --accent:#994d24; --accent-strong:#733a1b; --accent-soft:#f2e8e3; --sun:#c79d86; }
+  36.26%, 40.00% { --accent:#b4501a; --accent-strong:#873c14; --accent-soft:#f5e8e1; --sun:#d49a7a; }
+  41.26%, 45.00% { --accent:#243399; --accent-strong:#1b2673; --accent-soft:#e3e5f2; --sun:#868fc7; }
+  46.26%, 50.00% { --accent:#0f766e; --accent-strong:#0b5852; --accent-soft:#e0edec; --sun:#74b0ab; }
+  51.26%, 55.00% { --accent:#995724; --accent-strong:#73411b; --accent-soft:#f2e9e3; --sun:#c7a386; }
+  56.26%, 60.00% { --accent:#a3274f; --accent-strong:#7a1d3b; --accent-soft:#f3e3e8; --sun:#ca8299; }
+  61.26%, 65.00% { --accent:#312499; --accent-strong:#251b73; --accent-soft:#e4e3f2; --sun:#8e86c7; }
+  66.26%, 70.00% { --accent:#6b5a45; --accent-strong:#504434; --accent-soft:#eceae7; --sun:#a99f93; }
+  71.26%, 75.00% { --accent:#245899; --accent-strong:#1b4273; --accent-soft:#e3e9f2; --sun:#86a3c7; }
+  76.26%, 80.00% { --accent:#a8501f; --accent-strong:#7e3c17; --accent-soft:#f4e8e2; --sun:#cd9a7d; }
+  81.26%, 85.00% { --accent:#2446a8; --accent-strong:#1b347e; --accent-soft:#e3e7f4; --sun:#8094cd; }
+  86.26%, 90.00% { --accent:#6b5a45; --accent-strong:#504434; --accent-soft:#eceae7; --sun:#aea499; }
+  91.26%, 95.00% { --accent:#8b2fa8; --accent-strong:#68237e; --accent-soft:#f0e4f4; --sun:#bc86cd; }
+  96.26%, 98.74% { --accent:#9a3d1f; --accent-strong:#742e17; --accent-soft:#f2e6e2; --sun:#c48e7d; }
 }
 @media (prefers-reduced-motion: reduce) { .app, .slides.backdrop span { animation:none; } }
 @media print { .app { animation:none; } }
 
-/* ---------- Sign-in uses the same twelve photos ---------- */
-.slides span { animation:slide12 84s linear infinite both; }
+/* ---------- Sign-in uses the same twenty photos ---------- */
+.slides span { animation:slide20 140s linear infinite both; }
 
 /* ---------- The photos stay in the background: softened, muted, behind an even veil ---------- */
 .slides.backdrop { inset:-28px; filter:blur(9px) saturate(.7); }
