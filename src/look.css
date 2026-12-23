@@ -1135,3 +1135,62 @@ form.new-plan { counter-reset:step; }
 }
 .page:has(> .team-wall) .song-tools .seg button .count { background:transparent !important; color:var(--sun, #e8c9a0) !important; padding:0; min-width:0; }
 .page:has(> .team-wall) .song-tools .seg button.on .count { background:#1b1612 !important; color:#fff !important; padding:0 .4rem; }
+
+/* ---------- Person page: a dark pass with a ringed portrait and figure tiles, serving as a dated rail, details as tiles ---------- */
+.card.person-hero { position:relative; overflow:hidden; color:#fff; border-radius:24px 24px 24px 8px; background:linear-gradient(120deg, #17130f, #2b241d 60%, color-mix(in srgb, var(--accent) 55%, #17130f)); background-size:220% 220%; box-shadow:inset 6px 0 0 var(--sun, var(--accent)); }
+.person-hero .hero-face { display:flex; align-items:center; gap:.9rem; flex-wrap:wrap; }
+.person-hero .hero-face > .avatar { width:112px; height:112px; font-size:2.6rem; flex:none; border-radius:50%; outline:3px solid var(--sun, #e8c9a0); outline-offset:4px; box-shadow:0 14px 30px -12px #000; }
+.person-hero .hero-face > .avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+.person-hero .hero-face .row { gap:.35rem; }
+.person-hero .hero-face :is(.btn, button) { background:#ffffff1f; color:#fff; border:0; border-radius:999px; }
+.person-hero .hero-face button.ghost { background:transparent; color:#ffffffb0; }
+.person-hero .eyebrow { color:var(--sun, #e8c9a0); }
+.person-hero .person-chips .chip { border:0; border-radius:6px 999px 999px 6px; background:#ffffff1f; color:#fff; font-family:var(--display); font-stretch:86%; font-weight:700; }
+.person-hero .person-chips a.chip { background:var(--sun, #e8c9a0); color:#1b1612; }
+.person-hero .person-stats > span { border:0; border-radius:12px; background:#ffffff12; }
+.person-hero .person-stats b { color:#fff; font-family:var(--display); font-stretch:78%; font-weight:800; font-size:1.9rem; line-height:1; }
+.person-hero .person-stats small { color:#ffffffa6; font-weight:800; letter-spacing:.07em; }
+.person-hero .person-stats > span.wait { background:#f0b232; }
+.person-hero .person-stats > span.wait :is(b, small) { color:#3a2600; }
+.person-hero .song-actions :is(.btn, button) { border-radius:999px; background:#ffffff1f; color:#fff; border:0; }
+.person-hero .song-actions .primary { background:var(--sun, #e8c9a0); color:#1b1612; }
+.page:has(> .person-hero) .two-col > .card { position:relative; overflow:hidden; border-radius:20px 20px 20px 6px; box-shadow:inset 5px 0 0 var(--accent); }
+.page:has(> .person-hero) .two-col > .card h2 { font-size:1.45rem; text-transform:uppercase; letter-spacing:.02em; }
+.page:has(> .person-hero) .two-col > .card > details > summary { display:flex; align-items:center; gap:.5rem; padding:.5rem .7rem; border-radius:10px 10px 10px 3px; background:var(--sunken); cursor:pointer; list-style:none; font-weight:700; }
+.page:has(> .person-hero) .two-col > .card > details > summary::-webkit-details-marker { display:none; }
+.page:has(> .person-hero) .two-col > .card > details > summary::after { content:'+'; margin-left:auto; width:1.5rem; height:1.5rem; display:grid; place-items:center; border-radius:50%; background:#1b1612; color:#fff; }
+.page:has(> .person-hero) .two-col > .card > details[open] > summary::after { content:'\2212'; }
+.page:has(> .person-hero) .use-row { position:relative; border:0; border-radius:14px 14px 14px 4px; background:var(--sunken); margin-top:.5rem; padding:.6rem .7rem; box-shadow:inset 4px 0 0 #f0b232; }
+.page:has(> .person-hero) .use-row:has(.fact.ok) { box-shadow:inset 4px 0 0 #35c27a; }
+.page:has(> .person-hero) .use-row:has(.fact.bad) { box-shadow:inset 4px 0 0 #ef5a4c; }
+.page:has(> .person-hero) .use-row .next-date { transform:rotate(-4deg); background:#1b1612; color:#fff; box-shadow:2px 2px 0 var(--accent); }
+.page:has(> .person-hero) .use-row .next-date :is(small, b) { color:#fff; }
+.page:has(> .person-hero) .use-row:nth-of-type(even) .next-date { transform:rotate(3deg); }
+.page:has(> .person-hero) .use-row strong { font-stretch:84%; font-weight:800; font-size:1.1rem; }
+.page:has(> .person-hero) .use-row .fact { border-radius:999px; font-weight:800; font-size:.72rem; letter-spacing:.04em; text-transform:uppercase; }
+.page:has(> .person-hero) .person-kv { display:grid; gap:.45rem; }
+.page:has(> .person-hero) .person-kv > span { display:grid; gap:.1rem; padding:.55rem .75rem; border:0; border-radius:12px 12px 12px 4px; background:var(--sunken); }
+.page:has(> .person-hero) .person-kv dt { font-size:.66rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.page:has(> .person-hero) .person-kv dd { margin:0; text-align:left; font-family:var(--display); font-stretch:86%; font-weight:700; font-size:1.1rem; overflow-wrap:anywhere; }
+.page:has(> .person-hero) .person-kv dd a { color:var(--ink); }
+.page:has(> .person-hero) .song-notes { padding:.6rem .8rem; border-left:4px solid var(--accent); border-radius:4px 12px 12px 4px; background:var(--sunken); }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes q-ring { 0%, 100% { outline-offset:4px; } 50% { outline-offset:8px; } }
+  .card.person-hero { animation:t-rise .5s var(--ease) both, t-drift 16s ease-in-out infinite alternate; }
+  .person-hero .hero-face > .avatar { animation:t-pop .6s .15s var(--ease) both, q-ring 3.2s 1s ease-in-out infinite; }
+  .person-hero .person-chips .chip { animation:t-pop .35s var(--ease) both; }
+  .person-hero .person-chips .chip:nth-child(2) { animation-delay:60ms; } .person-hero .person-chips .chip:nth-child(3) { animation-delay:120ms; } .person-hero .person-chips .chip:nth-child(4) { animation-delay:180ms; } .person-hero .person-chips .chip:nth-child(n+5) { animation-delay:240ms; }
+  .person-hero .person-stats > span { animation:t-rise .45s var(--ease) both; }
+  .person-hero .person-stats > span:nth-child(2) { animation-delay:90ms; } .person-hero .person-stats > span:nth-child(3) { animation-delay:180ms; }
+  .person-hero .person-stats b { animation:h-num .6s .3s var(--ease) both; }
+  .person-hero .song-actions :is(.btn, button) { transition:transform .2s var(--ease), background .2s var(--ease); }
+  .person-hero .song-actions :is(.btn, button):hover { transform:translateY(-2px); }
+  .page:has(> .person-hero) .use-row { animation:t-rise .45s var(--ease) both; transition:transform .25s var(--ease); }
+  .page:has(> .person-hero) .use-row:nth-of-type(2) { animation-delay:70ms; } .page:has(> .person-hero) .use-row:nth-of-type(3) { animation-delay:140ms; } .page:has(> .person-hero) .use-row:nth-of-type(n+4) { animation-delay:210ms; }
+  .page:has(> .person-hero) .use-row:hover { transform:translateX(4px); }
+  .page:has(> .person-hero) .use-row .next-date { transition:transform .3s var(--ease); }
+  .page:has(> .person-hero) .use-row:hover .next-date { transform:rotate(0) scale(1.1); }
+  .page:has(> .person-hero) .use-row .fact { animation:a-stamp .4s .3s var(--ease) both; }
+  .page:has(> .person-hero) .person-kv > span { animation:t-rise .4s var(--ease) both; }
+  .page:has(> .person-hero) .person-kv > span:nth-child(2) { animation-delay:60ms; } .page:has(> .person-hero) .person-kv > span:nth-child(n+3) { animation-delay:120ms; }
+}
