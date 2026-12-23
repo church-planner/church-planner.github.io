@@ -126,7 +126,7 @@ export default function Playlists() {
           const valid = !!from
           const onSpotify = from?.name === 'Spotify'
           return (
-            <section key={item.id} className={open ? 'card playlist open' : 'card playlist'}>
+            <section key={item.id} className={`card playlist ${from?.name === 'YouTube' ? 'yt' : 'sp'}${open ? ' open' : ''}`}>
               <div className="playlist-heading">
                 <span className="playlist-art"><Cover url={item.cover} /></span>
                 <div className="playlist-text">
