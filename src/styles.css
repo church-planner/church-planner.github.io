@@ -2563,3 +2563,24 @@ main .member-main, main .member-main strong { color:var(--ink); }
 
 .team-band { background:linear-gradient(120deg, #17130f, #2b241d 70%, color-mix(in srgb, var(--accent) 45%, #17130f)); }
 .group-serving small { color:#5f574e; }
+
+/* Group page: a dark summary band, members as portrait cards */
+.group-hero { display:grid; gap:.7rem; padding:1.1rem 1.2rem 1.2rem; margin-bottom:1rem; }
+.group-hero .eyebrow { color:#ffffffd1; flex:none; }
+.group-hero .group-about { margin:0; color:#ffffffd9; max-width:60ch; }
+.group-hero .person-stats { margin:0; max-width:34rem; }
+.group-hero .person-stats :is(span, a) { flex:1 1 0; min-width:0; background:#ffffff1a; border-radius:12px; padding:.5rem .7rem; color:#fff; text-decoration:none; font-size:inherit; }
+.group-hero .person-stats a:hover { background:#ffffff2e; text-decoration:none; }
+.group-hero .person-stats b { color:#fff; }
+.group-hero .person-stats small { color:#ffffffb8; }
+.group-hero .person-stats a.ok { background:#2f8f6f55; }
+.group-hero .meter-line { background:#ffffff26; max-width:34rem; }
+.group-hero .meter-line i { background:#fff; }
+.group-hero .group-meets { margin:0; color:#ffffffd9; font-weight:600; }
+.group-hero > .fact { justify-self:start; }
+.face-grid.in-card { margin-top:.2rem; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); }
+.face-grid.in-card a { background:var(--sunken); box-shadow:none; }
+.face-grid.in-card a:hover { box-shadow:0 6px 18px #17130f1f; }
+.face-grid.in-card .face { aspect-ratio:4 / 3; }
+.group-hero > * { order:0 !important; flex:none; }
+.group-hero .eyebrow { font-size:.72rem; }

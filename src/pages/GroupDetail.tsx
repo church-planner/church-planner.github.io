@@ -69,9 +69,9 @@ export default function GroupDetail({ id }: { id: string }) {
           {t('Edit details')}
         </button>
       </Header>
-      <div className="card group-summary2">
+      <div className="group-hero team-band">
         <span className="eyebrow">{[mine ? t('Your group') : t('Group'), leader && t('Led by {name}', { name: fullName(leader) })].filter(Boolean).join(' · ')}</span>
-        {group.description && <p className="muted group-about">{group.description}</p>}
+        {group.description && <p className="group-about">{group.description}</p>}
         <div className="person-stats">
           <span><b>{members.length}</b><small>{t('Members')}</small></span>
           {nextPlan && members.length > 0 && (
@@ -82,6 +82,9 @@ export default function GroupDetail({ id }: { id: string }) {
           )}
           {average !== null && <span><b>{average}%</b><small>{t('Attendance')}</small></span>}
         </div>
+        {nextPlan && members.length > 0 && servingNext > 0 && (
+          <span className="meter-line" aria-hidden="true"><i style={{ width: `${(servingNext / members.length) * 100}%` }} /></span>
+        )}
         {(group.meetingDay || group.location) && <p className="group-meets">{[group.meetingDay, group.location].filter(Boolean).join(' · ')}</p>}
         {admin && members.length > 0 && !leader && <span className="fact wait">{t('No leader yet')}</span>}
       </div>
@@ -94,6 +97,27 @@ export default function GroupDetail({ id }: { id: string }) {
           </div>
           {members.length === 0 ? (
             <Empty>{t('No members yet.')}</Empty>
+          ) : !managing ? (
+            <ul className="face-grid in-card">
+              {members.map((p) => {
+                const next = serving.get(p.id)
+                return (
+                  <li key={p.id}>
+                    <a href={`#/people/${p.id}`}>
+                      <span className="face"><Avatar name={fullName(p)} photo={p.photo} /></span>
+                      <span className="face-text">
+                        <strong>{fullName(p)}</strong>
+                        {group.leaderId === p.id && <small className="face-role">{t('Leader')}</small>}
+                        <small className={`face-next ${next ? (next.pending ? 'wait' : 'on') : ''}`}>
+                          {next ? t('Next: {date} · {role}', { date: fmtDate(next.date, { month: 'short', day: 'numeric' }), role: next.position }) : t('Not scheduled')}
+                        </small>
+                        {sessions.length > 0 && <small className="face-role">{t('Came to {n} of {m}', { n: cameTo(p.id), m: sessions.length })}</small>}
+                      </span>
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
           ) : (
             <ul className="items member-list">
               {members.map((p) => (
