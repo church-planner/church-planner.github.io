@@ -1294,3 +1294,48 @@ form.new-plan { counter-reset:step; }
   .page:has(> .group-hero) .att-chip:active { transform:scale(.92); }
   .page:has(> .group-hero) .att-chip.on { animation:a-stamp .35s var(--ease) both; }
 }
+
+/* ---------- Attendance, second pass: dark tabs and picker, numbered people, coloured answer buttons, status edge on marked rows ---------- */
+.page:has(> .att-pick) .page-head .seg { background:#1b1612; border-radius:999px; padding:4px; }
+.page:has(> .att-pick) .page-head .seg button { color:#ffffffb8; border-radius:999px; background:transparent; }
+.page:has(> .att-pick) .page-head .seg button.on { background:var(--sun, #e8c9a0); color:#1b1612; box-shadow:none; }
+.att-pick .att-step { border:0; border-radius:50%; width:44px; flex:none; background:#1b1612; color:#fff; font-size:1.2rem; }
+.att-pick .att-step:disabled { opacity:.4; }
+.att-pick select { border-radius:999px; font-family:var(--display); font-stretch:86%; font-weight:700; }
+.att-pick button.primary { border-radius:999px; background:#1b1612; color:#fff; border:0; position:relative; overflow:hidden; }
+.att-summary.team-band { border-radius:24px 24px 24px 8px; box-shadow:inset 6px 0 0 var(--sun, var(--accent)); }
+.att-summary .att-title { font-size:1.4rem; text-transform:uppercase; letter-spacing:.01em; }
+.att-summary.team-band .facts span { border-radius:6px 999px 999px 6px; }
+.card.attendance { border-radius:20px 20px 20px 6px; box-shadow:inset 5px 0 0 var(--accent); overflow:hidden; }
+.attendance .roster-tools input { border-radius:999px; }
+.attendance .roster-tools button { border:0; border-radius:999px; background:#1b1612; color:#fff; }
+.attendance .roster-tools button[aria-pressed="true"], .attendance .roster-tools button.on { background:var(--sun, #e8c9a0); color:#1b1612; }
+.attendance .sheet { counter-reset:att; }
+.attendance .sheet li.att-head { margin-top:.9rem; padding:.45rem .8rem; border:0; border-radius:10px 10px 10px 3px; background:#1b1612; color:#fff; text-transform:uppercase; font-size:.9rem; }
+.attendance .sheet li.att-head::after { background:linear-gradient(90deg, var(--sun, var(--accent)), transparent); }
+.attendance .sheet li.att-row { counter-increment:att; border:0; border-radius:14px 14px 14px 4px; background:var(--sunken); margin-top:.45rem; padding:.6rem .7rem; box-shadow:inset 4px 0 0 #1b161233; }
+.attendance .sheet li.att-row.marked { background:var(--sunken); padding-inline:.7rem; margin-block:.45rem 0; }
+.attendance .sheet li.att-row > .grow strong { font-family:var(--display); font-stretch:84%; font-weight:800; font-size:1.1rem; }
+.attendance .sheet li.att-row > .grow::after { content:counter(att, decimal-leading-zero); float:right; font-family:var(--display); font-stretch:78%; font-weight:800; font-size:1.3rem; line-height:1; color:transparent; -webkit-text-stroke:1px #1b161266; }
+.attendance .sheet li.att-row .seg.small { background:#fff; border-radius:999px; padding:3px; }
+.attendance .sheet li.att-row .seg.small button { border-radius:999px; }
+.attendance .sheet li.att-row .seg.small button.on { color:#fff; box-shadow:none; }
+.attendance .sheet li.att-row .seg.small button.on:nth-child(1) { background:#35c27a; color:#06301c; }
+.attendance .sheet li.att-row .seg.small button.on:nth-child(2) { background:#f0b232; color:#3a2600; }
+.attendance .sheet li.att-row .seg.small button.on:nth-child(3) { background:#ef5a4c; }
+.attendance .sheet li.att-row .seg.small button.on:nth-child(4) { background:#8fa3c7; color:#10203a; }
+.attendance .sheet li.att-row:has(.seg button.on:nth-child(1)) { box-shadow:inset 4px 0 0 #35c27a; }
+.attendance .sheet li.att-row:has(.seg button.on:nth-child(2)) { box-shadow:inset 4px 0 0 #f0b232; }
+.attendance .sheet li.att-row:has(.seg button.on:nth-child(3)) { box-shadow:inset 4px 0 0 #ef5a4c; }
+.attendance .sheet li.att-row:has(.seg button.on:nth-child(4)) { box-shadow:inset 4px 0 0 #8fa3c7; }
+@media (prefers-reduced-motion: no-preference) {
+  .page:has(> .att-pick) .page-head .seg button.on { animation:t-pop .35s var(--ease) both; }
+  .att-pick .att-step { transition:transform .2s var(--ease); }
+  .att-pick .att-step:first-child:hover { transform:translateX(-3px); }
+  .att-pick .att-step:hover { transform:translateX(3px); }
+  .att-pick button.primary::after { content:''; position:absolute; inset:0; background:linear-gradient(105deg, transparent 40%, #ffffff2e 50%, transparent 60%); transform:translateX(-100%); animation:b-sheen 4.5s 1.2s ease-in-out infinite; }
+  .attendance .sheet li.att-row { transition:box-shadow .3s var(--ease), transform .25s var(--ease); }
+  .attendance .sheet li.att-row .seg.small button { transition:background .25s var(--ease), color .25s var(--ease), transform .15s var(--ease); }
+  .attendance .sheet li.att-row .seg.small button:active { transform:scale(.9); }
+  .attendance .sheet li.att-row .seg.small button.on { animation:a-stamp .35s var(--ease) both; }
+}

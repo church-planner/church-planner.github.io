@@ -172,7 +172,7 @@ export default function App() {
     <div className={admin ? 'app' : 'app view-only'}>
       {/* The same drifting worship photos as the sign-in screen, behind every page. */}
       <div className="slides backdrop no-print" aria-hidden="true">
-        {[5, 6, 2, 8, 10, 3, 12, 9, 11, 4, 1, 7].map((n, i) => (
+        {[1, 7, 5, 6, 2, 8, 10, 3, 12, 9, 11, 4].map((n, i) => (
           <span key={n} style={{ backgroundImage: `url(./slides/worship-${n}.jpg)`, animationDelay: `${i * 7}s` }} />
         ))}
       </div>

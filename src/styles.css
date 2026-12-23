@@ -938,19 +938,19 @@ strong, .item-title { font-weight:650; }
 }
 .app { animation:theme12 84s linear infinite; }
 @keyframes theme12 {
-  0%, 100% { --accent:#8a5a3c; --accent-strong:#68442d; --accent-soft:#f0eae6; --sun:#bb9f8e; }
-  2.10%, 8.33% { --accent:#9c5a08; --accent-strong:#754406; --accent-soft:#f2eadf; --sun:#c69f70; }
-  10.43%, 16.67% { --accent:#2c5d8f; --accent-strong:#21466b; --accent-soft:#e4eaf0; --sun:#85a1be; }
-  18.77%, 25.00% { --accent:#b4501a; --accent-strong:#873c14; --accent-soft:#f5e8e1; --sun:#d49a7a; }
-  27.10%, 33.33% { --accent:#0f766e; --accent-strong:#0b5852; --accent-soft:#e0edec; --sun:#74b0ab; }
-  35.43%, 41.67% { --accent:#a3274f; --accent-strong:#7a1d3b; --accent-soft:#f3e3e8; --sun:#ca8299; }
-  43.77%, 50.00% { --accent:#6b5a45; --accent-strong:#504434; --accent-soft:#eceae7; --sun:#a99f93; }
-  52.10%, 58.33% { --accent:#2446a8; --accent-strong:#1b347e; --accent-soft:#e3e7f4; --sun:#8094cd; }
-  60.43%, 66.67% { --accent:#a8501f; --accent-strong:#7e3c17; --accent-soft:#f4e8e2; --sun:#cd9a7d; }
-  68.77%, 75.00% { --accent:#8b2fa8; --accent-strong:#68237e; --accent-soft:#f0e4f4; --sun:#bc86cd; }
-  77.10%, 83.33% { --accent:#9a3d1f; --accent-strong:#742e17; --accent-soft:#f2e6e2; --sun:#c48e7d; }
-  85.43%, 91.67% { --accent:#2f5fb3; --accent-strong:#234786; --accent-soft:#e4eaf5; --sun:#86a2d3; }
-  93.77%, 99.99% { --accent:#8a5a3c; --accent-strong:#68442d; --accent-soft:#f0eae6; --sun:#bb9f8e; }
+  0%, 100% { --accent:#2f5fb3; --accent-strong:#234786; --accent-soft:#e4eaf5; --sun:#86a2d3; }
+  2.10%, 8.33% { --accent:#2f5fb3; --accent-strong:#234786; --accent-soft:#e4eaf5; --sun:#86a2d3; }
+  10.43%, 16.67% { --accent:#8a5a3c; --accent-strong:#68442d; --accent-soft:#f0eae6; --sun:#bb9f8e; }
+  18.77%, 25.00% { --accent:#9c5a08; --accent-strong:#754406; --accent-soft:#f2eadf; --sun:#c69f70; }
+  27.10%, 33.33% { --accent:#2c5d8f; --accent-strong:#21466b; --accent-soft:#e4eaf0; --sun:#85a1be; }
+  35.43%, 41.67% { --accent:#b4501a; --accent-strong:#873c14; --accent-soft:#f5e8e1; --sun:#d49a7a; }
+  43.77%, 50.00% { --accent:#0f766e; --accent-strong:#0b5852; --accent-soft:#e0edec; --sun:#74b0ab; }
+  52.10%, 58.33% { --accent:#a3274f; --accent-strong:#7a1d3b; --accent-soft:#f3e3e8; --sun:#ca8299; }
+  60.43%, 66.67% { --accent:#6b5a45; --accent-strong:#504434; --accent-soft:#eceae7; --sun:#a99f93; }
+  68.77%, 75.00% { --accent:#2446a8; --accent-strong:#1b347e; --accent-soft:#e3e7f4; --sun:#8094cd; }
+  77.10%, 83.33% { --accent:#a8501f; --accent-strong:#7e3c17; --accent-soft:#f4e8e2; --sun:#cd9a7d; }
+  85.43%, 91.67% { --accent:#8b2fa8; --accent-strong:#68237e; --accent-soft:#f0e4f4; --sun:#bc86cd; }
+  93.77%, 97.90% { --accent:#9a3d1f; --accent-strong:#742e17; --accent-soft:#f2e6e2; --sun:#c48e7d; }
 }
 @media (prefers-reduced-motion: reduce) { .app, .slides.backdrop span { animation:none; } }
 @media print { .app { animation:none; } }
