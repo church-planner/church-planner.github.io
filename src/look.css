@@ -1798,3 +1798,32 @@ main .page:has(> .card.hero) a.rehearsal-strip > span:last-child { flex:none; di
 }
 
 @media (max-width:480px) { .my-summary { gap:.4rem; grid-template-columns:1fr 1fr 1.35fr; } .my-summary > span { padding:.7rem .5rem .65rem .85rem; } .my-summary > span small { font-size:.58rem; letter-spacing:.05em; } .my-summary > span b { font-size:1.8rem; } }
+
+/* ---------- Days I can't serve, next pass: green month answers, a dark panel for adding days, red-edged away rows ---------- */
+.card.blockouts > .spread:first-child .fact { border-radius:6px 999px 999px 6px; background:#ef5a4c; color:#fff; border:0; font-weight:800; }
+.card.blockouts .month-reply { align-items:center; gap:.6rem; }
+.card.blockouts .month-reply button { background:#35c27a; color:#0d2a1b; border:0; font-weight:800; min-height:40px; padding-inline:.9rem; white-space:nowrap; }
+.card.blockouts .month-reply button:disabled { background:#1b161214; color:var(--muted); }
+.card.blockouts .blockout-add { display:flex; align-items:center; gap:.5rem; margin-top:1.1rem; }
+.card.blockouts .blockout-add::before { content:'+'; display:grid; place-items:center; width:1.5rem; height:1.5rem; border-radius:50%; background:#1b1612; color:var(--sun, #e8c9a0); font-size:1rem; line-height:1; }
+.card.blockouts .blockout-form { margin-top:.5rem; padding:.9rem; border-radius:18px 18px 18px 6px; background:linear-gradient(140deg, #17130f, #2b241d 70%, color-mix(in srgb, var(--accent) 40%, #17130f)); box-shadow:inset 5px 0 0 var(--sun, var(--accent)); }
+.card.blockouts .blockout-form .field > span { color:#ffffffc7; letter-spacing:.12em; font-size:.66rem; }
+.card.blockouts .blockout-form input { background:#ffffff14; border-color:#ffffff2e; color:#fff; color-scheme:dark; min-height:48px; }
+.card.blockouts .blockout-form input:focus { border-color:var(--sun, #e8c9a0); box-shadow:0 0 0 3px #ffffff1f; outline:0; }
+.card.blockouts .blockout-form .primary { background:var(--sun, #e8c9a0); color:#1b1612; font-weight:800; min-height:48px; }
+.card.blockouts .blockout-form .primary:disabled { background:#ffffff1f; color:#ffffff80; opacity:1; }
+.card.blockouts .blockout-form .blockout-kind { background:#ffffff14; border-radius:999px; }
+.card.blockouts .blockout-form .blockout-kind button { color:#ffffffc7; border-radius:999px; }
+.card.blockouts .blockout-form .blockout-kind button.on { background:var(--sun, #e8c9a0); color:#1b1612; }
+.card.blockouts > p.muted.small { padding:.5rem .8rem; border-radius:4px 12px 12px 4px; background:var(--sunken); box-shadow:inset 3px 0 0 #f0b232; }
+.card.blockouts .blockout-list li { border:0; border-radius:14px 14px 14px 4px; background:color-mix(in srgb, #ef5a4c 8%, #fff); box-shadow:inset 4px 0 0 #ef5a4c; padding:.6rem .6rem .6rem .9rem; }
+.card.blockouts .blockout-list li strong { font-family:var(--display); font-stretch:84%; font-weight:800; }
+.card.blockouts .blockout-list li button.ghost { width:36px; min-width:36px; height:36px; min-height:36px; padding:0; border-radius:50%; background:#1b1612; color:#fff; }
+.card.blockouts .blockout-clash { display:block; margin-top:.3rem; padding:.3rem .6rem; border-radius:8px; background:#1b1612; color:#fff; font-size:.8rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .card.blockouts .blockout-form { animation:t-rise .45s .1s var(--ease) both; }
+  .card.blockouts .blockout-form .primary:not(:disabled) { animation:t-pop .35s var(--ease) both; }
+  .card.blockouts .month-reply button, .card.blockouts .blockout-list li button.ghost { transition:transform .2s var(--ease); }
+  .card.blockouts .month-reply button:active, .card.blockouts .blockout-list li button.ghost:active { transform:scale(.93); }
+  .card.blockouts .blockout-list li { animation:t-rise .4s var(--ease) both; }
+}
