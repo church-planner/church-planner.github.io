@@ -41,6 +41,9 @@ const NAV = [
   ['finance', 'Contributions'],
 ] as const
 
+// The order pages follow when swiping sideways on a phone.
+const SWIPE: string[] = ['', 'services', 'chat', 'songs', 'people', 'groups', 'calendar', 'checkins', 'finance']
+
 // Simple one-path glyphs for each platform.
 const SOCIAL_ICON: Record<Social, string> = {
   facebook: 'M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.400-3.9 4v2.200H8v3h2.500V21z',
@@ -135,55 +138,17 @@ export default function App() {
       const quick = Date.now() - start.at < 700
       start = null
       if (!quick || Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) * 0.45 || String(getSelection() ?? '')) return
-      const at = NAV.findIndex(([path]) => path === section)
-      const next = NAV[at + (dx < 0 ? 1 : -1)]
-      if (at < 0 || !next) return
+      const at = SWIPE.indexOf(section)
+      const next = SWIPE[at + (dx < 0 ? 1 : -1)]
+      if (at < 0 || next === undefined) return
       document.documentElement.dataset.swipe = dx < 0 ? 'next' : 'back'
       setTimeout(() => delete document.documentElement.dataset.swipe, 450)
-      location.hash = '#/' + next[0]
+      location.hash = '#/' + next
     }
     addEventListener('touchstart', down, { passive: true })
     addEventListener('touchend', up, { passive: true })
     return () => { removeEventListener('touchstart', down); removeEventListener('touchend', up) }
   }, [auth.status, section, id, menuOpen])
-  // On a phone, a sideways swipe on a main page moves to the next or previous page in the menu's order.
-  useEffect(() => {
-    if (auth.status !== 'member' || id) return
-    let start: { x: number; y: number; at: number } | null = null
-    const skip = (el: Element | null) => {
-      for (let n = el; n && n !== document.body; n = n.parentElement) {
-        if (n.matches('input, textarea, select, [contenteditable], [draggable="true"], iframe, .overlay, .modal, .no-swipe')) return true
-        if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true
-      }
-      return false
-    }
-    const down = (e: TouchEvent) => {
-      const p = e.touches[0]
-      start = null
-      if (e.touches.length !== 1 || !window.matchMedia('(max-width: 860px)').matches) return
-      if (p.clientX < 28 || p.clientX > innerWidth - 28) return // leave the phone's own edge gestures alone
-      if (document.querySelector('.overlay, .site-nav.open') || skip(e.target as Element)) return
-      start = { x: p.clientX, y: p.clientY, at: Date.now() }
-    }
-    const up = (e: TouchEvent) => {
-      if (!start) return
-      const p = e.changedTouches[0]
-      const dx = p.clientX - start.x
-      const dy = p.clientY - start.y
-      const quick = Date.now() - start.at < 700
-      start = null
-      if (!quick || Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) * 0.45 || String(getSelection() ?? '')) return
-      const at = NAV.findIndex(([path]) => path === section)
-      const next = NAV[at + (dx < 0 ? 1 : -1)]
-      if (at < 0 || !next) return
-      document.documentElement.dataset.swipe = dx < 0 ? 'next' : 'back'
-      setTimeout(() => delete document.documentElement.dataset.swipe, 450)
-      location.hash = `#/${next[0]}`
-    }
-    addEventListener('touchstart', down, { passive: true })
-    addEventListener('touchend', up, { passive: true })
-    return () => { removeEventListener('touchstart', down); removeEventListener('touchend', up) }
-  }, [auth.status, section, id])
   // Picking a page closes the phone menu.
   useEffect(() => setMenuOpen(false), [section, id, sub])
   useEffect(() => {

@@ -1884,3 +1884,29 @@ main .page:has(> .card.hero) a.rehearsal-strip > span:last-child { flex:none; di
 
 .settings-body .install-card .install-steps li.here { background:linear-gradient(140deg, #17130f, #2b241d 70%, color-mix(in srgb, var(--accent) 40%, #17130f)) !important; color:#fff !important; }
 .settings-body .install-card .install-steps li.here strong { background:none !important; color:var(--sun, #e8c9a0) !important; padding:0 !important; }
+
+/* ---------- Team access, next pass: admins stand out, squircle faces, numbered rows, calmer role switch ---------- */
+.card.team .team-list { counter-reset:member; }
+.card.team .team-row { position:relative; counter-increment:member; border-radius:16px 16px 16px 5px; }
+.card.team .team-row::after { content:counter(member, decimal-leading-zero); position:absolute; top:.5rem; right:.7rem; font-family:var(--display); font-stretch:76%; font-weight:800; font-size:1.5rem; line-height:1; color:transparent; -webkit-text-stroke:1px color-mix(in srgb, var(--ink) 22%, transparent); pointer-events:none; }
+.card.team .team-row:has(.fact.you)::after { display:none; }
+.card.team .team-row .avatar { border-radius:38% 38% 38% 14%; width:44px; height:44px; flex:none; }
+.card.team .team-row .avatar img { border-radius:inherit; }
+.card.team .team-row:has(.fact.you), .card.team .team-row:has(.seg button.on:last-child) { background:linear-gradient(140deg, #17130f, #2b241d 70%, color-mix(in srgb, var(--accent) 40%, #17130f)); color:#fff; box-shadow:inset 5px 0 0 var(--sun, var(--accent)); }
+.card.team .team-row:has(.fact.you) .team-who strong, .card.team .team-row:has(.seg button.on:last-child) .team-who strong { color:#fff; }
+.card.team .team-row:has(.fact.you) .team-who span, .card.team .team-row:has(.seg button.on:last-child) .team-who span, .card.team .team-row:has(.fact.you) .team-who em { color:#ffffffb8; }
+.card.team .team-row:has(.seg button.on:last-child)::after { -webkit-text-stroke-color:#ffffff40; }
+.card.team .team-row:has(.fact.you) .fact.you { background:var(--sun, #e8c9a0); color:#1b1612; border-radius:6px 999px 999px 6px; font-weight:800; }
+.card.team .team-row:has(.seg button.on:last-child) .seg.small { background:#ffffff1a; }
+.card.team .team-row:has(.seg button.on:last-child) .team-more summary { color:#ffffffc7; }
+.card.team .team-row .seg.small button.on:first-child { background:#fff; color:#1b1612; }
+.card.team .team-row .team-more summary { padding:.45rem .8rem; border-radius:999px; border:1px solid color-mix(in srgb, currentColor 30%, transparent); }
+.card.team .team-row .team-more[open] > span { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.5rem; }
+.card.team .team-row .team-more button { border-radius:999px; }
+.card.team .team-label { margin-top:1.2rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .card.team .team-row { animation:t-rise .45s var(--ease) both; }
+  .card.team .team-row:nth-child(2) { animation-delay:60ms; } .card.team .team-row:nth-child(3) { animation-delay:120ms; } .card.team .team-row:nth-child(4) { animation-delay:180ms; } .card.team .team-row:nth-child(n+5) { animation-delay:240ms; }
+  .card.team .team-row .avatar { transition:transform .3s var(--ease); }
+  .card.team .team-row:active .avatar { transform:rotate(-4deg) scale(.95); }
+}
