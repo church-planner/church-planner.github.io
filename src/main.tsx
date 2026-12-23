@@ -5,6 +5,7 @@ import { loadLanguage } from './i18n'
 import { watchForUpdates } from './update'
 import '@fontsource-variable/archivo/wdth.css'
 import './styles.css'
+import './look.css'
 
 // A tapped notification asks the open app to show a page. Only this app's own pages are accepted.
 if ('serviceWorker' in navigator)

@@ -1,0 +1,69 @@
+/* ---------- Display face and motion. Bricolage Grotesque for titles, names and figures; Archivo for
+   reading and controls. All motion sits behind prefers-reduced-motion. ---------- */
+@import '@fontsource-variable/bricolage-grotesque/wdth.css';
+
+/* Display voice: Bricolage Grotesque, condensed and heavy. Archivo stays for reading and controls. */
+:root { --display:'Bricolage Grotesque Variable', 'Archivo Variable', 'Arial Narrow', system-ui, sans-serif; }
+h1, h2, .brand, .foot-brand, .about-brand, .stat, .next-title, .big-total, .auth-quote { font-stretch:75%; font-optical-sizing:auto; }
+h1, .page-head h1, .hero h1, .auth-quote { letter-spacing:-.012em; line-height:.95; }
+h2, .modal-head h2 { letter-spacing:-.008em; font-weight:800; }
+.face-text strong, .use-row strong, .group-faces small, .song-text strong, .who strong, .item-title {
+  font-family:var(--display); font-stretch:86%; font-weight:700; letter-spacing:0;
+}
+.face-grid .face .avatar, .group-faces .avatar, .avatar { font-family:var(--display); font-stretch:80%; }
+.live-in span, .person-stats b, .group-count b, .next-date b, .next-date strong { font-family:var(--display); font-stretch:82%; }
+
+/* A short accent stroke under each page title */
+.page-head h1::after { content:''; display:block; width:2.8rem; height:5px; margin-top:.5rem; border-radius:3px; background:var(--sun, var(--accent)); transform-origin:left center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes t-rise { from { opacity:0; transform:translateY(20px) scale(.985); } to { opacity:1; transform:none; } }
+  @keyframes t-title { from { opacity:0; transform:translateY(55%); clip-path:inset(0 0 100% 0); } to { opacity:1; transform:none; clip-path:inset(-10% -5% -20% -5%); } }
+  @keyframes t-grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+  @keyframes t-pop { 0% { opacity:0; transform:scale(.6); } 70% { transform:scale(1.06); } 100% { opacity:1; transform:none; } }
+  @keyframes t-drift { from { background-position:0% 50%; } to { background-position:100% 50%; } }
+  @keyframes t-beat { 0%, 100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.5); opacity:.45; } }
+  @keyframes t-reveal { from { opacity:0; transform:translateY(34px) scale(.97); } to { opacity:1; transform:none; } }
+
+  /* Titles lift into place and their stroke draws itself */
+  .page-head h1, .hero h1 { animation:t-title .75s var(--ease) both; }
+  .page-head h1::after { animation:t-grow .8s .3s var(--ease) both; }
+
+  /* Lists arrive one after another rather than all at once */
+  :is(.face-grid, .group-grid, .song-rows, .member-list, .agenda-list, .team-list) > * { animation:t-rise .55s var(--ease) both; }
+  .group-faces > * { animation:t-pop .5s var(--ease) both; }
+  :is(.face-grid, .group-faces, .group-grid, .song-rows, .member-list, .agenda-list, .team-list) > :nth-child(2) { animation-delay:55ms; }
+  :is(.face-grid, .group-faces, .group-grid, .song-rows, .member-list, .agenda-list, .team-list) > :nth-child(3) { animation-delay:110ms; }
+  :is(.face-grid, .group-faces, .group-grid, .song-rows, .member-list, .agenda-list, .team-list) > :nth-child(4) { animation-delay:165ms; }
+  :is(.face-grid, .group-faces, .group-grid, .song-rows, .member-list, .agenda-list, .team-list) > :nth-child(5) { animation-delay:220ms; }
+  :is(.face-grid, .group-faces, .group-grid, .song-rows, .member-list, .agenda-list, .team-list) > :nth-child(6) { animation-delay:275ms; }
+  :is(.face-grid, .group-faces, .group-grid, .song-rows, .member-list, .agenda-list, .team-list) > :nth-child(7) { animation-delay:330ms; }
+  :is(.face-grid, .group-faces, .group-grid, .song-rows, .member-list, .agenda-list, .team-list) > :nth-child(8) { animation-delay:385ms; }
+  :is(.face-grid, .group-faces, .group-grid, .song-rows, .member-list, .agenda-list, .team-list) > :nth-child(9) { animation-delay:440ms; }
+  :is(.face-grid, .group-faces, .group-grid, .song-rows, .member-list, .agenda-list, .team-list) > :nth-child(10) { animation-delay:495ms; }
+  :is(.face-grid, .group-faces, .group-grid, .song-rows, .member-list, .agenda-list, .team-list) > :nth-child(11) { animation-delay:550ms; }
+  :is(.face-grid, .group-faces, .group-grid, .song-rows, .member-list, .agenda-list, .team-list) > :nth-child(12) { animation-delay:605ms; }
+  /* Bars fill, dark bands drift slowly */
+  .meter-line i, .meter i { transform-origin:left center; animation:t-grow 1s .35s var(--ease) both; }
+  .team-band { background-size:220% 220%; animation:t-drift 16s ease-in-out infinite alternate; }
+
+  /* Cards answer the pointer and the finger */
+  .face-grid .face { overflow:hidden; }
+  .face-grid .face .avatar { transition:transform .6s var(--ease); }
+  .face-grid a:hover .face .avatar { transform:scale(1.07); }
+  .card, .group-card2, .face-grid a { transition:transform .28s var(--ease), box-shadow .28s var(--ease); }
+  a.card:hover, .use-row:hover { transform:translateY(-2px); }
+  button:active, .btn:active, .phone-tabs :is(a, button):active, .face-grid a:active, .group-card2:active { transform:scale(.96); transition-duration:.08s; }
+  .phone-tabs :is(a, button) { transition:background .3s var(--ease), color .3s var(--ease), transform .2s var(--ease); }
+  .phone-tabs [aria-current] svg { animation:t-pop .45s var(--ease) both; }
+  .live-in b { position:relative; }
+  .live-in b::before { content:''; display:inline-block; width:7px; height:7px; margin-right:.3rem; border-radius:50%; background:#ff6a4d; animation:t-beat 1.6s ease-in-out infinite; }
+  .live-in.now b::before { margin-right:.35rem; }
+
+  /* Sections further down the page ease in as they scroll into view, where the browser supports it */
+  @supports (animation-timeline: view()) {
+    .site-foot > *, .team-wall > section:nth-child(n+2) > .team-band, .group-grid > :nth-child(n+3), .page > .card.setting-line {
+      animation:t-reveal linear both; animation-timeline:view(); animation-range:entry 0% entry 100%;
+    }
+  }
+}
