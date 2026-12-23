@@ -783,6 +783,8 @@ export const fr: Record<string, string> = {
   'Ask your choir leader to invite your email. The invitation lets you choose a password.': "Demandez à votre responsable de chorale d'inviter votre adresse e-mail. L'invitation vous permet de choisir un mot de passe.",
   'Welcome back.': 'Bon retour.',
   Translator: 'Traducteur',
+  'This device': 'Cet appareil',
+  'Other devices': 'Autres appareils',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',

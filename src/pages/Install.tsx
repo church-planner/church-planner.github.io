@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type React from 'react'
 import { t } from '../i18n'
 
 interface InstallPrompt extends Event {
@@ -26,8 +27,16 @@ export default function Install() {
   const installed = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
   if (installed) return null
 
+  const ua = navigator.userAgent
+  const device = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'computer'
+  const steps: [string, React.ReactNode][] = [
+    ['ios', <><strong>{t('iPhone or iPad:')}</strong> {t('open this page in Safari, tap the Share button, then')} <em>{t('Add to Home Screen')}</em>.</>],
+    ['android', <><strong>{t('Android:')}</strong> {t('in Chrome, open the menu (three dots) and tap')} <em>{t('Install app')}</em> {t('or')}{' '}<em>{t('Add to Home screen')}</em>.</>],
+    ['computer', <><strong>{t('Computer:')}</strong> {t('in Chrome or Edge, click the install icon at the right end of the address bar.')}</>],
+  ]
+
   return (
-    <div className="card">
+    <div className="card install-card">
       <h2>{t('Install the app')}</h2>
       <p className="muted small">{t('Add it to your home screen so it opens like any other app.')}</p>
       {saved && (
@@ -43,18 +52,15 @@ export default function Install() {
           {t('Install now')}
         </button>
       )}
-      <ul className="small" style={{ margin: '.6rem 0 0', paddingLeft: '1.1rem', display: 'grid', gap: '.3rem' }}>
-        <li>
-          <strong>{t('iPhone or iPad:')}</strong> {t('open this page in Safari, tap the Share button, then')} <em>{t('Add to Home Screen')}</em>.
-        </li>
-        <li>
-          <strong>{t('Android:')}</strong> {t('in Chrome, open the menu (three dots) and tap')} <em>{t('Install app')}</em> {t('or')}{' '}
-          <em>{t('Add to Home screen')}</em>.
-        </li>
-        <li>
-          <strong>{t('Computer:')}</strong> {t('in Chrome or Edge, click the install icon at the right end of the address bar.')}
-        </li>
+      <ul className="small install-steps">
+        {steps.filter(([kind]) => kind === device).map(([kind, body]) => <li key={kind} className="here"><span className="here-tag">{t('This device')}</span>{body}</li>)}
       </ul>
+      <details className="other-devices">
+        <summary>{t('Other devices')}</summary>
+        <ul className="small install-steps">
+          {steps.filter(([kind]) => kind !== device).map(([kind, body]) => <li key={kind}>{body}</li>)}
+        </ul>
+      </details>
     </div>
   )
 }

@@ -1860,3 +1860,27 @@ main .page:has(> .card.hero) a.rehearsal-strip > span:last-child { flex:none; di
   .month-band .up-next small::before { animation:c-live 2s ease-in-out infinite; }
   .agenda-list .at { animation:t-pop .35s .15s var(--ease) both; }
 }
+
+/* ---------- Settings, next pass: install steps for this device first, the rest folded away ---------- */
+.install-card .install-steps { list-style:none; margin:.7rem 0 0; padding:0; display:grid; gap:.45rem; }
+.install-card .install-steps li { margin:0; padding:.75rem .9rem; border-radius:14px 14px 14px 4px; background:var(--sunken); line-height:1.5; }
+.install-card .install-steps li.here { background:linear-gradient(140deg, #17130f, #2b241d 70%, color-mix(in srgb, var(--accent) 40%, #17130f)); color:#fff; box-shadow:inset 5px 0 0 var(--sun, var(--accent)); padding:.9rem 1rem 1rem 1.15rem; font-size:.95rem; }
+.install-card .install-steps li.here strong { background:none; color:var(--sun, #e8c9a0); padding:0; font-family:var(--display); font-stretch:82%; font-weight:800; }
+.install-card .install-steps li.here em { color:#fff; font-weight:700; }
+.install-card .here-tag { display:flex; width:max-content; align-items:center; gap:.4rem; margin-bottom:.45rem; font-size:.62rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#35c27a; }
+.install-card .here-tag::before { content:''; width:8px; height:8px; border-radius:50%; background:#35c27a; }
+.install-card .other-devices { margin-top:.6rem; }
+.install-card .other-devices summary { display:inline-flex; align-items:center; gap:.5rem; list-style:none; cursor:pointer; padding:.5rem .95rem; border-radius:999px; background:#1b1612; color:#fff; font-family:var(--display); font-stretch:80%; font-weight:800; font-size:.8rem; letter-spacing:.06em; text-transform:uppercase; }
+.install-card .other-devices summary::-webkit-details-marker { display:none; }
+.install-card .other-devices summary::after { content:'+'; color:var(--sun, #e8c9a0); font-size:1rem; line-height:1; transition:transform .25s var(--ease); }
+.install-card .other-devices[open] summary::after { transform:rotate(45deg); }
+.settings-body .twostep .spread { flex-wrap:nowrap; align-items:flex-start; gap:.6rem; }
+.settings-body .twostep .spread .fact { flex:none; margin-top:.15rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .install-card .install-steps li.here { animation:t-rise .45s .1s var(--ease) both; }
+  .install-card .here-tag::before { animation:c-live 2s ease-in-out infinite; }
+  .install-card .other-devices[open] .install-steps li { animation:t-rise .35s var(--ease) both; }
+}
+
+.settings-body .install-card .install-steps li.here { background:linear-gradient(140deg, #17130f, #2b241d 70%, color-mix(in srgb, var(--accent) 40%, #17130f)) !important; color:#fff !important; }
+.settings-body .install-card .install-steps li.here strong { background:none !important; color:var(--sun, #e8c9a0) !important; padding:0 !important; }
