@@ -415,3 +415,43 @@ main a.next-set > span:last-child { color:var(--sun, #e8c9a0); font-size:1.4rem;
   .song-tools .seg button .count { transition:transform .3s var(--ease); }
   .song-tools .seg button.on .count { animation:t-pop .35s var(--ease) both; }
 }
+
+/* ---------- Playlists: each one an album sleeve with a record sliding out ---------- */
+.playlist-grid { counter-reset:pl; }
+.playlist-grid .card.playlist { counter-increment:pl; position:relative; overflow:hidden; padding:1.1rem 1.1rem .8rem 1.4rem; border:0; border-radius:20px 20px 20px 6px; color:#fff; background:linear-gradient(125deg, #17130f, #2b241d 65%, color-mix(in srgb, var(--accent) 50%, #17130f)); background-size:220% 220%; }
+.playlist-grid .card.playlist::before { content:''; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--sun, var(--accent)); }
+.playlist-grid .card.playlist::after { content:counter(pl, decimal-leading-zero); position:absolute; right:.5rem; top:-.16em; pointer-events:none; font-family:var(--display); font-stretch:75%; font-weight:800; font-size:4.6rem; line-height:1; color:transparent; -webkit-text-stroke:1.5px rgba(255,255,255,.16); }
+.playlist-grid .playlist-heading { position:relative; z-index:1; gap:1.6rem; }
+.playlist-art { position:relative; overflow:visible; background:none; box-shadow:none; }
+.playlist-art .playlist-cover { position:relative; z-index:1; border-radius:10px; box-shadow:0 10px 22px -8px #000; }
+.playlist-art::after { content:''; position:absolute; top:4%; left:22%; width:92%; height:92%; border-radius:50%; background:radial-gradient(circle, var(--sun, #e8c9a0) 0 13%, #0b0907 14% 16%, #1d1a17 17% 30%, #0b0907 31% 32%, #1d1a17 33% 46%, #0b0907 47% 48%, #1d1a17 49% 100%); box-shadow:0 6px 14px -6px #000; }
+.playlist-text .eyebrow { color:#ffffffbf; }
+.playlist-text .eyebrow::before { display:none; }
+.playlist-text h2 { color:#fff; font-size:1.5rem; }
+.playlist-grid .playlist-heading button.primary { background:var(--sun, #e8c9a0); color:#1b1612; border:0; }
+.playlist-grid .playlist-actions a.btn { background:transparent; color:#fff; border:1px solid #ffffff59; box-shadow:none; }
+.playlist-grid .playlist-actions a.btn:hover { background:#ffffff1a; }
+.playlist-admin { position:relative; z-index:1; border-top-color:#ffffff24; }
+.playlist-admin button { color:#ffffffa6; }
+.playlist-admin button:hover { color:#fff; background:#ffffff14; }
+.playlist .muted { color:#ffffffb0; }
+.playlist iframe { position:relative; z-index:1; }
+main a.library-link { border-radius:16px 16px 16px 4px; }
+@media (max-width:640px) { .playlist-grid .playlist-heading { gap:1.3rem; } .playlist-text h2 { font-size:1.25rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes p-spin { to { transform:rotate(360deg); } }
+  @keyframes p-slide { from { transform:translateX(-22%); } to { transform:none; } }
+  .playlist-grid .card.playlist { animation:t-rise .55s var(--ease) both, t-drift 18s ease-in-out infinite alternate; transition:transform .3s var(--ease); }
+  .playlist-grid .card.playlist:nth-child(2) { animation-delay:90ms, 0s; }
+  .playlist-grid .card.playlist:nth-child(3) { animation-delay:180ms, 0s; }
+  .playlist-grid .card.playlist:nth-child(n+4) { animation-delay:270ms, 0s; }
+  .playlist-art::after { background-image:conic-gradient(from 0deg, #ffffff14, transparent 20%, #ffffff10 50%, transparent 70%, #ffffff14), radial-gradient(circle, var(--sun, #e8c9a0) 0 13%, #0b0907 14% 16%, #1d1a17 17% 30%, #0b0907 31% 32%, #1d1a17 33% 46%, #0b0907 47% 48%, #1d1a17 49% 100%); animation:p-slide .8s .2s var(--ease) backwards; transition:left .5s var(--ease); }
+  .playlist:hover .playlist-art::after { left:34%; }
+  .playlist.open .playlist-art::after { left:38%; animation:p-spin 2.4s linear infinite; }
+  .playlist-art .playlist-cover { transition:transform .4s var(--ease); }
+  .playlist:hover .playlist-art .playlist-cover { transform:rotate(-3deg) scale(1.03); }
+}
+.playlist-art::after { left:30%; box-shadow:0 0 0 1.5px #ffffff4d, 0 6px 14px -6px #000; }
+.playlist-grid .playlist-heading { gap:2.1rem; }
+@media (max-width:640px) { .playlist-grid .playlist-heading { gap:1.9rem; } }
+@media (prefers-reduced-motion: no-preference) { .playlist:hover .playlist-art::after { left:40%; } .playlist.open .playlist-art::after { left:42%; } }
