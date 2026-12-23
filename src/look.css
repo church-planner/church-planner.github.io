@@ -1529,3 +1529,36 @@ form.new-plan { counter-reset:step; }
   .auth-ticker > span { animation-duration:34s; }
   .auth-photo .auth-card::before { transform-origin:left center; animation:t-grow .9s .5s var(--ease) both; }
 }
+
+/* ---------- Calendar, third pass: the phone month grid as a dark sheet with filled service days; matching closing actions ---------- */
+@media (max-width:860px) {
+  .phone-calendar .date-picker { gap:4px; padding:.9rem .7rem 1rem; border-radius:22px 22px 22px 8px; background:linear-gradient(140deg, #17130f, #2b241d 70%, color-mix(in srgb, var(--accent) 40%, #17130f)); box-shadow:inset 6px 0 0 var(--sun, var(--accent)), 0 18px 40px -24px #000; }
+  .phone-calendar .date-picker strong { color:var(--sun, #e8c9a0); font-family:var(--display); font-stretch:80%; font-weight:800; font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; padding:.2rem 0 .5rem; }
+  .phone-calendar .date-picker button { color:#ffffffc7; min-height:44px; border-radius:12px 12px 12px 4px; font-family:var(--display); font-stretch:82%; font-weight:700; font-size:1.02rem; }
+  .phone-calendar .date-picker button .dots { display:none; }
+  .phone-calendar .date-picker button:has(.dots i) { padding-bottom:0; }
+  .phone-calendar .date-picker button:has(.k-rehearsal) { color:#f0b232; background:#f0b2321f; box-shadow:inset 0 0 0 1.5px #f0b23299; }
+  .phone-calendar .date-picker button:has(.k-service) { color:#1b1612; background:var(--sun, #e8c9a0); box-shadow:none; font-weight:800; }
+  .phone-calendar .date-picker button:has(.k-service):has(.k-rehearsal) { box-shadow:inset 0 -4px 0 #f0b232; }
+  .phone-calendar .date-picker button[aria-current] { color:#fff; background:transparent; box-shadow:inset 0 0 0 2px #fff; border-radius:50%; }
+  .phone-calendar .date-picker button[aria-current]:has(.k-service) { color:#1b1612; background:var(--sun, #e8c9a0); }
+  .phone-calendar .date-picker button[aria-pressed="true"] { color:#1b1612; background:#fff; box-shadow:0 0 0 3px color-mix(in srgb, var(--sun, #e8c9a0) 70%, transparent); }
+}
+.phone-calendar > button.admin-only { border-radius:14px 14px 14px 4px; }
+.phone-calendar .cal-end, .phone-calendar > .row:last-child { gap:.6rem; }
+@media (prefers-reduced-motion: no-preference) {
+  @media (max-width:860px) {
+    .phone-calendar .date-picker { animation:t-rise .5s var(--ease) both; }
+    .phone-calendar .date-picker button:has(.dots i) { animation:t-pop .45s var(--ease) both; }
+    .phone-calendar .date-picker button:nth-of-type(7n+1):has(.dots i) { animation-delay:.1s; } .phone-calendar .date-picker button:nth-of-type(7n+3):has(.dots i) { animation-delay:.2s; } .phone-calendar .date-picker button:nth-of-type(7n+5):has(.dots i) { animation-delay:.3s; } .phone-calendar .date-picker button:nth-of-type(7n+6):has(.dots i) { animation-delay:.38s; }
+    .phone-calendar .date-picker button:has(.k-service):hover { transform:translateY(-2px) rotate(-3deg); }
+  }
+}
+
+.agenda-foot > button:first-child { position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between; min-height:64px; padding:.8rem 1.2rem .8rem 1.5rem; border:0; border-radius:20px 20px 20px 6px; background:linear-gradient(120deg, #17130f, #2b241d 65%, color-mix(in srgb, var(--accent) 50%, #17130f)); color:#fff; box-shadow:inset 6px 0 0 var(--sun, var(--accent)); font-family:var(--display); font-stretch:78%; font-weight:800; font-size:1.35rem; letter-spacing:.02em; }
+.agenda-foot > button.ghost { border:1.5px solid #ffffff59; border-radius:999px; color:#fff; background:#1b161280; backdrop-filter:blur(6px); }
+@media (prefers-reduced-motion: no-preference) {
+  .agenda-foot > button:first-child { transition:transform .25s var(--ease), letter-spacing .3s var(--ease); }
+  .agenda-foot > button:first-child:hover { transform:translateX(4px); letter-spacing:.05em; }
+  .agenda-foot > button:first-child:active { transform:scale(.97); }
+}
