@@ -776,6 +776,8 @@ export const fr: Record<string, string> = {
   'Live in': 'En direct dans',
   'Search': 'Rechercher',
   'People, songs, services, groups': 'Personnes, chants, cultes, groupes',
+  'Choir room': 'Salle de la chorale',
+  'Everyone can read and reply': 'Tout le monde peut lire et répondre',
   Playlists: 'Playlists',
   'Add playlist': 'Ajouter une playlist',
   'Edit playlist': 'Modifier la playlist',

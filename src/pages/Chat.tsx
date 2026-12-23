@@ -41,6 +41,7 @@ export default function Chat() {
 
   const all = threads(db.messages ?? [])
   const list = all.slice(-shown)
+  const room = db.people.filter((p) => p.status === 'member' && p.photo).concat(db.people.filter((p) => p.status === 'member' && !p.photo))
   const newest = latestFromOthers(db.messages ?? [], me)
   useEffect(() => {
     if (newest) localStorage.setItem(SEEN_KEY, newest)
@@ -126,8 +127,18 @@ export default function Chat() {
 
   return (
     <>
-      <Header title={t('Chat')} sub={t('Everyone in the choir can read and reply here.')} />
+      <Header title={t('Chat')} />
       <div className="card chat">
+        <header className="chat-band team-band">
+          <span className="chat-faces" aria-hidden="true">
+            {room.slice(0, 5).map((p) => <Avatar key={p.id} name={fullName(p)} photo={p.photo} />)}
+            {room.length > 5 && <i>+{room.length - 5}</i>}
+          </span>
+          <div>
+            <h2>{t('Choir room')}</h2>
+            <p>{t('{n} people', { n: room.length })} · {t('Everyone can read and reply')}</p>
+          </div>
+        </header>
         {all.length > list.length && (
           <button className="ghost sm" onClick={() => setShown(shown + 60)}>{t('Show earlier messages')}</button>
         )}
@@ -155,7 +166,9 @@ export default function Chat() {
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) { e.preventDefault(); void send() }
               }} />
-            <button className="primary" disabled={busy || !text.trim()}>{t('Send')}</button>
+            <button className="primary send" disabled={busy || !text.trim()} aria-label={t('Send')} title={t('Send')}>
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+            </button>
           </div>
         </form>
       </div>
