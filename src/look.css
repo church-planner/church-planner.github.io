@@ -1448,3 +1448,44 @@ form.new-plan { counter-reset:step; }
 .auth-photo .auth-quote span.out { color:var(--sun, #e8c9a0); -webkit-text-stroke:0; }
 @media (max-width:860px) { .auth-photo { grid-template-columns:minmax(0,1fr); } }
 @media (prefers-reduced-motion: no-preference) { .auth-photo .auth-quote span.out { animation:t-title .8s .28s var(--ease) both; } }
+
+/* ---------- Chat, second pass: a room with a live light, paper-dot wall, name tags, pill actions, reply rail ---------- */
+.card.chat { border-radius:24px 24px 24px 8px; box-shadow:inset 5px 0 0 var(--accent), 0 18px 40px -24px #000; }
+.chat-band.team-band { background:linear-gradient(120deg, #17130f, #2b241d 62%, color-mix(in srgb, var(--accent) 50%, #17130f)); background-size:220% 220%; box-shadow:inset 6px 0 0 var(--sun, var(--accent)); }
+.chat-band h2 { display:flex; align-items:center; gap:.5rem; font-size:1.5rem; text-transform:uppercase; letter-spacing:.02em; }
+.chat-band h2::after { content:''; flex:none; width:9px; height:9px; border-radius:50%; background:#35c27a; box-shadow:0 0 0 0 #35c27a99; }
+.chat-faces .avatar { border-radius:38% 38% 38% 14%; }
+.chat-faces .avatar img { border-radius:inherit; }
+.chat-faces i { border-radius:38% 38% 38% 14%; font-family:var(--display); font-weight:800; }
+.chat-list { margin-inline:-.4rem; padding:.6rem .4rem 1rem; border-radius:14px; background-image:radial-gradient(#1b161214 1.2px, transparent 1.3px); background-size:18px 18px; }
+.day-line::before, .day-line::after { height:2px; border-radius:1px; background:linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, transparent)); }
+.day-line::after { transform:scaleX(-1); }
+.day-line span { padding:.28rem .8rem; border-radius:6px 999px 999px 6px; background:#1b1612; color:#fff; font-family:var(--display); font-stretch:84%; }
+.msg-head strong { padding:.08rem .5rem; border-radius:5px 999px 999px 5px; background:color-mix(in srgb, var(--accent) 16%, #fff); color:var(--accent-strong, var(--accent)); font-weight:800; }
+.msg.mine .msg-head strong { background:#1b1612; color:var(--sun, #e8c9a0); }
+.bubble { background:#fff; box-shadow:inset 4px 0 0 var(--accent), 0 6px 16px -12px #000000a6; border-radius:18px 18px 18px 5px; }
+.msg.mine .bubble { box-shadow:inset -4px 0 0 var(--sun, #e8c9a0), 0 10px 22px -12px color-mix(in srgb, var(--accent) 70%, #000); border-radius:18px 18px 5px 18px; }
+.bubble button.more { font-family:var(--display); font-stretch:86%; font-weight:800; letter-spacing:.05em; text-transform:uppercase; font-size:.72rem; }
+.bubble .listen, .msg-play .listen { border-radius:999px; }
+.msg-actions { gap:.3rem; margin-top:.35rem; }
+.msg-actions button { border-radius:999px; background:var(--sunken); color:var(--ink); opacity:1; padding:.28rem .7rem; font-weight:800; }
+.msg-actions button.danger { background:transparent; color:#b42318; }
+.replies { margin:.5rem 0 0 .6rem; padding-left:.9rem; border-left:3px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius:0 0 0 10px; display:grid; gap:.7rem; }
+.composer .replying { display:flex; align-items:center; gap:.5rem; border-left:0; border-radius:12px 12px 12px 4px; background:#1b1612; color:#fff; box-shadow:inset 4px 0 0 var(--sun, var(--accent)); }
+.composer .replying button { color:var(--sun, #e8c9a0); margin-left:auto; }
+.chat-empty { padding:1.6rem 1rem; text-align:center; border:2px dashed var(--line); border-radius:16px; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes c-live { 0% { box-shadow:0 0 0 0 #35c27a99; } 70%, 100% { box-shadow:0 0 0 9px transparent; } }
+  .chat-band.team-band { animation:t-drift 16s ease-in-out infinite alternate; }
+  .chat-band h2::after { animation:c-live 2s ease-out infinite; }
+  .day-line span { animation:t-pop .45s var(--ease) both; }
+  .day-line::before, .day-line::after { animation:t-grow .8s .1s var(--ease) both; transform-origin:right center; }
+  .day-line::after { transform-origin:right center; }
+  .msg-head strong { animation:t-pop .35s .15s var(--ease) both; }
+  .bubble { transition:transform .25s var(--ease), box-shadow .25s var(--ease); }
+  .msg:hover .bubble { transform:translateY(-2px); }
+  .msg-actions button { transition:transform .15s var(--ease), background .2s var(--ease); }
+  .msg-actions button:hover { transform:translateY(-1px); }
+  .msg-actions button:active { transform:scale(.93); }
+  .composer .replying { animation:t-rise .3s var(--ease) both; }
+}
