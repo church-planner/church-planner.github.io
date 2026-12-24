@@ -1,6 +1,7 @@
 import { choirAccess } from '../logic/choirAccess'
-import { StickerArt, StickerPicker } from './Stickers'
-import { type Sticker } from '../logic/stickers'
+import { GifArt, PresetArt, StickerArt, StickerPicker, type Pick } from './Stickers'
+import { presetFor } from '../logic/presets'
+import { gifBody, gifFor } from '../logic/gifs'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth, useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
@@ -57,12 +58,14 @@ export default function Chat() {
     if (replyTo && !(db.messages ?? []).some((m) => m.id === replyTo.id)) setReplyTo(null)
   }, [db.messages, replyTo])
 
-  async function send(sticker?: Sticker) {
-    const body = sticker ? '[Sticker]' : text.trim()
+  async function send(sticker?: Pick) {
+    // A built-in sticker or a GIPHY item travels as a short text; a made one as a picture kept beside the message.
+    const made = sticker && 'image' in sticker ? sticker : undefined
+    const body = sticker && 'body' in sticker ? sticker.body : sticker && 'gif' in sticker ? gifBody(sticker.gif) : made ? '[Sticker]' : text.trim()
     if (!body || busy) return false
     setBusy(true)
-    const { error } = sticker
-      ? await supabase.rpc('post_chat_sticker', { msg_id: uid(), media: sticker, reply_to: replyTo?.id ?? null })
+    const { error } = made
+      ? await supabase.rpc('post_chat_sticker', { msg_id: uid(), media: made, reply_to: replyTo?.id ?? null })
       : await supabase.rpc('post_message', { msg_id: uid(), body, reply_to: replyTo?.id ?? null })
     setBusy(false)
     if (error) {
@@ -94,6 +97,8 @@ export default function Chat() {
 
   const bubble = (m: Message, root: Message) => {
     const sticker = m.text === '[Sticker]'
+    const preset = sticker ? undefined : presetFor(m.text)
+    const gif = sticker || preset ? undefined : gifFor(m.text)
     const parts = linkify(m.text)
     const playable = parts.map((p) => embedFor(p.url)).filter((e) => e !== null)
     const folded = isLong(m.text) && !open.includes(m.id)
@@ -105,7 +110,7 @@ export default function Chat() {
           <strong>{m.uid === me ? t('You') : m.by}</strong>
           <time dateTime={m.at}>{when(m.at)}</time>
         </div>
-        {sticker ? <StickerArt id={m.id}/> : <div className="bubble">
+        {sticker ? <StickerArt id={m.id}/> : preset ? <PresetArt item={preset}/> : gif ? <GifArt id={gif}/> : <div className="bubble">
           <p className={folded ? 'folded' : undefined}>{parts.map((p, i) => p.url
             ? <a key={i} href={p.url} title={p.url} target="_blank" rel="noopener noreferrer nofollow">{shortLink(p.url)}</a>
             : <span key={i}>{p.text}</span>)}</p>
@@ -182,7 +187,7 @@ export default function Chat() {
             </button>
           </div>
         </form>
-        {picker && <StickerPicker key={me} busy={busy} send={send} close={()=>setPicker(false)}/>}
+        {picker && <StickerPicker key={me} user={me} busy={busy} send={send} close={()=>setPicker(false)}/>}
       </div>
     </>
   )

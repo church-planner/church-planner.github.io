@@ -31,3 +31,59 @@
 @keyframes sticker-rock{0%,100%{transform:rotate(-12deg) scale(.82)}50%{transform:rotate(12deg) scale(.82)}}
 @keyframes sticker-pulse{50%{transform:scale(.78)}}
 @media(prefers-reduced-motion:reduce){.stamp img{animation:none!important}}
+
+/* Built-in set and choir shelf, inside the same sticker window */
+.cats-pane{display:flex;flex-direction:column;gap:10px;min-width:0}
+.studio-tabs{margin-bottom:12px}
+.studio-tabs button{flex:1}
+.studio .cats-bar button,.studio .cats-grid button{display:block;min-width:0}
+.studio .cats-grid button{padding:0;background:#f7f9fd;border-radius:12px}
+.studio .cats-pane small a{display:inline;background:none;min-height:0;font-weight:400}
+.studio .cats-pane button[aria-pressed=true],.studio-tabs button[aria-pressed=true]{background:#3459dc;color:white}
+.shelf-tile{display:grid;place-items:center;aspect-ratio:1;min-width:0;border-radius:12px;background:#f7f9fd;color:#8a98ad;overflow:hidden}
+.shelf-tile button{width:100%;height:100%}
+.shelf-tile .stamp{width:100%;border-radius:0}
+.cats-preview .stamp{margin:auto}
+.cats-bar{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.cats-bar>*{min-width:0}
+.cats-bar button,.cats-bar input,.cats-bar select,.cats-grid button{border:none;border-radius:12px;padding:8px;background:#f1f5fc;color:#223854;min-height:44px;font:inherit}
+.cats-bar input,.cats-bar select,.cats-filters button,.cats-preview button{flex:1}
+.cats-pane button{cursor:pointer;font-weight:600;font-size:14px}
+.cats-pane button[aria-pressed=true],.cats-bar button.primary{background:#3459dc;color:white}
+.cats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:auto;overscroll-behavior:contain;gap:6px}
+.cats-grid button{padding:0;background:#f7f9fd;overflow:hidden}
+.cats-grid button:hover{background:#eaf0ff}
+.cats-more{grid-column:1/-1}
+.cats-preview,.cats-pane small{text-align:center}
+.cats-pane small{font-size:11px}
+.cats-pane small a{color:#40567c}
+.cat-stamp{position:relative;display:block;aspect-ratio:1;width:100%;container-type:inline-size;overflow:hidden}
+.msg-body>.cat-stamp{width:min(154px,42vw)}
+.cats-preview .cat-stamp{width:min(230px,55vw);margin:auto}
+.noto-art{display:grid;place-items:center;font-size:86px}
+.cats-grid .noto-art{font-size:clamp(32px,10vw,54px)}
+.noto-art img{width:94%;height:94%;object-fit:contain}
+.cat-art{position:absolute;inset:6% 8% 10%;background-size:400% 400%;background-repeat:no-repeat;animation:stamp-bop .72s ease-in-out infinite;transform-origin:50% 75%}
+.cat-caption{position:absolute;bottom:4%;left:0;right:0;text-align:center;font:1000 11cqw/1 Arial,sans-serif;letter-spacing:-.04em;color:white;-webkit-text-stroke:.7cqw #141925;paint-order:stroke fill;text-shadow:0 1px 3px #111}
+.cat-art.dance{animation-name:stamp-dance}
+.cat-art.scheme,.cat-art.shake{animation:stamp-wiggle .48s infinite}
+.cat-art.laugh{animation-duration:.25s}
+.cat-art.nap{animation-duration:2.3s}
+.cat-art.shock,.cat-art.heart{animation:stamp-pop 1.2s infinite}
+@keyframes stamp-bop{50%{transform:translateY(-5%) scale(1.04,.94)}}
+@keyframes stamp-dance{0%,100%{transform:translateX(-5%) rotate(-9deg)}25%,75%{transform:translateY(-7%)}50%{transform:translateX(5%) rotate(9deg)}}
+@keyframes stamp-wiggle{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+@keyframes stamp-pop{0%,100%{transform:scale(.84)}24%,53%{transform:scale(1.05)}39%{transform:scale(.94)}}
+@media(max-width:400px){.cats-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.cat-stamp .cat-art{animation:none}}
+.cats-preview .maker,.cats-preview>.ghost{margin:10px 0}
+.cat-stamp .cat-art>.cat-stamp{width:100%;margin:0}
+.cat-art>.cat-stamp .cat-art{animation:none}
+.cat-caption{overflow-wrap:anywhere}
+.gif-art{position:relative;display:block;width:fit-content;max-width:min(60vw,260px);border-radius:14px;overflow:hidden}
+.gif-art img{display:block;height:min(42vw,160px);width:auto;max-width:100%;object-fit:contain}
+.gif-art small{position:absolute;right:5px;bottom:4px;padding:1px 5px;border-radius:6px;background:#000000a6;color:#fff;font:700 9px/1.4 Arial,sans-serif;letter-spacing:.06em}
+.cats-preview .gif-art{margin:auto}
+.studio .cats-grid button img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
+.studio .cats-pane>input[type=search]{min-height:44px;border:none;border-radius:12px;padding:8px 12px;background:#f1f5fc}
+.studio .gif-mark{font-weight:700;letter-spacing:.04em;color:#50647a}

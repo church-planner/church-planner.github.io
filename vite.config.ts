@@ -3,15 +3,16 @@ import react from '@vitejs/plugin-react'
 
 const SUPABASE = 'vjigzlatvnjfwkbxskni.supabase.co'
 
-// The published site only loads its own code and allows Spotify metadata and cover art.
+// The published site only loads its own code and allows Spotify metadata and cover art, and
+// Google's animated emoji pictures and GIPHY's search and pictures for the chat stickers.
 // (Static hosting cannot send security headers, so the policy is written into the page.)
 const csp = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://i.scdn.co https://image-cdn-ak.spotifycdn.com https://image-cdn-fa.spotifycdn.com https://mosaic.scdn.co https://i.ytimg.com",
+  "img-src 'self' data: blob: https://i.scdn.co https://image-cdn-ak.spotifycdn.com https://image-cdn-fa.spotifycdn.com https://mosaic.scdn.co https://i.ytimg.com https://fonts.gstatic.com/s/e/notoemoji/ https://*.giphy.com",
   "font-src 'self' data:",
-  `connect-src 'self' https://${SUPABASE} wss://${SUPABASE} https://accounts.spotify.com/api/token https://api.spotify.com/v1/playlists/ https://api.spotify.com/v1/search https://api.spotify.com/v1/me/playlists https://open.spotify.com/oembed https://api.reccobeats.com/v1/track https://api.reccobeats.com/v1/track/`,
+  `connect-src 'self' https://${SUPABASE} wss://${SUPABASE} https://accounts.spotify.com/api/token https://api.spotify.com/v1/playlists/ https://api.spotify.com/v1/search https://api.spotify.com/v1/me/playlists https://open.spotify.com/oembed https://api.reccobeats.com/v1/track https://api.reccobeats.com/v1/track/ https://api.giphy.com/v1/`,
   "frame-src https://open.spotify.com https://www.youtube.com",
   "worker-src 'self'",
   "manifest-src 'self'",
