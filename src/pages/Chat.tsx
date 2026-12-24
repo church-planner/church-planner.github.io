@@ -85,8 +85,8 @@ export default function Chat() {
       toast(error.message.includes('Too many') ? t('You are sending messages too quickly. Wait a moment.') : t('Could not send. Check your connection and try again.'))
       return false
     }
-    // Anyone named with @ gets a notification on their phone. The server works out who from the saved message.
-    if (!sticker && body.includes('@')) void supabase.functions.invoke('push', { body: { action: 'mention', messageId: id } }).catch(() => {})
+    // The choir gets a notification on their phones. The server works out who from the saved message.
+    void supabase.functions.invoke('push', { body: { action: 'message', messageId: id } }).catch(() => {})
     const wasReply = !!replyTo
     if (!sticker) setText('')
     setReplyTo(null)

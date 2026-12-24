@@ -6,7 +6,7 @@ import webpush from 'npm:web-push@3.6.7'
 //   { action: 'subscribe', endpoint, p256dh, auth }   remembers this device for the caller
 //   { action: 'unsubscribe', endpoint }        forgets it
 //   { action: 'test', sample? }                sends the caller a sample notification
-//   { action: 'mention', messageId }           notifies the people the caller named with @ in their own chat message, once each
+//   { action: 'message', messageId }           notifies the choir of the caller's own new chat message, once each; people named with @ are told so
 //   { action: 'invite', planId }               admin: notifies people newly asked to serve on that plan, once each
 // The signing keys are created on first use and kept in app_secrets, which only the server can read.
 
@@ -113,7 +113,10 @@ Deno.serve(async (req: Request) => {
     return json({ status: sent ? 'sent' : 'none', sent })
   }
 
-  if (body.action === 'mention') {
+  // 'message' tells the whole choir about the caller's new chat message; people named with @ get "mentioned you".
+  // 'mention' (older copies of the app) only tells the people named.
+  if (body.action === 'message' || body.action === 'mention') {
+    const everyone = body.action === 'message'
     const messageId = typeof body.messageId === 'string' ? body.messageId.slice(0, 80) : ''
     const { data: row } = await admin.from('records').select('data, deleted').eq('collection', 'messages').eq('id', messageId).maybeSingle()
     const msg = (row?.data ?? {}) as Rec
@@ -122,34 +125,48 @@ Deno.serve(async (req: Request) => {
     if (Date.now() - new Date(String(msg.at ?? '')).getTime() > 10 * 60000) return json({ status: 'ok', sent: 0 })
     const text = String(msg.text ?? '')
     const low = text.toLowerCase()
-    if (!low.includes('@')) return json({ status: 'ok', sent: 0 })
+    if (!everyone && !low.includes('@')) return json({ status: 'ok', sent: 0 })
 
-    const [{ data: done }, { data: people }, { data: members }] = await Promise.all([
-      admin.from('reminders_sent').select('assignment_id').eq('plan_id', messageId).eq('plan_start', 'mention'),
+    const [{ data: done }, { data: people }, { data: members }, { data: groups }] = await Promise.all([
+      admin.from('reminders_sent').select('assignment_id').eq('plan_id', messageId).in('plan_start', ['mention', 'chat']),
       admin.from('records').select('data').eq('collection', 'people').eq('deleted', false),
       admin.from('members').select('user_id, email').in('role', ['admin', 'staff']),
+      admin.from('records').select('data').eq('collection', 'groups').eq('deleted', false),
     ])
     const already = new Set((done ?? []).map((r) => r.assignment_id))
     const userOf = new Map((members ?? []).map((m) => [String(m.email ?? '').trim().toLowerCase(), m.user_id as string]))
+    // The same people who can read the chat: active members of the band or singers groups.
+    const choir = new Set<string>()
+    for (const g of groups ?? []) {
+      const d = g.data as Rec
+      if (['band', 'singer', 'singers', 'vocals'].includes(String(d.name ?? '').trim().toLowerCase()))
+        for (const id of (Array.isArray(d.memberIds) ? d.memberIds : []) as unknown[]) choir.add(String(id))
+    }
     const letter = /[\p{L}\p{N}]/u
-    const targets = new Set<string>()
+    const named = new Set<string>()
+    const others = new Set<string>()
     for (const r of people ?? []) {
       const p = r.data as Rec
+      if (p.status !== 'member' || !choir.has(String(p.id))) continue
+      const userId = userOf.get(String(p.email ?? '').trim().toLowerCase())
+      if (!userId || userId === caller.user.id) continue
       const name = `${String(p.firstName ?? '')} ${String(p.lastName ?? '')}`.trim().toLowerCase()
-      if (!name) continue
       // The same rule the app uses to highlight a name: "@Name" not glued to other letters.
-      let named = false
-      for (let at = low.indexOf('@' + name); at !== -1 && !named; at = low.indexOf('@' + name, at + 1))
-        named = (at === 0 || !letter.test(low[at - 1])) && !letter.test(low[at + 1 + name.length] ?? '')
-      const userId = named ? userOf.get(String(p.email ?? '').trim().toLowerCase()) : undefined
-      if (userId && userId !== caller.user.id) targets.add(userId)
+      let hit = false
+      for (let at = name ? low.indexOf('@' + name) : -1; at !== -1 && !hit; at = low.indexOf('@' + name, at + 1))
+        hit = (at === 0 || !letter.test(low[at - 1])) && !letter.test(low[at + 1 + name.length] ?? '')
+      if (hit) named.add(userId)
+      else if (everyone) others.add(userId)
     }
+    for (const id of named) others.delete(id)
+    const by = String(msg.by ?? 'Someone')
+    const shown = text === '[Sticker]' || /^\[GIF giphy:[A-Za-z0-9]+\]$/.test(text) ? 'Sent a sticker' : text.replace(/\s+/g, ' ').slice(0, 140)
     let sent = 0
-    for (const userId of [...targets].slice(0, 12)) {
+    for (const [userId, mention] of [...[...named].map((u) => [u, true] as const), ...[...others].map((u) => [u, false] as const)].slice(0, 80)) {
       const key = `${messageId}:${userId}`
       if (already.has(key)) continue
-      await admin.from('reminders_sent').upsert({ assignment_id: key, plan_id: messageId, plan_start: 'mention', channel: 'push' })
-      if (await notify(admin, vapid, userId, { title: `${String(msg.by ?? 'Someone')} mentioned you`, body: text.replace(/\s+/g, ' ').slice(0, 140), url: `${appUrl}#/chat`, tag: `mention-${messageId}` })) sent++
+      await admin.from('reminders_sent').upsert({ assignment_id: key, plan_id: messageId, plan_start: mention ? 'mention' : 'chat', channel: 'push' })
+      if (await notify(admin, vapid, userId, { title: mention ? `${by} mentioned you` : by, body: shown, url: `${appUrl}#/chat`, tag: `chat-${messageId}` })) sent++
     }
     return json({ status: 'ok', sent })
   }
