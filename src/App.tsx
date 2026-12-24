@@ -13,6 +13,7 @@ import { Bell } from './Bell'
 import { LiveIn, SearchButton } from './TopExtras'
 import { notices } from './logic/notices'
 import { Player } from './Player'
+import { Slides } from './Slides'
 import { refreshPush } from './push'
 import { useMe } from './pages/Mine'
 import Dashboard from './pages/Dashboard'
@@ -215,11 +216,7 @@ export default function App() {
   return (
     <div className={admin ? 'app' : 'app view-only'}>
       {/* The same drifting worship photos as the sign-in screen, behind every page. */}
-      <div className="slides backdrop no-print" aria-hidden="true">
-        {[1, 7, 13, 5, 18, 6, 14, 2, 20, 8, 15, 10, 19, 3, 16, 9, 12, 17, 11, 4].map((n, i) => (
-          <span key={n} style={{ backgroundImage: `url(./slides/worship-${n}.jpg)`, animationDelay: `${i * 7}s` }} />
-        ))}
-      </div>
+      <Slides backdrop />
       <nav id="site-menu" className={menuOpen ? 'sidebar open' : 'sidebar'}>
         <div className="brand">
           <ChoirMark />

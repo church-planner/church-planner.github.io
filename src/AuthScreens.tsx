@@ -1,4 +1,5 @@
 import { ChoirMark } from './icons'
+import { Slides } from './Slides'
 import { useEffect, useState, type ReactNode } from 'react'
 import { recheck, signOut } from './auth'
 import { APP_URL, linkError, supabase } from './cloud'
@@ -11,11 +12,7 @@ export function Shell({ title, sub, children }: { title: string; sub?: string; c
     <div className="auth auth-photo">
       <aside className="auth-aside">
         {/* Worship photos that drift and fade into one another (free-to-use photos from Unsplash). */}
-        <div className="slides" aria-hidden="true">
-          {[1, 7, 13, 5, 18, 6, 14, 2, 20, 8, 15, 10, 19, 3, 16, 9, 12, 17, 11, 4].map((n, i) => (
-            <span key={n} style={{ backgroundImage: `url(./slides/worship-${n}.jpg)`, animationDelay: `${i * 7}s` }} />
-          ))}
-        </div>
+        <Slides />
         <div className="brand">
           <ChoirMark />
           <span>{church}</span>
