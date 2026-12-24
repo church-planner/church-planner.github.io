@@ -1,56 +1,52 @@
-import { noto } from './noto'
-// Keep these labels stable. Older clients and notifications display the readable fallback.
-const memes = [
-  'On danse !', 'Je prépare un coup', 'PTDR', 'Trop frais',
-  'HEIN ?', 'Je pleure', "J’en peux plus", 'Tu es sûr ?',
-  'Ambiance !', 'Validé', 'KO', 'Je regarde',
-  'Toi là !', 'Bisous', 'Dans ma bulle', 'Qui a écrit ça ?',
-  'Mauvais jo',
-
-  'Ça bouge !','Oups','La classe','AAAAH !','On sort !','Fâché','Tranquille','Vraiment ?',
-  'Je suis là','MDR','Ça danse','Oh non…','Vu 👀','Le son !','Suspect','Bravo !',
-].map((label,cell)=>({label,cell,body:'['+(cell<17?'😼 ':'🐾 ')+label+']',code:'',glyph:'',group:'Memes'}))
-
-export const stickers = memes.concat(noto.map(([code,label,group],i)=>{
-  const glyph=String.fromCodePoint(...code.split('_').map(c=>parseInt(c,16)))
-  return {code,label,group,glyph,body:'[✨ '+glyph+']',cell:i+memes.length}
-}))
-const byBody=new Map(stickers.map(s=>[s.body,s]))
-// Editorial picks, independent of chat activity.
-export const popular = [16,17,18,25,2,20,27,24,0,32,29,22].map(i=>memes[i]).concat(
-  stickers.filter(s=>['😂','🤣','😭','💀','🥹','😍','🔥','💃','❤️','👀','🙏','👏','🥳','😎','😅','🤯','😏','😱','🤔','🤡','💯','🙌','🤝','😴'].includes(s.glyph)))
-const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-const synonyms:Record<string,string>={danse:'danc',dancing:'danc',mdr:'laugh',rire:'laugh',pleure:'cry',coeur:'heart',chien:'dog',singe:'monkey',triste:'sad',bisous:'kiss',fete:'party',chat:'cat',amour:'heart',feu:'fire'}
-const keywords=['cat dance','cat','cat laugh','cat','cat','cat cry','cat','cat','cat dance','cat','cat','cat','cat','cat','cat','cat','cat dance','dog dance','monkey','frog','scream','duck dance','dog','capybara','goose','raccoon popcorn','horse laugh','penguin dance','panda','hamster','llama','goat','seal clap']
-export function matches(s:Sticker,query:string){
-  const q=normalize(query.trim())
-  const hay=normalize([s.label,s.group,s.glyph,keywords[s.cell]].join(' '))
-  return hay.includes(q)||!!synonyms[q]&&hay.includes(synonyms[q])
+export type Sticker = {
+  image:string
+  caption:string
+  effect:'clip'|'still'|'bounce'|'tilt'|'pulse'
+  ms:number
+}
+export const frames=20
+export function crop(width:number,height:number,zoom:number,x:number,y:number){
+  const size=Math.min(width,height)/zoom
+  return [(width-size)*x/100,(height-size)*y/100,size,size] as const
+}
+export function clipRange(duration:number,start:number,length:number){
+  const seconds=Math.min(3,duration,length)
+  return {start:Math.max(0,Math.min(duration-seconds,start)),seconds}
+}
+function seek(video:HTMLVideoElement,time:number){
+  if(!video.seeking && Math.abs(video.currentTime-time)<0.001 && video.readyState>=2) return Promise.resolve()
+  return new Promise<void>((resolve,reject)=>{
+    function done(){
+      clearTimeout(timer)
+      video.removeEventListener('seeked',done)
+      if(video.seeking || video.readyState<2) reject(new Error('Video unavailable'))
+      else resolve()
+    }
+    const timer=setTimeout(done,5000)
+    video.addEventListener('seeked',done)
+    video.currentTime=time
+  })
 }
 
-
-export type Sticker = typeof stickers[number] & { effect?: string }
-export const effects = ['dance','shake','heart','laugh']
-export function personalize(base:Sticker, caption:string, effect:string):Sticker {
-  const label = Array.from(caption.trim()).slice(0,30).join('')
-  return {...base, label, effect, body: '[🎨 '+base.cell+' '+effect+' '+label+']'}
-}
-export function stickerFor(message:string):Sticker|undefined {
-  const match = /^\[🎨 (\d{1,3}) (dance|shake|heart|laugh) ([^\r\n]{1,30})\]$/u.exec(message)
-  if (!match) return byBody.get(message)
-  const base = stickers[Number(match[1])]
-  if (!base) return
-  const s = personalize(base,match[3],match[2])
-  return s.body===message ? s : undefined
-}
-
-export function savedStickers(key: string) {
-  try {
-    const value = JSON.parse(localStorage.getItem(key) || '[]')
-    if (Array.isArray(value)) return value.flatMap((v:unknown)=>typeof v==='string' ? stickerFor(v) ?? [] : []) as Sticker[]
-  } catch { /* Storage may be disabled in a private browser. */ }
-  return []
-}
-export function remember(key: string, list: Sticker[]) {
-  try { localStorage.setItem(key, JSON.stringify(list.map(s => s.body))) } catch { /* optional */ }
+// Draw only selected pixels. No audio track or camera metadata leaves the device.
+export async function renderSticker(source:HTMLImageElement|HTMLVideoElement,
+  zoom:number,x:number,y:number,start:number,length:number){
+  const video=source instanceof HTMLVideoElement ? source : null
+  const side=video?180:384
+  const canvas=document.createElement('canvas')
+  canvas.width=side*(video?frames:1)
+  canvas.height=side
+  const ctx=canvas.getContext('2d')!
+  const area=source instanceof HTMLVideoElement
+    ?crop(source.videoWidth,source.videoHeight,zoom,x,y)
+    :crop(source.naturalWidth,source.naturalHeight,zoom,x,y)
+  for(let i=0;i<(video?frames:1);i++){
+    if(video) await seek(video,start+i*length/frames)
+    ctx.drawImage(source,...area,i*side,0,side,side)
+  }
+  for(const quality of [.83,.65,.45]){
+    const result=canvas.toDataURL(video?'image/jpeg':'image/webp',quality)
+    if(result.startsWith('data:image/')&&result.length<495000) return result
+  }
+  throw new Error('Size')
 }

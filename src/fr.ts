@@ -1,5 +1,17 @@
 /** French for every English text the app shows. Keys are the exact English strings passed to t(). */
 export const fr: Record<string, string> = {
+  "Sticker": "Sticker",
+  "Choose photo or video": "Choisir une photo ou une vidéo",
+  "Cannot use this file. Try a smaller photo or a different clip.": "Fichier incompatible. Essaie une photo plus petite ou une autre vidéo.",
+  "Make a silent loop up to 3 seconds long. Only the finished sticker is shared.": "Crée une boucle muette de 3 secondes maximum. Seul le sticker terminé est partagé.",
+  "Browse packs and choose a GIF or animated WebP you have permission to share. Imported files are shared as-is, up to 370 KB.": "Explore les packs et choisis un GIF ou WebP animé que tu peux partager. Les fichiers importés sont envoyés tels quels, jusqu’à 370 Ko.",
+  "Clip start": "Début",
+  "Duration": "Durée",
+  "Zoom": "Zoom",
+  "Horizontal": "Horizontal",
+  "Vertical": "Vertical",
+  "Original": "Original",
+  "Bounce": "Rebond",
   "Make my own sticker": "Créer mon sticker",
   "Your caption": "Ton texte",
   "Animation": "Animation",

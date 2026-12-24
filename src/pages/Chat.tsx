@@ -1,6 +1,6 @@
 import { choirAccess } from '../logic/choirAccess'
 import { StickerArt, StickerPicker } from './Stickers'
-import { stickerFor, type Sticker } from '../logic/stickers'
+import { type Sticker } from '../logic/stickers'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth, useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
@@ -58,10 +58,12 @@ export default function Chat() {
   }, [db.messages, replyTo])
 
   async function send(sticker?: Sticker) {
-    const body = sticker?.body ?? text.trim()
+    const body = sticker ? '[Sticker]' : text.trim()
     if (!body || busy) return false
     setBusy(true)
-    const { error } = await supabase.rpc('post_message', { msg_id: uid(), body, reply_to: replyTo?.id ?? null })
+    const { error } = sticker
+      ? await supabase.rpc('post_chat_sticker', { msg_id: uid(), media: sticker, reply_to: replyTo?.id ?? null })
+      : await supabase.rpc('post_message', { msg_id: uid(), body, reply_to: replyTo?.id ?? null })
     setBusy(false)
     if (error) {
       toast(error.message.includes('Too many') ? t('You are sending messages too quickly. Wait a moment.') : t('Could not send. Check your connection and try again.'))
@@ -91,7 +93,7 @@ export default function Chat() {
   }
 
   const bubble = (m: Message, root: Message) => {
-    const sticker = stickerFor(m.text)
+    const sticker = m.text === '[Sticker]'
     const parts = linkify(m.text)
     const playable = parts.map((p) => embedFor(p.url)).filter((e) => e !== null)
     const folded = isLong(m.text) && !open.includes(m.id)
@@ -103,7 +105,7 @@ export default function Chat() {
           <strong>{m.uid === me ? t('You') : m.by}</strong>
           <time dateTime={m.at}>{when(m.at)}</time>
         </div>
-        {sticker ? <StickerArt item={sticker}/> : <div className="bubble">
+        {sticker ? <StickerArt id={m.id}/> : <div className="bubble">
           <p className={folded ? 'folded' : undefined}>{parts.map((p, i) => p.url
             ? <a key={i} href={p.url} title={p.url} target="_blank" rel="noopener noreferrer nofollow">{shortLink(p.url)}</a>
             : <span key={i}>{p.text}</span>)}</p>
@@ -180,7 +182,7 @@ export default function Chat() {
             </button>
           </div>
         </form>
-        {picker && <StickerPicker key={me} user={me} busy={busy} send={send} close={()=>setPicker(false)}/>}
+        {picker && <StickerPicker key={me} busy={busy} send={send} close={()=>setPicker(false)}/>}
       </div>
     </>
   )

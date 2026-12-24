@@ -1,102 +1,151 @@
-import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { t } from '../i18n'
-import { effects, personalize, popular, matches, remember, savedStickers, stickers, type Sticker } from '../logic/stickers'
+import {useState,useRef,useEffect} from 'react'
+import {createPortal} from 'react-dom'
+import {supabase} from '../cloud'
+import {t} from '../i18n'
+import {clipRange,renderSticker,type Sticker} from '../logic/stickers'
 import './stickers.css'
 
-export function StickerArt({item,thumb=false}:{item:Sticker;thumb?:boolean}) {
-  const [broken,setBroken]=useState(false)
-  if(item.effect) return <span className="cat-stamp" role="img" aria-label={item.label}>
-    <span className={'cat-art '+item.effect}><StickerArt item={{...stickers[item.cell],label:''}} thumb={thumb}/></span>
-    <span className="cat-caption">{item.label}</span>
-  </span>
-  if(item.code) return <span role="img" aria-label={item.label} className="cat-stamp noto-art">
-    {thumb||broken||window.matchMedia('(prefers-reduced-motion: reduce)').matches ? item.glyph :
-      <img alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" onError={()=>setBroken(true)}
-        src={'https://fonts.gstatic.com/s/e/notoemoji/latest/'+item.code+'/512.webp'}/>}
-  </span>
-  const idx=item.cell>16?item.cell-17:item.cell
-  const {cell,label}=item
-  const motion=['dance','scheme','laugh','nod','shock','shake','nod','scheme','dance','nod','nap','shock','shake','heart','nod','shock','dance','dance','shock','nod','shock','dance','shake','nap','scheme','nod','laugh','dance','shake','shock','nod','scheme','heart'][cell]
-  return <span className="cat-stamp" role="img" aria-label={label}>
-    <span className={'cat-art '+motion} style={cell===16?{backgroundImage:'url(./mauvais-jo.png)',backgroundSize:'cover',borderRadius:'12%'}:{
-      backgroundImage:cell>16?"url(./animals.webp)":"url(./cats.webp)",
-      backgroundPosition:(idx%4)*100/3+'% '+Math.floor(idx/4)*100/3+'%'
-    }}/>
-    <span className="cat-caption">{label}</span>
+function Art({item}:{item:Sticker}){
+  return <span className={'stamp '+item.effect} role="img" aria-label={item.caption||t('Sticker')}>
+    <img src={item.image} alt="" style={item.effect==='clip'?{animationDuration:item.ms+'ms'}:undefined}/>
+    {item.caption&&<strong>{item.caption}</strong>}
   </span>
 }
 
-export function StickerPicker({user,send,busy,close}:{user:string;send:(s:Sticker)=>Promise<boolean>;busy:boolean;close:()=>void}) {
+export function StickerArt({id}:{id:string}){
+  const host=useRef<HTMLDivElement>(null)
+  const [media,set]=useState<Sticker>()
+  const [error,fail]=useState(false)
+  const [retry,refresh]=useState(0)
+  useEffect(()=>{
+    let active=true
+    const observer=new IntersectionObserver(entries=>{
+      if(!entries.some(e=>e.isIntersecting))return
+      observer.disconnect()
+      void supabase.rpc('read_chat_sticker',{msg_id:id}).then(({data})=>{
+        if(!active)return
+        if(data)set(data)
+        else fail(true)
+      })
+    },{rootMargin:'180px'})
+    observer.observe(host.current!)
+    return ()=>{active=false;observer.disconnect()}
+  },[id,retry])
+  return <div className="stamp-host" ref={host}>
+    {media?<Art item={media}/>:error?<button onClick={()=>{fail(false);refresh(retry+1)}}>{t('Retry')}</button>:'[Sticker]'}
+  </div>
+}
+
+const packs=[
+  ['Instagram Trending Meme GIFs','tJA80nusb5zi8FCN2LBo-instagram-trending-meme-gifs'],
+  ['Dance Party','25co52tzpL760LIHFf2K-dance-party'],
+  ['Move! Doodle Dance','7a6qUoQSTCzu2h9zL6Ki'],
+  ['LnD Kitty Dance','K5uVrBJG2U3SWmkr1nfq']
+]
+export function StickerPicker({send,busy,close}:{send:(s:Sticker)=>Promise<boolean>;busy:boolean;close:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null)
-  const key='cp-cats-'+user
-  const [favorites,setFavorites]=useState(()=>savedStickers(key+'-stars'))
-  const [recent]=useState(()=>savedStickers(key+'-recent'))
-  const [tab,setTab]=useState(0)
-  const [choice,choose]=useState<Sticker>()
-  const [editing,edit]=useState(false)
+  const video=useRef<HTMLVideoElement>(null)
+  const photo=useRef<HTMLImageElement>(null)
+  const [source,setSource]=useState('')
+  const [film,setFilm]=useState(false)
+  const [duration,setDuration]=useState(0)
+  const [start,setStart]=useState(0)
+  const [length,setLength]=useState(2)
+  const [zoom,setZoom]=useState(1)
+  const [x,setX]=useState(50)
+  const [y,setY]=useState(50)
+  const [effect,setEffect]=useState<Sticker['effect']>('bounce')
   const [caption,setCaption]=useState('')
-  const [effect,setEffect]=useState('dance')
-  const current=choice && editing && caption.trim()?personalize(choice,caption,effect):choice
-  const starred=(s:Sticker)=>favorites.some(x=>x.body===s.body)
-  const [failed,setFailed]=useState(false)
-  const [query,search]=useState('')
-  const [group,filter]=useState('')
-  const [count,limit]=useState(24)
-  const groups:Record<string,string>={'Memes':t('Memes'),'Smileys and emotions':t('Smileys and emotions'),People:t('People'),'Animals and nature':t('Animals and nature'),'Food and drink':t('Food and drink'),'Travel and places':t('Travel and places'),'Activities and events':t('Activities and events'),Objects:t('Objects'),Symbols:t('Symbols'),Flags:t('Flags')}
-  const list=[query||group?stickers:popular,favorites,recent][tab].filter(s=>(!group||group==='*'||s.group===group)&&matches(s,query))
+  const [image,setImage]=useState('')
+  const [working,work]=useState(false)
+  const [error,fail]=useState('')
+  const locked=working||busy
+  const range=clipRange(duration,start,length)
+  const problem=t('Cannot use this file. Try a smaller photo or a different clip.')
+  const item:Sticker={image,caption,effect:film?'clip':effect,ms:film?Math.round(range.seconds*1000):1000}
   useEffect(()=>{
     const el=dialog.current!
     el.showModal()
     return ()=>el.close()
   },[])
-  function star(s:Sticker){
-    const next=starred(s)?favorites.filter(x=>x.body!==s.body):[s,...favorites]
-    setFavorites(next)
-    remember(key+'-stars',next)
+  useEffect(()=>()=>{if(source) URL.revokeObjectURL(source)},[source])
+  async function choose(file:File){
+    fail('');setSource('');setImage('');setDuration(0);setStart(0);setZoom(1);setX(50);setY(50)
+    setEffect('bounce');setCaption('')
+    if(!/^(video\/|image\/(png|gif|jpeg|webp|avif|heic|heif)$)/.test(file.type)||file.size>200_000_000){fail(problem);return}
+    const movie=file.type.startsWith('video/')
+    setFilm(movie)
+    // Preserve animation for exported stickers. Never send a phone video as a file.
+    if(file.type==='image/gif'||file.type==='image/webp'){
+      work(true)
+      try{
+        const head=new Uint8Array(await file.slice(0,64).arrayBuffer())
+        if(file.type==='image/gif'||new TextDecoder().decode(head).includes('ANIM')){
+          if(file.size>370000)throw Error()
+          const reader=new FileReader()
+          const result=await new Promise<string>((resolve,reject)=>{
+            reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file)
+          })
+          const check=new Image()
+          check.src=result
+          await check.decode()
+          if(check.width>1024||check.height>1024)throw Error()
+          setEffect('still');setImage(result);return
+        }
+      }catch{fail(problem);return}finally{work(false)}
+    }
+    setSource(URL.createObjectURL(file))
   }
-  async function post(s:Sticker) {
-    if(await send(s)){
-      remember(key+'-recent',[s,...recent.filter(x=>x.body!==s.body)].slice(0,8))
-      close()
-    }else setFailed(true)
+  async function preview(){
+    const el=film?video.current:photo.current
+    if(!el)return
+    work(true);fail('')
+    try{setImage(await renderSticker(el,zoom,x,y,range.start,range.seconds))}
+    catch{fail(problem)}finally{work(false)}
   }
-  return createPortal(<dialog ref={dialog} className="cats-panel" aria-labelledby="cats-name"
-    onCancel={e=>{e.preventDefault();if(!busy)close()}}>
-    <div className="cats-bar">
-      <h2 id="cats-name">{t('Stickers')}</h2>
-      <button type="button" className="ghost" disabled={busy} aria-label={t('Close')} onClick={close}>✕</button>
-    </div>
-    {current ? <div className="cats-preview">
-      <StickerArt item={current}/>
-      {editing ? <div className="cats-bar maker">
-        <input autoFocus value={caption} maxLength={30} aria-label={t('Your caption')} placeholder={t('Your caption')} onChange={e=>setCaption(e.target.value)}/>
-        <select aria-label={t('Animation')} value={effect} onChange={e=>setEffect(e.target.value)}>
-          {effects.map((v,i)=><option value={v} key={v}>{[t('Dance'),t('Shake'),t('Pulse'),t('Laugh')][i]}</option>)}
-        </select>
-      </div> : <button className="ghost" onClick={()=>{edit(true);setCaption(current.effect?current.label:'');setEffect(current.effect||'dance')}}>{t('Make my own sticker')}</button>}
-      {failed&&<p role="alert">{t('Could not send. Check your connection and try again.')}</p>}
-      <div className="cats-bar">
-        <button disabled={busy} onClick={()=>{if(editing) edit(false);else choose(undefined);setFailed(false)}}>{t('Back')}</button>
-        <button disabled={busy||(editing&&!caption.trim())} aria-label={t('Favorites')} aria-pressed={starred(current)} onClick={()=>star(current)}>{starred(current)?'★':'☆'}</button>
-        <button className="primary" disabled={busy||(editing&&!caption.trim())} onClick={()=>void post(current)}>{t('Send')}</button>
-      </div>
-    </div> : <>
-      <div className="cats-bar cats-filters">{[t('Popular'),t('Favorites'),t('Recent')].map((name,i)=>
-        <button key={i} aria-pressed={i===tab} onClick={()=>{setTab(i);filter('');search('');limit(24)}}>{name}</button>)}</div>
-      <div className="cats-bar">
-        <input type="search" aria-label={t('Search')} placeholder={t('Search')} value={query} onChange={e=>{search(e.target.value);limit(24)}}/>
-        <select aria-label={t('Stickers')} value={group} onChange={e=>{filter(e.target.value);limit(24)}}>
-          {tab===0&&<option value="">{query?t('All'):t('Popular')}</option>}
-          {(!query||tab!==0||group==="*")&&<option value="*">{t('All')}</option>}
-          {Object.entries(groups).map(([k,v])=><option key={k} value={k}>{v}</option>)}
-        </select>
-      </div>
-      {!list.length&&<p>{query||group||!tab?t('No stickers found'):tab===1?t('Select a sticker and tap the star to save it.'):t('Your recently sent stickers will appear here.')}</p>}
-      <div className="cats-grid">{list.slice(0,count).map(s=><button key={s.body} aria-label={s.label} onClick={()=>choose(s)}><StickerArt item={s} thumb/></button>)}
-        {count<list.length&&<button className="cats-more" onClick={()=>limit(count+24)}>{t('Show more')}</button>}
-      </div>
+  const slider=(label:string,value:number,min:number,max:number,step:number,change:(n:number)=>void)=>
+    max>min&&<label>{label}<input type="range" min={min} max={max} step={step} value={value} onChange={e=>change(+e.target.value)}/></label>
+  return createPortal(<dialog ref={dialog} className="studio no-swipe" aria-labelledby="studio-name"
+    onCancel={e=>{e.preventDefault();if(!locked)close()}}>
+    <header><h2 id="studio-name">{t('Make my own sticker')}</h2>
+      <button disabled={locked} aria-label={t('Close')} onClick={close}>✕</button></header>
+    <fieldset disabled={locked}>
+    {!image&&<label className="studio-file">{t('Choose photo or video')}
+      <input type="file" accept="image/*,video/*" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void choose(f)}}/>
+    </label>}
+    {!image&&!source&&<>
+      <p>{t('Make a silent loop up to 3 seconds long. Only the finished sticker is shared.')}</p>
+      <h3>Sigstick ↗</h3>
+      <p>{t('Browse packs and choose a GIF or animated WebP you have permission to share. Imported files are shared as-is, up to 370 KB.')}</p>
+      {packs.map(([title,id])=><a key={id} href={'https://www.sigstick.com/pack/'+id} target="_blank" rel="noreferrer">{title} ↗</a>)}
     </>}
-    <small><a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noreferrer">Google Animated Noto Emoji</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small>
+    {source&&!image&&<>
+      <div className="studio-crop" style={{'--zoom':zoom,'--x':x+'%','--y':y+'%'} as React.CSSProperties}>
+        {film?<video key={source} ref={video} muted playsInline preload="auto" src={source} onError={()=>fail(problem)}
+          onLoadedMetadata={e=>{const d=e.currentTarget.duration;if(Number.isFinite(d)&&d>=.2){setDuration(d);e.currentTarget.currentTime=range.start}else fail(problem)}}/>
+          :<img ref={photo} alt="" src={source} onError={()=>fail(problem)} onLoad={()=>setDuration(1)}/>}
+      </div>
+      {film&&duration>0&&<>
+        {slider(t('Clip start')+' '+range.start.toFixed(1)+'s',range.start,0,duration-range.seconds,.1,n=>{setStart(n);if(video.current)video.current.currentTime=n})}
+        {slider(t('Duration')+' '+range.seconds.toFixed(1)+'s',range.seconds,.2,Math.min(duration,3),.1,n=>{setLength(n);setStart(Math.min(start,duration-n))})}
+      </>}
+      {slider(t('Zoom'),zoom,1,3,.05,setZoom)}
+      {slider(t('Horizontal'),x,0,100,1,setX)}
+      {slider(t('Vertical'),y,0,100,1,setY)}
+      <button className="primary" disabled={!duration} onClick={()=>void preview()}>{t('Preview')}</button>
+    </>}
+    {image&&<>
+      <Art item={item}/>
+      <input type="text" maxLength={36} placeholder={t('Your caption')} aria-label={t('Your caption')} value={caption} onChange={e=>setCaption(e.target.value)}/>
+      {!film&&<select value={effect} aria-label={t('Animation')} onChange={e=>setEffect(e.target.value as Sticker['effect'])}>
+        <option value="still">{t('Original')}</option><option value="bounce">{t('Bounce')}</option>
+        <option value="tilt">{t('Dance')}</option><option value="pulse">{t('Pulse')}</option>
+      </select>}
+      <footer><button onClick={()=>{setImage('');fail('')}}>{t('Back')}</button>
+        <button className="primary" onClick={async()=>{if(await send(item))close();else fail(t('Could not send. Check your connection and try again.'))}}>{t('Send')}</button></footer>
+    </>}
+    </fieldset>
+    {locked&&<p role="status">•••</p>}
+    {error&&<p role="alert">{error}</p>}
   </dialog>,document.body)
 }
