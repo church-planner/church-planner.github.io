@@ -1,3 +1,6 @@
+import { choirAccess } from '../logic/choirAccess'
+import { StickerArt, StickerPicker } from './Stickers'
+import { stickerFor, type Sticker } from '../logic/stickers'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth, useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
@@ -33,6 +36,7 @@ export default function Chat() {
   const me = auth.status === 'member' ? auth.userId : ''
   const [text, setText] = useState('')
   const [replyTo, setReplyTo] = useState<Message | null>(null)
+  const [picker,setPicker] = useState(false)
   const [busy, setBusy] = useState(false)
   const [shown, setShown] = useState(60)
   const [open, setOpen] = useState<string[]>([])
@@ -41,7 +45,7 @@ export default function Chat() {
 
   const all = threads(db.messages ?? [])
   const list = all.slice(-shown)
-  const room = db.people.filter((p) => p.status === 'member' && p.photo).concat(db.people.filter((p) => p.status === 'member' && !p.photo))
+  const room = db.people.filter((p) => choirAccess(db.groups,p) && p.photo).concat(db.people.filter((p) => choirAccess(db.groups,p) && !p.photo))
   const newest = latestFromOthers(db.messages ?? [], me)
   useEffect(() => {
     if (newest) localStorage.setItem(SEEN_KEY, newest)
@@ -53,21 +57,22 @@ export default function Chat() {
     if (replyTo && !(db.messages ?? []).some((m) => m.id === replyTo.id)) setReplyTo(null)
   }, [db.messages, replyTo])
 
-  async function send() {
-    const body = text.trim()
-    if (!body || busy) return
+  async function send(sticker?: Sticker) {
+    const body = sticker?.body ?? text.trim()
+    if (!body || busy) return false
     setBusy(true)
     const { error } = await supabase.rpc('post_message', { msg_id: uid(), body, reply_to: replyTo?.id ?? null })
     setBusy(false)
     if (error) {
       toast(error.message.includes('Too many') ? t('You are sending messages too quickly. Wait a moment.') : t('Could not send. Check your connection and try again.'))
-      return
+      return false
     }
     const wasReply = !!replyTo
-    setText('')
+    if (!sticker) setText('')
     setReplyTo(null)
     await syncNow()
     if (!wasReply) end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
+    return true
   }
 
   async function removeMessage(m: Message) {
@@ -86,6 +91,7 @@ export default function Chat() {
   }
 
   const bubble = (m: Message, root: Message) => {
+    const sticker = stickerFor(m.text)
     const parts = linkify(m.text)
     const playable = parts.map((p) => embedFor(p.url)).filter((e) => e !== null)
     const folded = isLong(m.text) && !open.includes(m.id)
@@ -97,7 +103,7 @@ export default function Chat() {
           <strong>{m.uid === me ? t('You') : m.by}</strong>
           <time dateTime={m.at}>{when(m.at)}</time>
         </div>
-        <div className="bubble">
+        {sticker ? <StickerArt item={sticker}/> : <div className="bubble">
           <p className={folded ? 'folded' : undefined}>{parts.map((p, i) => p.url
             ? <a key={i} href={p.url} title={p.url} target="_blank" rel="noopener noreferrer nofollow">{shortLink(p.url)}</a>
             : <span key={i}>{p.text}</span>)}</p>
@@ -115,7 +121,7 @@ export default function Chat() {
               ))}
             </div>
           )}
-        </div>
+        </div>}
         <div className="msg-actions">
           <button className="ghost sm" onClick={() => { setReplyTo(root); box.current?.focus() }}>{t('Reply')}</button>
           {(m.uid === me || admin) && <button className="ghost sm danger" onClick={() => void removeMessage(m)}>{t('Delete')}</button>}
@@ -161,6 +167,9 @@ export default function Chat() {
             </div>
           )}
           <div className="composer-row">
+            <button type="button" className="sticker-trigger" aria-haspopup="dialog" aria-label={t('Stickers')} disabled={busy} onClick={()=>setPicker(true)}>
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M21 14l-7 7H8q-5 0-5-5V8q0-5 5-5h8q5 0 5 5zm0 0h-3q-4 0-4 4v3M8 9v1m7-1v1m-7 3q2 3 5 1"/></svg>
+            </button>
             <textarea ref={box} rows={1} maxLength={2000} value={text} placeholder={t('Write a message…')} aria-label={t('Write a message…')}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
@@ -171,6 +180,7 @@ export default function Chat() {
             </button>
           </div>
         </form>
+        {picker && <StickerPicker key={me} user={me} busy={busy} send={send} close={()=>setPicker(false)}/>}
       </div>
     </>
   )

@@ -55,7 +55,7 @@ function load(): DB {
   try {
     const raw = localStorage.getItem(KEY)
     // Copies written by older versions may still hold individual cotisations: never load them.
-    if (raw) return { ...emptyDB(), ...JSON.parse(raw), [PRIVATE]: [] }
+    if (raw) return { ...emptyDB(), ...JSON.parse(raw), [PRIVATE]: [], messages: [] }
   } catch {
     // corrupted or unavailable storage: start empty
   }
@@ -104,7 +104,7 @@ function setStatus(s: SyncStatus) {
 /** Replaces local state without queueing anything for upload (used for incoming data). */
 function setLocal(next: DB) {
   db = next
-  localStorage.setItem(KEY, JSON.stringify({ ...db, [PRIVATE]: [] }))
+  localStorage.setItem(KEY, JSON.stringify({ ...db, [PRIVATE]: [], messages: [] }))
   notify()
 }
 
@@ -344,9 +344,9 @@ export function stopSync(clear: boolean) {
     savePending()
     setLocal(emptyDB())
     localStorage.removeItem(OWNER_KEY)
-  } else if (db[PRIVATE].length) {
+  } else if (db[PRIVATE].length || db.messages?.length) {
     // Session ended without a sign-out: private entries leave memory at once.
-    setLocal({ ...db, [PRIVATE]: [] })
+    setLocal({ ...db, [PRIVATE]: [], messages: [] })
   }
   setStatus('local')
 }

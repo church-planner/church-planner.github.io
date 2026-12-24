@@ -1,3 +1,4 @@
+import { choirAccess } from './logic/choirAccess'
 import { SOCIALS, socialUrl, type Social } from './logic/socials'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
@@ -99,9 +100,10 @@ export default function App() {
   const sync = useSyncStatus()
   const draft = useSheetDraft()
   const me = useMe()
+  const choir = choirAccess(db.groups, me)
   const [section = '', id, sub] = useRoute()
   const [menuOpen, setMenuOpen] = useState(false)
-  const tabs = auth.status === 'member' && auth.role === 'admin' ? ['', 'services', 'chat', 'songs'] : ['', 'chat', 'services', 'songs']
+  const tabs = !choir ? ['', 'services', 'calendar', 'songs'] : auth.status === 'member' && auth.role === 'admin' ? ['', 'services', 'chat', 'songs'] : ['', 'chat', 'services', 'songs']
   useEffect(() => {
     const breakpoint = window.matchMedia('(max-width: 860px)')
     const reset = () => setMenuOpen(false)
@@ -138,8 +140,9 @@ export default function App() {
       const quick = Date.now() - start.at < 700
       start = null
       if (!quick || Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) * 0.45 || String(getSelection() ?? '')) return
-      const at = SWIPE.indexOf(section)
-      const next = SWIPE[at + (dx < 0 ? 1 : -1)]
+      const routes = choir ? SWIPE : SWIPE.filter(p => p !== 'chat' && p !== 'finance')
+      const at = routes.indexOf(section)
+      const next = routes[at + (dx < 0 ? 1 : -1)]
       if (at < 0 || next === undefined) return
       document.documentElement.dataset.swipe = dx < 0 ? 'next' : 'back'
       setTimeout(() => delete document.documentElement.dataset.swipe, 450)
@@ -148,7 +151,7 @@ export default function App() {
     addEventListener('touchstart', down, { passive: true })
     addEventListener('touchend', up, { passive: true })
     return () => { removeEventListener('touchstart', down); removeEventListener('touchend', up) }
-  }, [auth.status, section, id, menuOpen])
+  }, [auth.status, section, id, menuOpen, choir])
   // Picking a page closes the phone menu.
   useEffect(() => setMenuOpen(false), [section, id, sub])
   useEffect(() => {
@@ -188,24 +191,24 @@ export default function App() {
   let page
   if (section === 'people') page = <People id={id} />
   else if (section === 'services') page = id ? <PlanDetail id={id} edit={admin && sub === 'edit'} /> : <Services />
-  else if (section === 'chat') page = <Chat />
+  else if (choir && section === 'chat') page = <Chat />
   else if (section === 'songs') page = <Songs playlists={id === 'playlists'} id={id} />
   else if (section === 'groups') page = id ? <GroupDetail id={id} /> : <Groups />
   else if (section === 'calendar') page = <Calendar requestedDay={id} />
   else if (section === 'checkins') page = <CheckIns key={id ?? ''} sessionId={id} />
-  else if (section === 'finance' || section === 'giving') page = <Finance />
+  else if (choir && (section === 'finance' || section === 'giving')) page = <Finance />
   else if (section === 'auditions' && admin) page = <Auditions />
   else if (section === 'settings') page = <Settings />
   else page = <Dashboard />
 
   const seen = localStorage.getItem('cp-chat-seen') ?? ''
-  const bell = notices(db, { personId: me?.id, userId: auth.userId, seen, today: today(), inChat: section === 'chat' })
+  const bell = notices(db, { personId: me?.id, userId: auth.userId, seen, today: today(), inChat: !choir || section === 'chat' })
   if (newAuditions > 0) {
     bell.list.unshift({ kind: 'audition', key: 'auditions', count: newAuditions })
     bell.count += newAuditions
   }
   const footNext = db.plans.filter((p) => p.date >= today()).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time))[0]
-  const unreadCount = section === 'chat' ? 0 : (db.messages ?? []).filter((m) => m.uid !== auth.userId && m.at > seen).length
+  const unreadCount = !choir || section === 'chat' ? 0 : (db.messages ?? []).filter((m) => m.uid !== auth.userId && m.at > seen).length
   const unread = unreadCount > 0
   const socialLinks = (Object.keys(SOCIALS) as Social[]).map(kind => [kind, socialUrl(kind, db.socials?.[kind])] as const).filter(([, url]) => url)
 
@@ -223,7 +226,7 @@ export default function App() {
           {db.churchName}
         </div>
         <div className="nav-links" onClick={() => setMenuOpen(false)}>
-          {NAV.map(([path, label]) => (
+          {NAV.filter(([path]) => choir || !['chat', 'finance'].includes(path)).map(([path, label]) => (
             <a key={path} href={`#/${path}`} className={section === path ? 'active' : ''}>
               <Icon name={(path === 'finance' ? 'giving' : path || 'home') as IconName} />
               {t(label)}
@@ -232,7 +235,7 @@ export default function App() {
           ))}
         </div>
         <div className="sidebar-foot">
-          <div className={`sync ${sync}`}>{admin && draft ? t('Unsaved contributions') : sync === 'offline' && unsavedPrivateCount() > 0 ? t('Offline — contributions not sent yet. Keep this page open.') : t(SYNC_LABEL[sync])}</div>
+          <div className={`sync ${sync}`}>{choir && admin && draft ? t('Unsaved contributions') : sync === 'offline' && unsavedPrivateCount() > 0 ? t('Offline — contributions not sent yet. Keep this page open.') : t(SYNC_LABEL[sync])}</div>
         </div>
       </nav>
       <nav className="phone-tabs" aria-label={t('Main navigation')}>
@@ -256,7 +259,7 @@ export default function App() {
       </div>
       <Player />
       <main inert={menuOpen}>
-        {admin && draft && section !== 'finance' && section !== 'giving' && (
+        {choir && admin && draft && section !== 'finance' && section !== 'giving' && (
           <a className="notice draft-link" href="#/finance">{t('Unsaved contributions')} · {draft.period} →</a>
         )}
         <div className="page" key={`${section}/${id ?? ''}/${sub ?? ''}`}>
@@ -289,7 +292,7 @@ export default function App() {
             )}
           </div>
           <nav className="foot-nav" aria-label={t('Main navigation')}>
-            {NAV.map(([path, label]) => (
+            {NAV.filter(([path]) => choir || !['chat', 'finance'].includes(path)).map(([path, label]) => (
               <a key={path} href={`#/${path}`} aria-current={section === path ? 'page' : undefined}>
                 {t(label)}
               </a>

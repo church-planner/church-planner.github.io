@@ -1,3 +1,4 @@
+import { choirAccess } from '../logic/choirAccess'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../icons'
 import { useIsAdmin } from '../auth'
@@ -35,6 +36,7 @@ export default function Dashboard() {
   const db = useDB()
   const admin = useIsAdmin()
   const me = useMe()
+  const choir = choirAccess(db.groups, me)
   const now = today()
   // Remembered on this device so the sign-in screen can greet people with the church's name.
   useEffect(() => { if (db.churchName) localStorage.setItem('cp-church-name', db.churchName) }, [db.churchName])
@@ -100,7 +102,7 @@ export default function Dashboard() {
             <a className="btn" href="#/services">{t('Plan a service')}</a>
             <a className="btn" href="#/checkins">{t('Take attendance')}</a>
             <a className="btn" href="#/songs">{t('Add a song')}</a>
-            <a className="btn" href="#/finance">{t('Record contributions')}</a>
+            {choir && <a className="btn" href="#/finance">{t('Record contributions')}</a>}
           </div>
         )}
       </div>
@@ -254,13 +256,13 @@ export default function Dashboard() {
           <Announcements />
 
           <button className="home-more-toggle" aria-expanded={more} onClick={() => setMore(!more)}>
-            {more ? t('Show less') : t('More: chat, contributions, days off, birthdays')}
+            {more ? t('Show less') : !choir ? t('Show more') : t('More: chat, contributions, days off, birthdays')}
           </button>
           <div className={more ? 'home-more open' : 'home-more'}>
-          <ChatTeaser />
+          {choir && <ChatTeaser />}
           <NotificationPrompt />
 
-          {admin ? (
+          {!choir ? null : admin ? (
             <>
               <a className="card glance-one" href="#/finance">
                 <span className="label" style={{ margin: 0 }}>
