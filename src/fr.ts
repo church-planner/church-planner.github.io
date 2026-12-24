@@ -14,6 +14,8 @@ export const fr: Record<string, string> = {
   "Cannot use this file. Try a smaller photo or a different clip.": "Fichier incompatible. Essaie une photo plus petite ou une autre vidéo.",
   "Make a silent loop up to 3 seconds long. Only the finished sticker is shared, and it joins the choir stickers for everyone to reuse.": "Crée une boucle muette de 3 secondes maximum. Seul le sticker terminé est partagé, et il rejoint les stickers de la chorale pour que tout le monde puisse le réutiliser.",
   "Library": "Bibliothèque",
+  "You were mentioned": "On vous a mentionné",
+  "You were mentioned {n} times": "On vous a mentionné {n} fois",
   "Search GIPHY": "Rechercher sur GIPHY",
   "The choir has used all its GIF searches for this hour. Try again later.": "La chorale a utilisé toutes ses recherches de GIF pour cette heure. Réessaie plus tard.",
   "Could not search. Check your connection and try again.": "Recherche impossible. Vérifie ta connexion et réessaie.",

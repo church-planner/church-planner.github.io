@@ -1,8 +1,10 @@
 import type { DB } from '../types'
+import { mentionParts } from './chat'
 
 export type Notice =
   | { kind: 'request'; key: string; planId: string; title: string; date: string; role: string }
   | { kind: 'soon'; key: string; planId: string; title: string; date: string; time: string; role: string; days: number }
+  | { kind: 'mention'; key: string; count: number; by: string; text: string }
   | { kind: 'chat'; key: string; count: number; by: string; text: string }
   | { kind: 'news'; key: string; title: string; date: string }
   | { kind: 'audition'; key: string; count: number }
@@ -11,12 +13,12 @@ const dayNumber = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(
 
 /**
  * What the bell shows one person, most pressing first: requests to serve that still need an answer,
- * a service they are on within two days, unread chat, then announcements from the last week.
+ * a service they are on within two days, unread chat messages that name them with @, other unread chat, then announcements from the last week.
  * `count` is what the red badge shows: only things that wait on the person (requests and unread chat).
  */
 export function notices(
   db: Pick<DB, 'plans' | 'announcements'> & { messages?: DB['messages'] },
-  opts: { personId?: string; userId: string; seen: string; today: string; inChat?: boolean },
+  opts: { personId?: string; userId: string; seen: string; today: string; inChat?: boolean; name?: string },
 ): { list: Notice[]; count: number } {
   const { personId, userId, seen, today } = opts
   const list: Notice[] = []
@@ -37,8 +39,13 @@ export function notices(
   const requests = list.filter((n) => n.kind === 'request').length
 
   const unread = opts.inChat ? [] : (db.messages ?? []).filter((m) => m.uid !== userId && m.at > seen).sort((a, b) => a.at.localeCompare(b.at))
+  const short = (text: string) => text.replace(/\s+/g, ' ').slice(0, 90)
+  const name = opts.name?.trim()
+  const named = name ? unread.filter((m) => mentionParts(m.text, [name]).some((p) => p.who)) : []
+  const call = named[named.length - 1]
+  if (call) list.push({ kind: 'mention', key: 'mention', count: named.length, by: call.by, text: short(call.text) })
   const last = unread[unread.length - 1]
-  if (last) list.push({ kind: 'chat', key: 'chat', count: unread.length, by: last.by, text: last.text.replace(/\s+/g, ' ').slice(0, 90) })
+  if (last) list.push({ kind: 'chat', key: 'chat', count: unread.length, by: last.by, text: short(last.text) })
 
   const weekAgo = dayNumber(today) - 7
   for (const n of [...db.announcements].filter((a) => dayNumber(a.date) >= weekAgo && a.date <= today).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2))

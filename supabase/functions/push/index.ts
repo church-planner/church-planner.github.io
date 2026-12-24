@@ -6,6 +6,7 @@ import webpush from 'npm:web-push@3.6.7'
 //   { action: 'subscribe', endpoint, p256dh, auth }   remembers this device for the caller
 //   { action: 'unsubscribe', endpoint }        forgets it
 //   { action: 'test' }                         sends the caller a sample notification
+//   { action: 'mention', messageId }           notifies the people the caller named with @ in their own chat message, once each
 //   { action: 'invite', planId }               admin: notifies people newly asked to serve on that plan, once each
 // The signing keys are created on first use and kept in app_secrets, which only the server can read.
 
@@ -107,6 +108,47 @@ Deno.serve(async (req: Request) => {
   if (body.action === 'test') {
     const sent = await notify(admin, vapid, caller.user.id, { title: church, body: 'Notifications are working on this device.', url: appUrl, tag: 'test' })
     return json({ status: sent ? 'sent' : 'none', sent })
+  }
+
+  if (body.action === 'mention') {
+    const messageId = typeof body.messageId === 'string' ? body.messageId.slice(0, 80) : ''
+    const { data: row } = await admin.from('records').select('data, deleted').eq('collection', 'messages').eq('id', messageId).maybeSingle()
+    const msg = (row?.data ?? {}) as Rec
+    // Only the author can announce their own message, and only while it is fresh.
+    if (!row || row.deleted || msg.uid !== caller.user.id) return json({ error: 'That message was not found.' }, 404)
+    if (Date.now() - new Date(String(msg.at ?? '')).getTime() > 10 * 60000) return json({ status: 'ok', sent: 0 })
+    const text = String(msg.text ?? '')
+    const low = text.toLowerCase()
+    if (!low.includes('@')) return json({ status: 'ok', sent: 0 })
+
+    const [{ data: done }, { data: people }, { data: members }] = await Promise.all([
+      admin.from('reminders_sent').select('assignment_id').eq('plan_id', messageId).eq('plan_start', 'mention'),
+      admin.from('records').select('data').eq('collection', 'people').eq('deleted', false),
+      admin.from('members').select('user_id, email').in('role', ['admin', 'staff']),
+    ])
+    const already = new Set((done ?? []).map((r) => r.assignment_id))
+    const userOf = new Map((members ?? []).map((m) => [String(m.email ?? '').trim().toLowerCase(), m.user_id as string]))
+    const letter = /[\p{L}\p{N}]/u
+    const targets = new Set<string>()
+    for (const r of people ?? []) {
+      const p = r.data as Rec
+      const name = `${String(p.firstName ?? '')} ${String(p.lastName ?? '')}`.trim().toLowerCase()
+      if (!name) continue
+      // The same rule the app uses to highlight a name: "@Name" not glued to other letters.
+      let named = false
+      for (let at = low.indexOf('@' + name); at !== -1 && !named; at = low.indexOf('@' + name, at + 1))
+        named = (at === 0 || !letter.test(low[at - 1])) && !letter.test(low[at + 1 + name.length] ?? '')
+      const userId = named ? userOf.get(String(p.email ?? '').trim().toLowerCase()) : undefined
+      if (userId && userId !== caller.user.id) targets.add(userId)
+    }
+    let sent = 0
+    for (const userId of [...targets].slice(0, 12)) {
+      const key = `${messageId}:${userId}`
+      if (already.has(key)) continue
+      await admin.from('reminders_sent').upsert({ assignment_id: key, plan_id: messageId, plan_start: 'mention', channel: 'push' })
+      if (await notify(admin, vapid, userId, { title: `${String(msg.by ?? 'Someone')} mentioned you`, body: text.replace(/\s+/g, ' ').slice(0, 140), url: `${appUrl}#/chat`, tag: `mention-${messageId}` })) sent++
+    }
+    return json({ status: 'ok', sent })
   }
 
   if (body.action === 'invite') {

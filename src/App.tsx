@@ -7,7 +7,7 @@ import { EmailLogin, Login, Message, MfaChallenge, NewPassword, Pending } from '
 import Auditions, { AuditionForm, useNewAuditions } from './pages/Audition'
 import { ChoirMark, Icon, type IconName } from './icons'
 import { useSheetDraft, unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
-import { LangSwitch, Toasts, fmtTime, toast, today } from './ui'
+import { LangSwitch, Toasts, fmtTime, fullName, toast, today } from './ui'
 import { ProfileMenu } from './ProfileMenu'
 import { Bell } from './Bell'
 import { LiveIn, SearchButton } from './TopExtras'
@@ -203,7 +203,7 @@ export default function App() {
   else page = <Dashboard />
 
   const seen = localStorage.getItem('cp-chat-seen') ?? ''
-  const bell = notices(db, { personId: me?.id, userId: auth.userId, seen, today: today(), inChat: !choir || section === 'chat' })
+  const bell = notices(db, { personId: me?.id, userId: auth.userId, seen, today: today(), inChat: !choir || section === 'chat', name: me ? fullName(me) : undefined })
   if (newAuditions > 0) {
     bell.list.unshift({ kind: 'audition', key: 'auditions', count: newAuditions })
     bell.count += newAuditions

@@ -78,12 +78,15 @@ export default function Chat() {
     const body = sticker ? gifBody(sticker.gif) : text.trim()
     if (!body || busy) return false
     setBusy(true)
-    const { error } = await supabase.rpc('post_message', { msg_id: uid(), body, reply_to: replyTo?.id ?? null })
+    const id = uid()
+    const { error } = await supabase.rpc('post_message', { msg_id: id, body, reply_to: replyTo?.id ?? null })
     setBusy(false)
     if (error) {
       toast(error.message.includes('Too many') ? t('You are sending messages too quickly. Wait a moment.') : t('Could not send. Check your connection and try again.'))
       return false
     }
+    // Anyone named with @ gets a notification on their phone. The server works out who from the saved message.
+    if (!sticker && body.includes('@')) void supabase.functions.invoke('push', { body: { action: 'mention', messageId: id } }).catch(() => {})
     const wasReply = !!replyTo
     if (!sticker) setText('')
     setReplyTo(null)

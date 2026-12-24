@@ -33,3 +33,14 @@ describe('bell notices', () => {
     expect(r.count).toBe(0)
   })
 })
+
+describe('mentions in the bell', () => {
+  it('puts a message that names the person with @ ahead of other chat', () => {
+    const m = (id: string, at: string, text: string) => ({ id, at, uid: 'u-dan', by: 'Dan', text })
+    const r = notices({ plans: [], announcements: [], messages: [m('a', '2026-12-21T08:00:00Z', 'Can @grace mwala lead?'), m('b', '2026-12-21T09:00:00Z', 'Thanks @Grace Mwalala')] },
+      { userId: 'u-me', seen: '2026-12-20T00:00:00Z', today: '2026-12-21', name: 'Grace Mwala' })
+    expect(r.list.map((n) => n.kind)).toEqual(['mention', 'chat'])
+    expect(r.list[0]).toMatchObject({ count: 1, by: 'Dan', text: 'Can @grace mwala lead?' })
+    expect(r.count).toBe(2)
+  })
+})
