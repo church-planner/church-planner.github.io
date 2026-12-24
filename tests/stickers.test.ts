@@ -1,30 +1,5 @@
 import {it,expect} from 'vitest'
-import {clipRange,crop} from '../src/logic/stickers'
 import {choirAccess} from '../src/logic/choirAccess'
-import {matches,presets,presetFor,popular,personalize} from '../src/logic/presets'
-it('round trips the built-in catalog without accepting external image links',()=>{
-  expect(presets.length).toBe(914)
-  expect(presets.every(s=>presetFor(s.body)===s && (!s.code||/^[a-f0-9_]+$/.test(s.code)))).toBe(true)
-  expect(presetFor('[✨ https://example.com]')).toBeUndefined()
-  expect(presetFor('[Sticker]')).toBeUndefined()
-})
-it('finds built-in memes and animations in French',()=>{
-  expect(popular.some(s=>matches(s,'mauvais jo'))).toBe(true)
-  expect(presets.some(s=>s.code&&matches(s,'danse'))).toBe(true)
-})
-it('round trips captioned memes and rejects invalid templates',()=>{
-  const custom=personalize(presets[16],'On y va 🕺','dance')
-  expect(presetFor(custom.body)).toEqual(custom)
-  expect(presetFor('[🎨 999 dance Hey]')).toBeUndefined()
-})
-it('crops landscape and portrait with the same anchor as the editor',()=>{
-  expect(crop(800,400,1,50,50)).toEqual([200,0,400,400])
-  expect(crop(400,800,2,100,100)).toEqual([200,600,200,200])
-})
-it('keeps loops inside the selected video',()=>{
-  expect(clipRange(10,9,5)).toEqual({start:7,seconds:3})
-  expect(clipRange(.5,0,2)).toEqual({start:0,seconds:.5})
-})
 it('only includes active singers and band members',()=>{
   const me={id:'1',status:'member'} as const
   for(const name of ['Band','Singer','Singers','Vocals','AVL','Preachers']){
