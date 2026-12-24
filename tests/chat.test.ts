@@ -28,3 +28,22 @@ describe('chat links', () => {
     expect(shortLink('not a link')).toBe('not a link')
   })
 })
+
+import { mentionMatches, mentionParts, mentionQuery } from '../src/logic/chat'
+describe('@name in chat', () => {
+  const names = ['Claudia Umba', 'Claudia Umba Kasongo', 'Grady Ilunga']
+  it('highlights known names only, longest first', () => {
+    expect(mentionParts('Hi @claudia umba kasongo and @Grady Ilunga!', names)).toEqual([
+      { text: 'Hi ' }, { text: '@claudia umba kasongo', who: 'Claudia Umba Kasongo' }, { text: ' and ' }, { text: '@Grady Ilunga', who: 'Grady Ilunga' }, { text: '!' },
+    ])
+    expect(mentionParts('mail me@Grady Ilunga or @Nobody or @Grady Ilungas', names)).toEqual([{ text: 'mail me@Grady Ilunga or @Nobody or @Grady Ilungas' }])
+  })
+  it('finds the name being typed and suggests people', () => {
+    expect(mentionQuery('Hello @cl')).toBe('cl')
+    expect(mentionQuery('@')).toBe('')
+    expect(mentionQuery('a@cl')).toBeUndefined()
+    expect(mentionQuery('@Grady Ilunga is here')).toBeUndefined()
+    expect(mentionMatches('il', names)).toEqual(['Grady Ilunga'])
+    expect(mentionMatches('', names).length).toBe(3)
+  })
+})

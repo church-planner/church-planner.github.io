@@ -1928,3 +1928,12 @@ main .page:has(> .card.hero) a.rehearsal-strip > span:last-child { flex:none; di
 .people-summary > button.on{box-shadow:inset 5px 0 0 var(--edge, var(--sun, var(--accent))), inset 0 0 0 2px var(--edge, var(--sun, var(--accent))), 0 14px 30px -22px #000}
 @media (prefers-reduced-motion: no-preference){.people-summary > button{animation:t-rise .45s var(--ease) both}.people-summary > button:nth-child(2){animation-delay:70ms}.people-summary > button:nth-child(3){animation-delay:140ms}}
 @media (max-width:480px){.people-summary > button{padding:.7rem .5rem .65rem .85rem}.people-summary > button small{font-size:.58rem;letter-spacing:.05em}.people-summary > button b{font-size:1.8rem}}
+
+/* @name in chat */
+.bubble .mention { font-weight:700; color:var(--accent-strong, var(--accent)); }
+.bubble .mention.me { padding:0 .3em; border-radius:6px; background:var(--sun, var(--accent)); color:#1b1612; }
+.msg.mine .bubble .mention { color:inherit; text-decoration:underline; text-underline-offset:2px; }
+.mention-list { display:flex; flex-wrap:wrap; gap:.35rem; margin-bottom:.45rem; }
+.mention-list button { display:flex; align-items:center; gap:.4rem; min-height:40px; padding:.2rem .7rem .2rem .25rem; border:0; border-radius:999px; background:#1b1612; color:#fff; font-weight:600; font-size:.9rem; cursor:pointer; }
+.mention-list button[aria-selected=true] { box-shadow:0 0 0 2px var(--sun, var(--accent)); }
+.mention-list .avatar { width:30px; height:30px; font-size:.7rem; }

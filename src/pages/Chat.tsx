@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth, useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
 import { locale, t } from '../i18n'
-import { dayOf, latestFromOthers, linkify, shortLink, threads } from '../logic/chat'
+import { dayOf, latestFromOthers, linkify, mentionMatches, mentionParts, mentionQuery, shortLink, threads } from '../logic/chat'
 import { embedFor } from '../logic/embed'
 import { play } from '../Player'
 import { syncNow, uid, useDB } from '../store'
@@ -40,12 +40,28 @@ export default function Chat() {
   const [busy, setBusy] = useState(false)
   const [shown, setShown] = useState(60)
   const [open, setOpen] = useState<string[]>([])
+  const [caret, setCaret] = useState(0)
+  const [pick, setPick] = useState(0)
+  const [hushed, hush] = useState(false)
   const box = useRef<HTMLTextAreaElement>(null)
   const end = useRef<HTMLDivElement>(null)
 
   const all = threads(db.messages ?? [])
   const list = all.slice(-shown)
   const room = db.people.filter((p) => choirAccess(db.groups,p) && p.photo).concat(db.people.filter((p) => choirAccess(db.groups,p) && !p.photo))
+  // Typing "@" offers the choir's names; a name written that way is highlighted in the message.
+  const names = [...new Set(room.map((p) => fullName(p).trim()).filter(Boolean))]
+  const myName = (db.messages ?? []).find((m) => m.uid === me)?.by.trim().toLowerCase()
+  const asked = hushed ? undefined : mentionQuery(text.slice(0, caret))
+  const offered = asked === undefined ? [] : mentionMatches(asked, names)
+  const mention = (name: string) => {
+    const start = caret - asked!.length - 1
+    const next = text.slice(0, start) + '@' + name + ' ' + text.slice(caret).replace(/^ /, '')
+    setText(next)
+    setCaret(start + name.length + 2)
+    setPick(0)
+    requestAnimationFrame(() => { box.current?.focus(); box.current?.setSelectionRange(start + name.length + 2, start + name.length + 2) })
+  }
   const newest = latestFromOthers(db.messages ?? [], me)
   useEffect(() => {
     if (newest) localStorage.setItem(SEEN_KEY, newest)
@@ -108,7 +124,9 @@ export default function Chat() {
         {sticker ? <StickerArt id={m.id}/> : gif ? <GifArt id={gif}/> : <div className="bubble">
           <p className={folded ? 'folded' : undefined}>{parts.map((p, i) => p.url
             ? <a key={i} href={p.url} title={p.url} target="_blank" rel="noopener noreferrer nofollow">{shortLink(p.url)}</a>
-            : <span key={i}>{p.text}</span>)}</p>
+            : mentionParts(p.text, names).map((piece, j) => piece.who
+              ? <b key={`${i}-${j}`} className={piece.who.toLowerCase() === myName ? 'mention me' : 'mention'}>{piece.text}</b>
+              : <span key={`${i}-${j}`}>{piece.text}</span>))}</p>
           {isLong(m.text) && (
             <button type="button" className="more" onClick={() => setOpen(folded ? [...open, m.id] : open.filter((x) => x !== m.id))}>
               {folded ? t('Show more') : t('Show less')}
@@ -168,13 +186,28 @@ export default function Chat() {
               <button type="button" className="ghost sm" onClick={() => setReplyTo(null)}>{t('Cancel')}</button>
             </div>
           )}
+          {offered.length > 0 && (
+            <div className="mention-list" role="listbox" aria-label={t('People')}>
+              {offered.map((name, i) => (
+                <button type="button" key={name} role="option" aria-selected={i === pick} onMouseDown={(e) => e.preventDefault()} onClick={() => mention(name)}>
+                  <Avatar name={name} photo={photoOf(name)} /> {name}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="composer-row">
             <button type="button" className="sticker-trigger" aria-haspopup="dialog" aria-label={t('Stickers')} disabled={busy} onClick={()=>setPicker(true)}>
               <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M21 14l-7 7H8q-5 0-5-5V8q0-5 5-5h8q5 0 5 5zm0 0h-3q-4 0-4 4v3M8 9v1m7-1v1m-7 3q2 3 5 1"/></svg>
             </button>
             <textarea ref={box} rows={1} maxLength={2000} value={text} placeholder={t('Write a message…')} aria-label={t('Write a message…')}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => { setText(e.target.value); setCaret(e.target.selectionStart); setPick(0); hush(false) }}
+              onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
               onKeyDown={(e) => {
+                if (offered.length) {
+                  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setPick((pick + (e.key === 'ArrowDown' ? 1 : offered.length - 1)) % offered.length); return }
+                  if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); mention(offered[pick] ?? offered[0]); return }
+                  if (e.key === 'Escape') { e.preventDefault(); hush(true); return }
+                }
                 if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) { e.preventDefault(); void send() }
               }} />
             <button className="primary send" disabled={busy || !text.trim()} aria-label={t('Send')} title={t('Send')}>
