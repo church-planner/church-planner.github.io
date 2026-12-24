@@ -1951,3 +1951,17 @@ main .featured-service a.next-title { color:#1b1612; }
 .featured-service .respond .ghost, .featured-service .respond button:not(.primary):not(.danger) { background:#1b16120f; color:#1b1612; }
 .featured-service .respond .danger { color:#b3261e; border-color:#b3261e66; }
 .featured-service .respond .primary { background:var(--accent-strong, var(--accent)); color:#fff; }
+
+/* Next service card (Services page): light, matching Home */
+main .card.next-up:not(.plan-summary) { color:#1b1612; background:linear-gradient(120deg, #fff, #fffaf3 65%, color-mix(in srgb, var(--accent) 14%, #fff)); background-size:220% 220%; box-shadow:0 18px 40px -26px #0006; }
+main .card.next-up:not(.plan-summary)::after { background-image:linear-gradient(105deg, transparent 40%, #1b16120a 50%, transparent 60%); }
+.next-up:not(.plan-summary) .next-date { color:#fff; background:#1b1612; }
+.next-up:not(.plan-summary) .next-date small { color:var(--sun, #e8c9a0); }
+.next-up:not(.plan-summary) .next-date strong { color:#fff; }
+.next-up:not(.plan-summary) .next-date em { color:#ffffffc7; }
+.next-up:not(.plan-summary) .eyebrow { color:var(--accent-strong, var(--accent)); }
+.next-up:not(.plan-summary) h2 { color:#1b1612; }
+.next-up:not(.plan-summary) .muted, .next-up .grow > span.muted { color:#5b5148 !important; }
+.next-up:not(.plan-summary) .grow > :not(.eyebrow):not(h2):not(.facts-line) { color:#5b5148; }
+.next-up:not(.plan-summary) .next-actions .btn.primary { background:var(--accent-strong, var(--accent)); color:#fff; }
+.next-up:not(.plan-summary) .next-actions .btn:not(.primary) { color:#1b1612; border-color:#1b161247; }
