@@ -5,7 +5,7 @@ import webpush from 'npm:web-push@3.6.7'
 //   { action: 'key' }                          the public key a device needs to subscribe
 //   { action: 'subscribe', endpoint, p256dh, auth }   remembers this device for the caller
 //   { action: 'unsubscribe', endpoint }        forgets it
-//   { action: 'test' }                         sends the caller a sample notification
+//   { action: 'test', sample? }                sends the caller a sample notification
 //   { action: 'mention', messageId }           notifies the people the caller named with @ in their own chat message, once each
 //   { action: 'invite', planId }               admin: notifies people newly asked to serve on that plan, once each
 // The signing keys are created on first use and kept in app_secrets, which only the server can read.
@@ -106,7 +106,10 @@ Deno.serve(async (req: Request) => {
   const appUrl = typeof settings.appUrl === 'string' && /^https:\/\//.test(settings.appUrl) ? settings.appUrl : DEFAULT_APP_URL
 
   if (body.action === 'test') {
-    const sent = await notify(admin, vapid, caller.user.id, { title: church, body: 'Notifications are working on this device.', url: appUrl, tag: 'test' })
+    // { sample: 'mention' } shows the caller what a chat mention looks like, on their own devices only.
+    const sent = body.sample === 'mention'
+      ? await notify(admin, vapid, caller.user.id, { title: 'Grady mentioned you', body: 'Sample: can you lead the opening song on Sunday?', url: `${appUrl}#/chat`, tag: 'mention-sample' })
+      : await notify(admin, vapid, caller.user.id, { title: church, body: 'Notifications are working on this device.', url: appUrl, tag: 'test' })
     return json({ status: sent ? 'sent' : 'none', sent })
   }
 

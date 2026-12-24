@@ -4,6 +4,13 @@ self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
 self.addEventListener('fetch', () => {})
 
+// The number on the app's icon while the app is closed: how many notifications are still waiting.
+// When the app is open it sets the number itself, from what the bell shows.
+const badge = () => self.registration.getNotifications().then((list) => {
+  if (!self.navigator.setAppBadge) return
+  return list.length ? self.navigator.setAppBadge(list.length) : self.navigator.clearAppBadge()
+}).catch(() => {})
+
 // Notifications: show what the server sends, and open the app on the right page when tapped.
 self.addEventListener('push', (event) => {
   let data = {}
@@ -15,7 +22,7 @@ self.addEventListener('push', (event) => {
     badge: './icon-192.png',
     tag: typeof data.tag === 'string' ? data.tag : undefined,
     data: { url: typeof data.url === 'string' ? data.url : './' },
-  }))
+  }).then(badge))
 })
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
@@ -25,7 +32,7 @@ self.addEventListener('notificationclick', (event) => {
     const wanted = new URL(event.notification.data && event.notification.data.url, self.registration.scope)
     if (wanted.href.startsWith(self.registration.scope)) target = wanted.href
   } catch (e) { /* keep the app's start page */ }
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+  event.waitUntil(badge().then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true })).then((list) => {
     const open = list.find((c) => c.url.startsWith(self.registration.scope))
     if (open) {
       open.postMessage({ type: 'open', url: target })

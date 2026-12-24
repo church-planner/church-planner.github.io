@@ -208,6 +208,12 @@ export default function App() {
     bell.list.unshift({ kind: 'audition', key: 'auditions', count: newAuditions })
     bell.count += newAuditions
   }
+  // The same number on the app's icon (installed app), so it shows without opening the bell.
+  const waiting = bell.count
+  useEffect(() => {
+    const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> }
+    void (waiting ? nav.setAppBadge?.(waiting) : nav.clearAppBadge?.())?.catch(() => {})
+  }, [waiting])
   const footNext = db.plans.filter((p) => p.date >= today()).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time))[0]
   const unreadCount = !choir || section === 'chat' ? 0 : (db.messages ?? []).filter((m) => m.uid !== auth.userId && m.at > seen).length
   const unread = unreadCount > 0
