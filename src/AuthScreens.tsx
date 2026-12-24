@@ -55,7 +55,21 @@ export function EmailLogin() {
   const [busy,setBusy]=useState(false)
   const [info,setInfo]=useState('')
   const [error,setError]=useState('')
-  async function requestLink(email:string) {
+  const [address,setAddress]=useState('')
+  async function verify(code:string) {
+    if (busy || !address) return
+    setBusy(true)
+    setError('')
+    try {
+      const {error}=await supabase.auth.verifyOtp({email:address,token:code.trim(),type:'email'})
+      if(error)setError(t('That code is invalid or expired. Use the newest code.'))
+    } catch {
+      setError(t('Could not reach the server. Check your connection and try again.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function requestCode(email:string) {
     if (busy) return
     setBusy(true)
     setInfo('')
@@ -65,24 +79,38 @@ export function EmailLogin() {
         email: email.trim(),
         options: { shouldCreateUser: false, emailRedirectTo: APP_URL },
       })
-      if (error?.status === 429) setError(t('Please wait a minute before requesting another link.'))
+      if (error?.status === 429) setError(t('Please wait a minute before requesting another code.'))
       else if (error && error.code !== 'otp_disabled' && error.code !== 'user_not_found' && error.code !== 'signup_disabled')
-        setError(t('Unable to request a link. Please try again later.'))
-      else setInfo(t('If your account exists, check your inbox and spam folder. Open the newest link on this phone.'))
+        setError(t('Unable to request a code. Please try again later.'))
+      else {
+        setAddress(email.trim())
+        setInfo(t('Enter the newest code from your email. Check spam if needed.'))
+      }
     } catch {
-      setError(t('Unable to request a link. Please try again later.'))
+      setError(t('Unable to request a code. Please try again later.'))
     } finally {
       setBusy(false)
     }
   }
+  if(address) return <Shell title={t('Enter your code')} sub={address}>
+    <form className="stack" key="verify-email" onSubmit={e=>void verify(formData(e).code)}>
+      <p role="status">{info}</p>
+      <Field label={t('Enter your code')}>
+        <input autoFocus type="text" name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6,10}" required maxLength={10} readOnly={busy}/>
+      </Field>
+      {error&&<p role="alert" className="notice bad">{error}</p>}
+      <button disabled={busy} className="primary">{busy?t('Checking…'):t('Verify')}</button>
+      <button type="button" disabled={busy} className="ghost" onClick={()=>{setAddress('');setInfo('');setError('')}}>{t('Use another email or request a new code')}</button>
+    </form>
+  </Shell>
   return <Shell title={t('Email sign-in')} sub={t('Enter the email linked to your choir account. No password needed.')}>
-    <form className="stack" onSubmit={e=>void requestLink(formData(e).email)}>
+    <form className="stack" onSubmit={e=>void requestCode(formData(e).email)}>
       <Field label={t('Email')}>
         <input type="email" name="email" autoComplete="email" required disabled={busy}/>
       </Field>
       {error && <p role="alert" className="notice bad">{error}</p>}
       {info && <p role="status" className="notice good">{info}</p>}
-      <button disabled={busy} className="primary">{busy?t('Please wait…'):t('Email me a sign-in link')}</button>
+      <button disabled={busy} className="primary">{busy?t('Please wait…'):t('Email me a code')}</button>
     </form>
   </Shell>
 }

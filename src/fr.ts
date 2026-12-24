@@ -1,11 +1,14 @@
 /** French for every English text the app shows. Keys are the exact English strings passed to t(). */
 export const fr: Record<string, string> = {
+  'Could not reach the server. Check your connection and try again.': 'Connexion au serveur impossible. Vérifie ta connexion et réessaie.',
+  "Use another email or request a new code": "Changer d’adresse ou demander un nouveau code",
+  "That code is invalid or expired. Use the newest code.": "Ce code est incorrect ou expiré. Utilise le dernier code reçu.",
   "Email sign-in": "Connexion par e-mail",
   "Enter the email linked to your choir account. No password needed.": "Saisis l’adresse e-mail liée à ton compte de chorale. Aucun mot de passe nécessaire.",
-  "Email me a sign-in link": "Recevoir un lien de connexion",
-  "If your account exists, check your inbox and spam folder. Open the newest link on this phone.": "Si ton compte existe, vérifie tes e-mails et tes spams. Ouvre le lien le plus récent sur ce téléphone.",
-  "Please wait a minute before requesting another link.": "Patiente une minute avant de redemander un lien.",
-  "Unable to request a link. Please try again later.": "Impossible de demander un lien. Réessaie plus tard.",
+  "Email me a code": "Recevoir un code",
+  "Enter the newest code from your email. Check spam if needed.": "Saisis le dernier code reçu par e-mail. Vérifie aussi tes courriers indésirables.",
+  "Please wait a minute before requesting another code.": "Attends une minute avant de demander un autre code.",
+  "Unable to request a code. Please try again later.": "Impossible de demander un code. Réessaie plus tard.",
   "Sticker": "Sticker",
   "Choose photo or video": "Choisir une photo ou une vidéo",
   "Cannot use this file. Try a smaller photo or a different clip.": "Fichier incompatible. Essaie une photo plus petite ou une autre vidéo.",
