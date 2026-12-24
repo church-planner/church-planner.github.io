@@ -6,9 +6,11 @@ self.addEventListener('fetch', () => {})
 
 // The number on the app's icon while the app is closed: how many notifications are still waiting.
 // When the app is open it sets the number itself, from what the bell shows.
-const badge = () => self.registration.getNotifications().then((list) => {
+// `least` is 1 right after a notification arrives: some phones do not list waiting notifications, and the icon must still show one.
+const badge = (least = 0) => self.registration.getNotifications().then((list) => list.length, () => 0).then((shown) => {
   if (!self.navigator.setAppBadge) return
-  return list.length ? self.navigator.setAppBadge(list.length) : self.navigator.clearAppBadge()
+  const n = Math.max(shown, least)
+  return n ? self.navigator.setAppBadge(n) : self.navigator.clearAppBadge()
 }).catch(() => {})
 
 // Notifications: show what the server sends, and open the app on the right page when tapped.
@@ -22,7 +24,7 @@ self.addEventListener('push', (event) => {
     badge: './icon-192.png',
     tag: typeof data.tag === 'string' ? data.tag : undefined,
     data: { url: typeof data.url === 'string' ? data.url : './' },
-  }).then(badge))
+  }).then(() => badge(1)))
 })
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
