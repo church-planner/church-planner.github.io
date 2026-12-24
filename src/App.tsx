@@ -3,7 +3,7 @@ import { SOCIALS, socialUrl, type Social } from './logic/socials'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
 import { t, locale } from './i18n'
-import { Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
+import { EmailLogin, Login, Message, MfaChallenge, NewPassword, Pending } from './AuthScreens'
 import Auditions, { AuditionForm, useNewAuditions } from './pages/Audition'
 import { ChoirMark, Icon, type IconName } from './icons'
 import { useSheetDraft, unsavedCount, unsavedPrivateCount, update, useDB, useSyncStatus, type SyncStatus } from './store'
@@ -179,7 +179,7 @@ export default function App() {
   // Local development only: look at the sign-in page without signing out.
   if (import.meta.env.DEV && section === 'preview-sign-in') return <Login />
   if (auth.status === 'loading') return <Message title={t('Loading…')} />
-  if (auth.status === 'signedOut') return <Login />
+  if (auth.status === 'signedOut') return section === 'email-login' ? <EmailLogin /> : <Login />
   if (auth.status === 'recovery') return <NewPassword invite={auth.invite} />
   if (auth.status === 'mfa') return <MfaChallenge />
   if (auth.status === 'pending') return <Pending email={auth.email} />

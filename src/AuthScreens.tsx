@@ -49,6 +49,44 @@ export function Shell({ title, sub, children }: { title: string; sub?: string; c
   )
 }
 
+/** Separate entry point for members who use email instead of a password.
+ * Only Supabase can establish a session. Normal role and MFA checks still run. */
+export function EmailLogin() {
+  const [busy,setBusy]=useState(false)
+  const [info,setInfo]=useState('')
+  const [error,setError]=useState('')
+  async function requestLink(email:string) {
+    if (busy) return
+    setBusy(true)
+    setInfo('')
+    setError('')
+    try {
+      const {error}=await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: { shouldCreateUser: false, emailRedirectTo: APP_URL },
+      })
+      if (error?.status === 429) setError(t('Please wait a minute before requesting another link.'))
+      else if (error && error.code !== 'otp_disabled' && error.code !== 'user_not_found' && error.code !== 'signup_disabled')
+        setError(t('Unable to request a link. Please try again later.'))
+      else setInfo(t('If your account exists, check your inbox and spam folder. Open the newest link on this phone.'))
+    } catch {
+      setError(t('Unable to request a link. Please try again later.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <Shell title={t('Email sign-in')} sub={t('Enter the email linked to your choir account. No password needed.')}>
+    <form className="stack" onSubmit={e=>void requestLink(formData(e).email)}>
+      <Field label={t('Email')}>
+        <input type="email" name="email" autoComplete="email" required disabled={busy}/>
+      </Field>
+      {error && <p role="alert" className="notice bad">{error}</p>}
+      {info && <p role="status" className="notice good">{info}</p>}
+      <button disabled={busy} className="primary">{busy?t('Please wait…'):t('Email me a sign-in link')}</button>
+    </form>
+  </Shell>
+}
+
 export function Login() {
   const [reveal, setReveal] = useState(false)
   const [mode, setMode] = useState<'in' | 'forgot'>('in')
