@@ -936,7 +936,8 @@ strong, .item-title { font-weight:650; }
 .slides span { animation:slide20 140s linear infinite both; }
 
 /* ---------- The photos stay in the background: softened, muted, behind an even veil ---------- */
-.slides.backdrop { inset:-28px; filter:blur(9px) saturate(.7); }
+/* The softness is in the photo files themselves (slides/soft-N.jpg). A live blur over the moving photos
+   makes Microsoft Edge drop parts of the page on some graphics cards. */
 .slides.backdrop::after { background:rgba(23,19,15,.5); }
 
 /* ---------- The type style carries through controls, menus, names and labels ---------- */
@@ -960,8 +961,7 @@ button.sm, .badge, .pick, .listen { font-size:.74rem; }
 .muted, p { font-weight:450; }
 input, select, textarea { font-weight:500; }
 
-/* ---------- Softer blur; footer band with the logo and link columns ---------- */
-.slides.backdrop { filter:blur(4px) saturate(.75); }
+/* ---------- Footer band with the logo and link columns ---------- */
 .site-foot {
   margin-top:3.5rem; padding:1.8rem 2rem 1.3rem; border-radius:18px; color:#fff;
   background:color-mix(in srgb, var(--accent-strong) 82%, #17130f); transition:background 1s linear;
@@ -2563,7 +2563,6 @@ main .member-main, main .member-main strong { color:var(--ink); }
 .group-hero .eyebrow { font-size:.72rem; }
 
 /* ---------- Fault-finding switches (see main.tsx): each turns one kind of screen effect off ---------- */
-.calm-b .slides.backdrop { filter:none; }
 .calm-g * { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 .calm-s *, .calm-s *::before, .calm-s *::after { animation:none !important; transition:none !important; }
 .calm-s .slides span:first-child { opacity:1; }

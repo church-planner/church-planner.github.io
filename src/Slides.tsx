@@ -31,16 +31,17 @@ const THEME: [string, string, string, string][] = [
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** One photo. Its fade-and-drift is timed from when the slideshow began, whenever the photo itself is added. */
-function Slide({ n, slot, epoch }: { n: number; slot: number; epoch: number }) {
+function Slide({ src, slot, epoch }: { src: string; slot: number; epoch: number }) {
   const [delay] = useState(() => (slot * STEP - (performance.now() - epoch)) / 1000)
-  return <span style={{ backgroundImage: `url(./slides/worship-${n}.jpg)`, animationDelay: `${delay}s` }} />
+  return <span style={{ backgroundImage: `url(${src})`, animationDelay: `${delay}s` }} />
 }
 
 /**
  * Worship photos that drift and fade into one another. Only the photo showing, the one leaving and
  * the one coming are on the page: twenty full-screen moving layers at once is more than a large
  * screen's graphics memory holds, and the browser then drops other parts of the page while it paints.
- * The accent colour of the screen follows the photo. With `backdrop` it sits behind the whole app.
+ * The accent colour of the screen follows the photo. With `backdrop` it sits behind the whole app and
+ * uses the pre-softened copies of the photos, so nothing has to be blurred while it moves.
  */
 export function Slides({ backdrop = false }: { backdrop?: boolean }) {
   const [epoch] = useState(() => performance.now())
@@ -84,7 +85,7 @@ export function Slides({ backdrop = false }: { backdrop?: boolean }) {
   const slots = still() ? [0] : [...(at > 0 ? [(at - 1) % count] : []), at % count, (at + 1) % count]
   return (
     <div ref={ref} className={backdrop ? 'slides backdrop no-print' : 'slides'} aria-hidden="true">
-      {slots.map((slot) => <Slide key={slot} n={ORDER[slot]} slot={slot} epoch={epoch} />)}
+      {slots.map((slot) => <Slide key={slot} src={`./slides/${backdrop ? 'soft' : 'worship'}-${ORDER[slot]}.jpg`} slot={slot} epoch={epoch} />)}
     </div>
   )
 }

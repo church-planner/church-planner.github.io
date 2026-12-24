@@ -25,9 +25,9 @@ if ('serviceWorker' in navigator)
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => {}) // optional: only needed for the install prompt
 if (import.meta.env.PROD) watchForUpdates()
 
-// Fault-finding for screen glitches: ?calm= with any of b (no live blur on the photos), g (no frosted
-// glass), s (no motion at all), p (no photos) switches that part off for this visit only.
-for (const c of new URLSearchParams(location.search).get('calm') ?? '') if ('bgsp'.includes(c)) document.documentElement.classList.add(`calm-${c}`)
+// Fault-finding for screen glitches: ?calm= with any of g (no frosted glass), s (no motion at all),
+// p (no photos) switches that part off for this visit only.
+for (const c of new URLSearchParams(location.search).get('calm') ?? '') if ('gsp'.includes(c)) document.documentElement.classList.add(`calm-${c}`)
 
 // Never run inside another website's frame (stops a look-alike page from tricking people into clicks).
 if (window.top !== window.self) {
