@@ -1937,3 +1937,17 @@ main .page:has(> .card.hero) a.rehearsal-strip > span:last-child { flex:none; di
 .mention-list button { display:flex; align-items:center; gap:.4rem; min-height:40px; padding:.2rem .7rem .2rem .25rem; border:0; border-radius:999px; background:#1b1612; color:#fff; font-weight:600; font-size:.9rem; cursor:pointer; }
 .mention-list button[aria-selected=true] { box-shadow:0 0 0 2px var(--sun, var(--accent)); }
 .mention-list .avatar { width:30px; height:30px; font-size:.7rem; }
+
+/* Your next service: a light card instead of the dark one */
+main .card.featured-service { color:#1b1612; background:linear-gradient(125deg, #fff, #fffaf3 60%, color-mix(in srgb, var(--accent) 14%, #fff)); background-size:220% 220%; box-shadow:0 18px 40px -26px #0006; }
+main .card.featured-service::after { background:repeating-linear-gradient(180deg, #1b1612 0 2px, transparent 2px 5px, #1b1612 5px 6px, transparent 6px 11px, #1b1612 11px 14px, transparent 14px 17px); opacity:.12 !important; }
+.featured-service .service-heading .label, main .featured-service a.next-title span, main .featured-service a.all-mine { color:var(--accent-strong, var(--accent)); }
+main .featured-service a.next-title { color:#1b1612; }
+.featured-service .service-date { background:#1b1612; color:#fff; }
+.featured-service .service-time span, .featured-service .service-time small, .featured-service .service-role, .featured-service .muted, .featured-service p { color:#5b5148; }
+.featured-service .service-time strong { color:var(--accent-strong, var(--accent)); background:none !important; -webkit-text-fill-color:currentColor !important; }
+.featured-service .service-role { border-top-color:#1b161233; }
+.featured-service .service-role b { color:#1b1612; }
+.featured-service .respond .ghost, .featured-service .respond button:not(.primary):not(.danger) { background:#1b16120f; color:#1b1612; }
+.featured-service .respond .danger { color:#b3261e; border-color:#b3261e66; }
+.featured-service .respond .primary { background:var(--accent-strong, var(--accent)); color:#fff; }
