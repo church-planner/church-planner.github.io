@@ -40,7 +40,7 @@ function Slide({ n, slot, epoch }: { n: number; slot: number; epoch: number }) {
  * Worship photos that drift and fade into one another. Only the photo showing, the one leaving and
  * the one coming are on the page: twenty full-screen moving layers at once is more than a large
  * screen's graphics memory holds, and the browser then drops other parts of the page while it paints.
- * With `backdrop` it sits behind the whole app and the accent colour follows the photo.
+ * The accent colour of the screen follows the photo. With `backdrop` it sits behind the whole app.
  */
 export function Slides({ backdrop = false }: { backdrop?: boolean }) {
   const [epoch] = useState(() => performance.now())
@@ -70,15 +70,15 @@ export function Slides({ backdrop = false }: { backdrop?: boolean }) {
   }, [epoch])
 
   useEffect(() => {
-    if (!backdrop || still()) return
-    const app = ref.current?.closest<HTMLElement>('.app')
+    if (still()) return
+    const app = ref.current?.closest<HTMLElement>('.app, .auth-photo')
     if (!app) return
     const [accent, strong, soft, sun] = THEME[at % THEME.length]
     app.style.setProperty('--accent', accent)
     app.style.setProperty('--accent-strong', strong)
     app.style.setProperty('--accent-soft', soft)
     app.style.setProperty('--sun', sun)
-  }, [at, backdrop])
+  }, [at])
 
   const count = ORDER.length
   const slots = still() ? [0] : [...(at > 0 ? [(at - 1) % count] : []), at % count, (at + 1) % count]

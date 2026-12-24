@@ -1390,7 +1390,7 @@ form.new-plan { counter-reset:step; }
 }
 
 /* ---------- Sign-in, bolder pass: colours follow the photo, two-line headline with an outlined line, word ticker, dark glass card, photo timer ---------- */
-.auth-photo { animation:theme20 140s linear infinite; }
+.auth-photo { transition:--accent 1.76s linear, --accent-strong 1.76s linear, --accent-soft 1.76s linear, --sun 1.76s linear; }
 .auth-photo .slides::after { background:radial-gradient(120% 80% at 15% 10%, transparent 0%, rgba(23,19,15,.55) 55%, rgba(23,19,15,.9) 100%), linear-gradient(180deg, rgba(23,19,15,.35), rgba(23,19,15,.75)); }
 .auth-photo .brand { max-width:none; }
 .auth-eq { display:inline-flex; align-items:flex-end; gap:3px; height:22px; margin-left:auto; padding-left:.8rem; }
@@ -1441,7 +1441,6 @@ form.new-plan { counter-reset:step; }
   .auth-photo .auth-card h1::after { transform-origin:left center; animation:t-grow .7s .6s var(--ease) both; }
   .auth-progress { animation:s-prog 7s linear infinite; }
 }
-@media (prefers-reduced-motion: reduce) { .auth-photo { animation:none; } }
 .auth-photo { grid-template-columns:minmax(0,1fr) minmax(22rem, 30rem); }
 .auth-photo .auth-aside, .auth-photo .auth-main { min-width:0; }
 .auth-ticker { max-width:calc(100% + 2rem); }

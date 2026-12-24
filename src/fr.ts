@@ -947,6 +947,9 @@ export const fr: Record<string, string> = {
     'Vous avez été invité(e) à rejoindre le planning de votre église. Définissez un mot de passe pour terminer.',
   'Save password': 'Enregistrer le mot de passe',
   'Try again': 'Réessayer',
+  'Something went wrong': 'Un problème est survenu',
+  'Your saved work is safe. Reload to carry on.': 'Votre travail enregistré est en sécurité. Rechargez pour continuer.',
+  Reload: 'Recharger',
 
   // My account, two-step verification
   'My account': 'Mon compte',

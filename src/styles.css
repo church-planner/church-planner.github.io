@@ -852,7 +852,7 @@ button.ghost { color:var(--on, var(--ink)); }
 main > .page > button.ghost:hover, main .row > button.ghost:hover { background:rgba(127,127,127,.18); }
 main h2, main h3 { color:inherit; }
 .card { border-color:transparent; box-shadow:0 14px 34px -20px rgba(0,0,0,.7); }
-.sidebar { background:rgba(23,19,15,.55); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); border-right:1px solid rgba(255,255,255,.08); }
+.sidebar { background:rgba(23,19,15,.55); border-right:1px solid rgba(255,255,255,.08); }
 /* Titles sit directly on the photo: no separate banner box. */
 .page-head, .card.hero { background:none; overflow:visible; border-radius:0; padding:.6rem 0 .2rem; min-height:0; box-shadow:none; }
 .page-head::before, .card.hero::before { display:none; }
@@ -878,7 +878,9 @@ body:has(.app) { background-color:#4a3524; }
 .slides.backdrop::after { background:linear-gradient(180deg, rgba(23,19,15,.34) 0%, rgba(23,19,15,.2) 30%, rgba(23,19,15,.42) 100%); }
 main > .page > :is(h2, h3, p, .label), .page-head, .card.hero { text-shadow:0 1px 14px rgba(0,0,0,.6); }
 .page-head :is(button, .btn, select, input) { text-shadow:none; }
-.sidebar { background:rgba(23,19,15,.6); }
+/* No frosted glass over the moving photos: blurring what is behind a panel on every frame makes
+   computers drop parts of the page. The photos are already soft, so a deeper tint reads the same. */
+.sidebar { background:rgba(23,19,15,.74); }
 @media print { .slides.backdrop { display:none; } }
 
 /* ---------- The accent colour follows the photo that is showing (set from Slides.tsx as each photo arrives) ---------- */
@@ -1033,7 +1035,7 @@ input, select, textarea { font-weight:500; }
 
 /* Notification bell: unread chat messages */
 .bell { position:fixed; top:1.1rem; right:1.4rem; z-index:30; width:44px; height:44px; border-radius:50%; display:grid; place-items:center;
-  color:#fff; background:rgba(23,19,15,.45); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.18); transition:background .15s var(--ease), transform .15s var(--ease); }
+  color:#fff; background:rgba(23,19,15,.62); border:1px solid rgba(255,255,255,.18); transition:background .15s var(--ease), transform .15s var(--ease); }
 .bell:hover { background:rgba(23,19,15,.65); }
 .bell:active { transform:scale(.95); }
 .bell b { position:absolute; top:-3px; right:-4px; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:#e5484d; color:#fff;
@@ -1041,7 +1043,7 @@ input, select, textarea { font-weight:500; }
 .bell.has-unread svg { animation:ring 1.2s var(--ease) 1; transform-origin:50% 10%; }
 @keyframes ring { 0%,100% { transform:rotate(0); } 20% { transform:rotate(14deg); } 40% { transform:rotate(-12deg); } 60% { transform:rotate(8deg); } 80% { transform:rotate(-5deg); } }
 @media (prefers-reduced-motion:reduce) { .bell.has-unread svg { animation:none; } }
-@media screen and (max-width:860px) { .bell { top:.45rem; right:.6rem; width:40px; height:40px; background:transparent; border:0; backdrop-filter:none; -webkit-backdrop-filter:none; } }
+@media screen and (max-width:860px) { .bell { top:.45rem; right:.6rem; width:40px; height:40px; background:transparent; border:0; } }
 @media screen and (min-width:861px) { .bell { top:.45rem; right:1rem; width:40px; height:40px; } }
 
 /* Top-right actions: bell and profile menu */
@@ -1396,7 +1398,7 @@ button.att-chip:disabled { opacity:1; cursor:default; }
 
 /* ---------- Home ---------- */
 .hero-actions { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1rem; text-shadow:none; }
-.hero-actions .btn { background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.28); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+.hero-actions .btn { background:rgba(255,255,255,.16); color:#fff; border:1px solid rgba(255,255,255,.28); }
 .hero-actions .btn:hover { background:#fff; color:var(--ink); }
 .staff-line { display:flex; flex-direction:column; gap:.5rem; padding-bottom:1rem; margin-bottom:1rem; border-bottom:1px solid var(--line); text-decoration:none; color:inherit; }
 .staff-line .label { margin:0; }
@@ -2559,3 +2561,10 @@ main .member-main, main .member-main strong { color:var(--ink); }
 .face-grid.in-card .face { aspect-ratio:4 / 3; }
 .group-hero > * { order:0 !important; flex:none; }
 .group-hero .eyebrow { font-size:.72rem; }
+
+/* ---------- Fault-finding switches (see main.tsx): each turns one kind of screen effect off ---------- */
+.calm-b .slides.backdrop { filter:none; }
+.calm-g * { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+.calm-s *, .calm-s *::before, .calm-s *::after { animation:none !important; transition:none !important; }
+.calm-s .slides span:first-child { opacity:1; }
+.calm-p .slides { display:none; }

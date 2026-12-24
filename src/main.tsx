@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { loadLanguage } from './i18n'
 import { watchForUpdates } from './update'
+import { Safety } from './Safety'
 import '@fontsource-variable/archivo/wdth.css'
 import '@fontsource-variable/fraunces/opsz.css'
 import '@fontsource-variable/fraunces/opsz-italic.css'
@@ -24,6 +25,10 @@ if ('serviceWorker' in navigator)
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => {}) // optional: only needed for the install prompt
 if (import.meta.env.PROD) watchForUpdates()
 
+// Fault-finding for screen glitches: ?calm= with any of b (no live blur on the photos), g (no frosted
+// glass), s (no motion at all), p (no photos) switches that part off for this visit only.
+for (const c of new URLSearchParams(location.search).get('calm') ?? '') if ('bgsp'.includes(c)) document.documentElement.classList.add(`calm-${c}`)
+
 // Never run inside another website's frame (stops a look-alike page from tricking people into clicks).
 if (window.top !== window.self) {
   document.body.replaceChildren()
@@ -36,7 +41,9 @@ const { default: App } = await import('./App')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Safety>
+      <App />
+    </Safety>
   </StrictMode>,
 )
 
