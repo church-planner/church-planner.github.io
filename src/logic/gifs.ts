@@ -13,9 +13,17 @@ const ID = /^[A-Za-z0-9]{5,40}$/
 /** The chat text that stands for a GIPHY item. Older copies of the app show this text as it is. */
 export const gifBody = (id: string) => `[GIF giphy:${id}]`
 
-/** The GIPHY id a chat message stands for, if it is one. Only an id is accepted, never an address. */
+/**
+ * The GIPHY id a chat message stands for, if it is one: the app's own short text, or a message that is
+ * nothing but a pasted GIPHY link. Only the id is kept; the picture address is always rebuilt from it.
+ */
 export function gifFor(message: string) {
-  return /^\[GIF giphy:([A-Za-z0-9]{5,40})\]$/.exec(message)?.[1]
+  const text = message.trim()
+  return (
+    /^\[GIF giphy:([A-Za-z0-9]{5,40})\]$/.exec(text) ??
+    /^https:\/\/(?:media\d?|i)\.giphy\.com\/(?:media\/)?(?:v1\.[\w-]+\/)?([A-Za-z0-9]{5,40})(?:\/[\w.-]+|\.(?:gif|webp|mp4))(?:\?\S*)?$/.exec(text) ??
+    /^https:\/\/(?:www\.)?giphy\.com\/(?:gifs|stickers|clips)\/(?:[\w-]+\/)?(?:[\w-]*-)?([A-Za-z0-9]{5,40})(?:\?\S*)?$/.exec(text)
+  )?.[1]
 }
 
 /** Where GIPHY serves an item, 200 pixels tall. */

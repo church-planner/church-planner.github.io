@@ -23,3 +23,10 @@ it('keeps only well-formed search results served by GIPHY',()=>{
     .toEqual([{gif:ok.id,title:'Scuba',thumb:ok.images.fixed_height_small.webp}])
   expect(readGifs(null)).toEqual([])
 })
+
+it('shows a message that is only a pasted GIPHY link as the picture',()=>{
+  for(const link of ['https://media.giphy.com/media/DH1Au7j1gCGxGOkvUm/giphy.gif','https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjEx/DH1Au7j1gCGxGOkvUm/200.webp?cid=1&rid=200.webp','https://i.giphy.com/DH1Au7j1gCGxGOkvUm.webp','https://giphy.com/stickers/cat-dance-DH1Au7j1gCGxGOkvUm',' https://giphy.com/gifs/DH1Au7j1gCGxGOkvUm\n'])
+    expect(gifFor(link)).toBe('DH1Au7j1gCGxGOkvUm')
+  for(const not of ['look https://media.giphy.com/media/DH1Au7j1gCGxGOkvUm/giphy.gif','https://media.giphy.com.evil.example/media/DH1Au7j1gCGxGOkvUm/giphy.gif','https://example.com/media/DH1Au7j1gCGxGOkvUm/giphy.gif'])
+    expect(gifFor(not)).toBeUndefined()
+})
