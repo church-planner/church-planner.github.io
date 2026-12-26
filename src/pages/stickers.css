@@ -47,3 +47,17 @@
 .studio .cats-grid button img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
 .studio .cats-pane>input[type=search]{min-height:44px;border:none;border-radius:12px;padding:8px 12px;background:#f1f5fc}
 .studio .gif-mark{font-weight:700;letter-spacing:.04em;color:#50647a}
+
+/* Photos in chat */
+.composer-row label.sticker-trigger{cursor:pointer}
+.composer-row label.sticker-trigger.off{opacity:.5;pointer-events:none}
+.composer-row label.sticker-trigger:focus-within{outline:2px solid #3459dc;outline-offset:2px}
+.photo-draft{display:flex;align-items:flex-end;gap:.6rem;margin-bottom:.5rem}
+.photo-draft img{display:block;max-width:120px;max-height:120px;border-radius:12px}
+.photo-host{display:block;width:fit-content;max-width:min(70vw,320px)}
+.photo-open{display:block;padding:0;border:0;background:none;border-radius:16px;overflow:hidden;cursor:zoom-in;min-height:0}
+.photo-open img{display:block;max-width:100%;max-height:min(60vh,360px);width:auto;height:auto}
+.photo-big{padding:0;border:0;background:none;max-width:96vw;max-height:94dvh;cursor:zoom-out}
+.photo-big::backdrop{background:#000c}
+.photo-big img{display:block;max-width:96vw;max-height:94dvh;border-radius:10px}
+.photo-wait{display:block;width:min(42vw,160px);aspect-ratio:1;border-radius:16px;background:#1b161214}

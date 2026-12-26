@@ -30,3 +30,10 @@ it('shows a message that is only a pasted GIPHY link as the picture',()=>{
   for(const not of ['look https://media.giphy.com/media/DH1Au7j1gCGxGOkvUm/giphy.gif','https://media.giphy.com.evil.example/media/DH1Au7j1gCGxGOkvUm/giphy.gif','https://example.com/media/DH1Au7j1gCGxGOkvUm/giphy.gif'])
     expect(gifFor(not)).toBeUndefined()
 })
+
+import {fit} from '../src/logic/photo'
+it('keeps a photo in shape when shrinking it',()=>{
+  expect(fit(4000,3000,1280)).toEqual({width:1280,height:960})
+  expect(fit(3000,4000,1280)).toEqual({width:960,height:1280})
+  expect(fit(600,400,1280)).toEqual({width:600,height:400})
+})

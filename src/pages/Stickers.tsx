@@ -6,9 +6,10 @@ import {findGifs,gifUrl,type Gif,type GifKind} from '../logic/gifs'
 import {type Sticker} from '../logic/stickers'
 import './stickers.css'
 
-/** A sticker someone made in an earlier version of the app. They can no longer be made, only shown. */
+/** A photo sent in chat, or a sticker made in an earlier version of the app. Fetched only when it scrolls into view. */
 export function StickerArt({id}:{id:string}){
   const host=useRef<HTMLDivElement>(null)
+  const big=useRef<HTMLDialogElement>(null)
   const [media,set]=useState<Sticker>()
   const [error,fail]=useState(false)
   const [retry,refresh]=useState(0)
@@ -26,11 +27,16 @@ export function StickerArt({id}:{id:string}){
     observer.observe(host.current!)
     return ()=>{active=false;observer.disconnect()}
   },[id,retry])
+  // A plain still picture is a photo someone sent: shown in its own shape, and a tap opens it large.
+  if(media&&media.effect==='still'&&!media.caption) return <div className="photo-host" ref={host}>
+    <button type="button" className="photo-open" aria-label={t('Open picture')} onClick={()=>big.current?.showModal()}><img src={media.image} alt={t('Picture')}/></button>
+    <dialog ref={big} className="photo-big no-swipe" onClick={()=>big.current?.close()}><img src={media.image} alt={t('Picture')}/></dialog>
+  </div>
   return <div className="stamp-host" ref={host}>
     {media?<span className={'stamp '+media.effect} role="img" aria-label={media.caption||t('Sticker')}>
       <img src={media.image} alt="" style={media.effect==='clip'?{animationDuration:media.ms+'ms'}:undefined}/>
       {media.caption&&<strong>{media.caption}</strong>}
-    </span>:error?<button onClick={()=>{fail(false);refresh(retry+1)}}>{t('Retry')}</button>:'[Sticker]'}
+    </span>:error?<button onClick={()=>{fail(false);refresh(retry+1)}}>{t('Retry')}</button>:<span className="photo-wait" role="status" aria-label={t('Loading')}/>}
   </div>
 }
 

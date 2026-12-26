@@ -39,21 +39,22 @@ export default function Attendance({ sessionId = '' }: { sessionId?: string }) {
 
   const at = choices.findIndex((s) => s.id === session?.id)
   const step = (by: number) => { const next = choices[at + by]; if (next) { setPicked(next.id); setRemaining(false); setQuery('') } }
-  const marks = new Map(db.checkins.filter((c) => c.sessionId === session?.id).map((c) => [c.personId, c.status]))
+  // Attendance is for the choir only: the preachers are never listed, even when they are on the service.
+  const guests = outsideChoir(db.groups)
+  const marks = new Map(db.checkins.filter((c) => c.sessionId === session?.id && !guests.has(c.personId)).map((c) => [c.personId, c.status]))
   const count = (s: AttendanceStatus) => db.people.filter((p) => marks.get(p.id) === s).length
   const order = (v?: string) => (['Soprano', 'Alto', 'Tenor', 'Bass'].indexOf(v ?? '') + 5) % 5
   // For a service: who is scheduled on it, and as what. They come first.
   const plan = kind === 'service' ? db.plans.find((p) => p.id === session?.id) : undefined
-  const roleOf = new Map((plan?.assignments ?? []).filter((a) => a.status !== 'declined').map((a) => [a.personId, a.position]))
+  const roleOf = new Map((plan?.assignments ?? []).filter((a) => a.status !== 'declined' && !guests.has(a.personId)).map((a) => [a.personId, a.position]))
   // At a rehearsal the sheet reads group by group (Band, Singers, AVL), like the People page.
   const rank = (name: string) => { const i = ['band', 'singer', 'avl'].findIndex((x) => name.trim().toLowerCase().startsWith(x)); return i < 0 ? 9 : i }
   const groups = [...db.groups].sort((x, y) => rank(x.name) - rank(y.name) || x.name.localeCompare(y.name))
   const groupOf = (id: string) => groups.findIndex((g) => g.memberIds.includes(id))
   const groupName = (id: string) => groups[groupOf(id)]?.name ?? t('Not in a group')
   const place = (id: string) => (groupOf(id) < 0 ? 99 : groupOf(id))
-  const guests = outsideChoir(db.groups)
   const roster = db.people
-    .filter((p) => (p.status === 'member' && !guests.has(p.id)) || marks.has(p.id) || roleOf.has(p.id))
+    .filter((p) => !guests.has(p.id) && (p.status === 'member' || marks.has(p.id) || roleOf.has(p.id)))
     .sort((a, b) => Number(roleOf.has(b.id)) - Number(roleOf.has(a.id)) || (roleOf.size ? 0 : place(a.id) - place(b.id)) || order(a.voice) - order(b.voice) || byName(a, b))
   // How often each person has been here (present or late) across everything of this kind marked so far.
   const history = new Map<string, { n: number; here: number }>()

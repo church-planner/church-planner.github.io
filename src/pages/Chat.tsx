@@ -1,6 +1,7 @@
 import { choirAccess } from '../logic/choirAccess'
 import { GifArt, StickerArt, StickerPicker } from './Stickers'
 import { gifBody, gifFor, type Gif } from '../logic/gifs'
+import { shrinkPhoto } from '../logic/photo'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth, useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
@@ -37,6 +38,7 @@ export default function Chat() {
   const [text, setText] = useState('')
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [picker,setPicker] = useState(false)
+  const [photo, setPhoto] = useState('')
   const [busy, setBusy] = useState(false)
   const [shown, setShown] = useState(60)
   const [open, setOpen] = useState<string[]>([])
@@ -74,25 +76,41 @@ export default function Chat() {
   }, [db.messages, replyTo])
 
   async function send(sticker?: Gif) {
-    // A GIPHY sticker travels as a short text that names it; the picture itself stays on GIPHY.
+    if (busy) return false
+    // A GIPHY sticker travels as a short text that names it; a photo is kept beside its message on the server.
+    const shot = sticker ? '' : photo
     const body = sticker ? gifBody(sticker.gif) : text.trim()
-    if (!body || busy) return false
+    if (!body && !shot) return false
     setBusy(true)
-    const id = uid()
-    const { error } = await supabase.rpc('post_message', { msg_id: id, body, reply_to: replyTo?.id ?? null })
-    setBusy(false)
-    if (error) {
-      toast(error.message.includes('Too many') ? t('You are sending messages too quickly. Wait a moment.') : t('Could not send. Check your connection and try again.'))
-      return false
-    }
+    const reply_to = replyTo?.id ?? null
     // The choir gets a notification on their phones. The server works out who from the saved message.
-    void supabase.functions.invoke('push', { body: { action: 'message', messageId: id } }).catch(() => {})
+    const tell = (id: string) => void supabase.functions.invoke('push', { body: { action: 'message', messageId: id } }).catch(() => {})
+    let failed = ''
+    if (shot) {
+      const id = uid()
+      const { error } = await supabase.rpc('post_chat_sticker', { msg_id: id, media: { image: shot, caption: '', effect: 'still', ms: 1000 }, reply_to })
+      if (error) failed = error.message.includes('Too many stickers') ? t('You have sent the most pictures allowed for today. Try again tomorrow.') : error.message.includes('Too many') ? t('You are sending messages too quickly. Wait a moment.') : t('Could not send. Check your connection and try again.')
+      else { setPhoto(''); tell(id) }
+    }
+    if (!failed && body) {
+      const id = uid()
+      const { error } = await supabase.rpc('post_message', { msg_id: id, body, reply_to })
+      if (error) failed = error.message.includes('Too many') ? t('You are sending messages too quickly. Wait a moment.') : t('Could not send. Check your connection and try again.')
+      else { if (!sticker) setText(''); tell(id) }
+    }
+    setBusy(false)
+    if (failed) toast(failed)
     const wasReply = !!replyTo
-    if (!sticker) setText('')
-    setReplyTo(null)
+    if (!failed) setReplyTo(null)
     await syncNow()
-    if (!wasReply) end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
-    return true
+    if (!failed && !wasReply) end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
+    return !failed
+  }
+
+  async function choosePhoto(file?: File) {
+    if (!file) return
+    try { setPhoto(await shrinkPhoto(file)) }
+    catch { toast(t('That picture could not be used. Try another one.')) }
   }
 
   async function removeMessage(m: Message) {
@@ -198,7 +216,17 @@ export default function Chat() {
               ))}
             </div>
           )}
+          {photo && (
+            <div className="photo-draft">
+              <img src={photo} alt={t('Picture to send')} />
+              <button type="button" className="ghost sm" disabled={busy} onClick={() => setPhoto('')}>{t('Remove')}</button>
+            </div>
+          )}
           <div className="composer-row">
+            <label className={busy ? 'sticker-trigger off' : 'sticker-trigger'} aria-label={t('Add a picture')} title={t('Add a picture')}>
+              <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { void choosePhoto(e.target.files?.[0]); e.target.value = '' }} />
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5L21 17"/></svg>
+            </label>
             <button type="button" className="sticker-trigger" aria-haspopup="dialog" aria-label={t('Stickers')} disabled={busy} onClick={()=>setPicker(true)}>
               <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M21 14l-7 7H8q-5 0-5-5V8q0-5 5-5h8q5 0 5 5zm0 0h-3q-4 0-4 4v3M8 9v1m7-1v1m-7 3q2 3 5 1"/></svg>
             </button>
@@ -213,7 +241,7 @@ export default function Chat() {
                 }
                 if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) { e.preventDefault(); void send() }
               }} />
-            <button className="primary send" disabled={busy || !text.trim()} aria-label={t('Send')} title={t('Send')}>
+            <button className="primary send" disabled={busy || (!text.trim() && !photo)} aria-label={t('Send')} title={t('Send')}>
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
             </button>
           </div>
