@@ -126,7 +126,7 @@ export function MySchedule({ kind = '' }: { kind?: string }) {
   const now = new Date().toTimeString().slice(0, 5)
   const mine = me
     ? db.plans
-        .filter((p) => (p.date > today() || (p.date === today() && (!p.time || (p.endTime || '23:59') > now))) && (!kind || p.title.trim() === kind))
+        .filter((p) => (p.date > today() || (p.date === today() && (!p.time || (p.endTime && p.endTime > p.time ? p.endTime : '23:59') > now))) && (!kind || p.title.trim() === kind))
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
         .flatMap((plan) => plan.assignments.filter((a) => a.personId === me.id).map((a) => ({ plan, a })))
     : []

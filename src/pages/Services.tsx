@@ -37,6 +37,8 @@ function mineOn(p: Plan, meId?: string): Assignment | undefined {
 const isOver = (p: Plan, day: string, now: string) => {
   if (p.date !== day) return p.date < day
   if (!p.time) return false
+  // Ends after midnight (a crossover service): it is not over on its own day.
+  if (p.endTime && p.endTime <= p.time) return false
   const end = p.endTime && p.endTime > p.time ? p.endTime : `${String(Math.min(23, Number(p.time.slice(0, 2)) + 2)).padStart(2, '0')}:${p.time.slice(3, 5)}`
   return now >= end
 }
