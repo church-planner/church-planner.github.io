@@ -350,8 +350,13 @@ Deno.serve(async (req: Request) => {
     const weekEnd = now + ((7 - local.getDay()) % 7) * 86400000 + (24 * 3600000 - (local.getHours() * 3600000 + local.getMinutes() * 60000))
     const next = job('rotation')
     const deadline = next && !next.done && jobMonth('rotation') === month ? new Date(next.due).toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: tz }).replace(/,? /, ' at ') : ''
+    const asked_days = [...dates.filter((d) => zonedToUtc(d, '23:59', tz) > now)]
+    if (month) for (let d = new Date(`${month}-01T00:00:00Z`); d.toISOString().slice(0, 7) === month; d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() === 0) asked_days.push(d.toISOString().slice(0, 10))
     for (const { p, email, first } of reachable()) {
       if(kind==='nudge' && replied(String(p.id),month)) continue
+      // Away for every date being asked about (a whole month marked off): nothing to ask them.
+      const off = Array.isArray(p.unavailable) ? (p.unavailable as string[]) : []
+      if (asked_days.length && asked_days.every((d) => off.includes(d))) continue
       const mail = compose({
         church,
         logo,

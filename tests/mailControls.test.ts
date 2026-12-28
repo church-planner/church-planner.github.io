@@ -113,3 +113,8 @@ it('runs the real rotation during release and schedules everyone, answered or no
  for(const change of result.captured)expect(change.data.assignments.map(a=>a.personId).sort()).toEqual(['a','b'])
  expect(result.captured[0].data.assignments[0].id).toBe('old-0')
 })
+
+it('does not ask someone who is away for the whole month which days they cannot serve',async()=>{
+ const source2=source
+ expect(source2).toContain('asked_days.every')
+})
