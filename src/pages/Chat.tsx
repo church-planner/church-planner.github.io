@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useAuth, useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
 import { locale, t } from '../i18n'
-import { dayOf, latestFromOthers, linkify, mentionMatches, mentionParts, mentionQuery, shortLink, talkColors, threads } from '../logic/chat'
+import { dayOf, latestFromOthers, linkify, mentionMatches, mentionParts, mentionQuery, seenBy, shortLink, talkColors, threads, type Read } from '../logic/chat'
 import { embedFor } from '../logic/embed'
 import { play } from '../Player'
 import { syncNow, uid, useDB } from '../store'
@@ -45,6 +45,8 @@ export default function Chat() {
   const [caret, setCaret] = useState(0)
   const [pick, setPick] = useState(0)
   const [hushed, hush] = useState(false)
+  const [reads, setReads] = useState<Read[]>([])
+  const [seenOpen, setSeenOpen] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   const end = useRef<HTMLDivElement>(null)
 
@@ -67,6 +69,21 @@ export default function Chat() {
     requestAnimationFrame(() => { box.current?.focus(); box.current?.setSelectionRange(start + name.length + 2, start + name.length + 2) })
   }
   const newest = latestFromOthers(db.messages ?? [], me)
+  // Tell the others this person has read up to now, and learn who else has. Only while the chat is on screen.
+  const count = (db.messages ?? []).length
+  useEffect(() => {
+    let alive = true
+    const tick = async () => {
+      if (document.visibilityState !== 'visible') return
+      await supabase.rpc('mark_chat_read')
+      const { data } = await supabase.rpc('chat_reads')
+      if (alive && Array.isArray(data)) setReads(data as Read[])
+    }
+    void tick()
+    const timer = setInterval(() => void tick(), 30000)
+    document.addEventListener('visibilitychange', tick)
+    return () => { alive = false; clearInterval(timer); document.removeEventListener('visibilitychange', tick) }
+  }, [count])
   useEffect(() => {
     if (newest) localStorage.setItem(SEEN_KEY, newest)
   }, [newest])
@@ -144,6 +161,10 @@ export default function Chat() {
     const parts = linkify(m.text)
     const playable = parts.map((p) => embedFor(p.url)).filter((e) => e !== null)
     const folded = isLong(m.text) && !open.includes(m.id)
+    const ids = seenBy(m, reads)
+    const author = reads.find((r) => r.user_id === m.uid)?.person_id
+    const seen = room.filter((p) => ids.includes(p.id))
+    const unseen = room.filter((p) => !ids.includes(p.id) && p.id !== author && (author || fullName(p).trim() !== m.by.trim()))
     return (
     <div className={m.uid === me ? 'msg mine' : 'msg'} key={m.id}>
       {m.uid !== me && <Avatar name={m.by} photo={photoOf(m.by)} />}
@@ -176,7 +197,19 @@ export default function Chat() {
         <div className="msg-actions">
           <button className="ghost sm" onClick={() => { setReplyTo(root); box.current?.focus() }}>{t('Reply')}</button>
           {(m.uid === me || admin) && <button className="ghost sm danger" onClick={() => void removeMessage(m)}>{t('Delete')}</button>}
+          {seen.length > 0 && (
+            <button className="ghost sm seen" aria-expanded={seenOpen === m.id} onClick={() => setSeenOpen(seenOpen === m.id ? '' : m.id)}>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
+              {t('Seen by {n}', { n: seen.length })}
+            </button>
+          )}
         </div>
+        {seenOpen === m.id && seen.length > 0 && (
+          <div className="seen-list">
+            <p><b>{t('Seen')}</b>{seen.map((p) => <span key={p.id}><Avatar name={fullName(p)} photo={p.photo} />{p.firstName.trim()}</span>)}</p>
+            {unseen.length > 0 && <p className="not-yet"><b>{t('Not yet')}</b>{unseen.map((p) => p.firstName.trim()).join(', ')}</p>}
+          </div>
+        )}
       </div>
     </div>
     )

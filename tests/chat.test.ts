@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { latestFromOthers, linkify, shortLink, talkColors, TALK_COLORS, threads } from '../src/logic/chat'
+import { latestFromOthers, linkify, seenBy, shortLink, talkColors, TALK_COLORS, threads } from '../src/logic/chat'
 
 const m = (id: string, at: string, replyTo?: string, uid = 'u1') => ({ id, at, text: id, by: 'A', uid, ...(replyTo ? { replyTo } : {}) })
 
@@ -15,6 +15,10 @@ describe('chat', () => {
     expect([...colors.keys()]).toEqual(['a', 'c'])
     expect(colors.get('a')).toBe(TALK_COLORS[0])
     expect(colors.get('c')).toBe(TALK_COLORS[1])
+  })
+  it('lists who opened the chat after a message, never its author', () => {
+    const reads = [{ user_id: 'u1', person_id: 'p1', seen_at: '2026-12-21T12:00:00Z' }, { user_id: 'u2', person_id: 'p2', seen_at: '2026-12-21T12:00:00Z' }, { user_id: 'u3', person_id: 'p3', seen_at: '2026-12-21T08:00:00Z' }]
+    expect(seenBy(m('a', '2026-12-21T09:00:00Z'), reads)).toEqual(['p2'])
   })
   it('makes only web links clickable and leaves trailing punctuation out', () => {
     expect(linkify('See https://youtube.com/playlist?list=abc, thanks')).toEqual([

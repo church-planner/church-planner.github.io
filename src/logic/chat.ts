@@ -18,6 +18,14 @@ export function talkColors(list: Thread[]): Map<string, string> {
   return out
 }
 
+export type Read = { user_id: string; person_id: string; seen_at: string }
+
+/** People (by their entry in People) who opened the chat after this message was sent, its author left out. */
+export function seenBy(message: Pick<Message, 'at' | 'uid'>, reads: Read[]): string[] {
+  const at = Date.parse(message.at)
+  return [...new Set(reads.filter((r) => r.user_id !== message.uid && Date.parse(r.seen_at) >= at).map((r) => r.person_id))]
+}
+
 export type Part = { text: string; url?: string }
 
 /** Splits a message so web links can be made clickable. Only http(s) links count. */

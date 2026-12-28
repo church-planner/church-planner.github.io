@@ -2010,3 +2010,13 @@ main .page:has(> .card.hero) a.rehearsal-strip strong { color:#1b1612; }
 .profile-menu button.profile-face.pick i { position:absolute; right:-4px; bottom:-4px; width:24px; height:24px; display:grid; place-items:center; border-radius:50%; background:#1b1612; color:#fff; box-shadow:0 0 0 2px var(--surface); }
 .profile-menu button.profile-face.pick i svg { width:14px; height:14px; color:#fff; }
 .profile-menu button:disabled { opacity:.55; }
+
+/* ---------- Chat: who has seen a message ---------- */
+.msg-actions button.seen { display:inline-flex; align-items:center; gap:.3rem; background:transparent; color:var(--muted); font-weight:700; text-transform:none; letter-spacing:0; }
+.msg-actions button.seen[aria-expanded=true] { background:var(--sunken); color:var(--ink); }
+.seen-list { margin-top:.4rem; padding:.55rem .7rem; border-radius:12px; background:#fff; box-shadow:0 0 0 1px var(--line); font-size:.82rem; display:grid; gap:.4rem; text-align:left; color:var(--ink); }
+.seen-list p { margin:0; display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .6rem; }
+.seen-list b { font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.seen-list span { display:inline-flex; align-items:center; gap:.3rem; }
+.seen-list .avatar { width:20px; height:20px; font-size:.5rem; }
+.seen-list .not-yet { color:var(--muted); }
