@@ -8,6 +8,7 @@ import webpush from 'npm:web-push@3.6.7'
 //   { action: 'test', sample? }                sends the caller a sample notification
 //   { action: 'message', messageId }           notifies the choir of the caller's own new chat message, once each; people named with @ are told so
 //   { action: 'invite', planId }               admin: notifies people newly asked to serve on that plan, once each
+//   { action: 'removed', change }              database only (private key): tells someone a role was taken away from them, once
 // The signing keys are created on first use and kept in app_secrets, which only the server can read.
 
 const cors = {
@@ -23,6 +24,14 @@ type Rec = Record<string, unknown>
 const DEFAULT_APP_URL = 'https://church-planner.github.io/'
 // Notifications are only ever sent to the real push services, never to an address a caller made up.
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/
+
+/** Compares two strings without revealing, through timing, how much of them matched. */
+function same(a: string, b: string) {
+  if (!a || a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
 
 async function keys(admin: Admin) {
   const { data } = await admin.from('app_secrets').select('name, value').in('name', ['vapid_public', 'vapid_private'])
@@ -66,13 +75,52 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
+  const body = (await req.json().catch(() => ({}))) as Rec
+
+  // The database reports a role taken away. It proves itself with the private key, like the scheduled emails.
+  if (body.action === 'removed') {
+    const { data: key } = await admin.from('app_secrets').select('value').eq('name', 'cron').maybeSingle()
+    if (!same(req.headers.get('x-cron-secret') ?? '', String(key?.value ?? ''))) return json({ error: 'Not allowed.' }, 403)
+    const change = Number(body.change)
+    if (!Number.isSafeInteger(change)) return json({ error: 'Unknown change.' }, 400)
+    const { data: rows } = await admin.rpc('plan_change', { change })
+    const c = (Array.isArray(rows) ? rows[0] : null) as { plan_id: string; actor: string | null; person_id: string | null; role: string | null; at: string } | null
+    if (!c?.person_id || Date.now() - new Date(c.at).getTime() > 10 * 60000) return json({ status: 'ok', sent: 0 })
+    const [{ data: row }, { data: person }, { data: meta }, { data: done }] = await Promise.all([
+      admin.from('records').select('data, deleted').eq('collection', 'plans').eq('id', c.plan_id).maybeSingle(),
+      admin.from('records').select('data').eq('collection', 'people').eq('id', c.person_id).eq('deleted', false).maybeSingle(),
+      admin.from('records').select('data').eq('collection', 'meta').eq('id', 'settings').maybeSingle(),
+      admin.from('reminders_sent').select('assignment_id').eq('assignment_id', `removed:${change}`),
+    ])
+    const plan = (row?.data ?? {}) as Rec
+    const date = String(plan.date ?? '')
+    // Nothing to say about a deleted or past service, or when the person was put straight back on that role.
+    if (!row || row.deleted || done?.length || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date(Date.now() - 86400000).toISOString().slice(0, 10)) return json({ status: 'ok', sent: 0 })
+    if (((plan.assignments ?? []) as Rec[]).some((a) => a.personId === c.person_id && a.position === c.role)) return json({ status: 'ok', sent: 0 })
+    const email = String((person?.data as Rec | undefined)?.email ?? '').trim().toLowerCase()
+    if (!email) return json({ status: 'ok', sent: 0 })
+    const { data: member } = await admin.from('members').select('user_id').ilike('email', email.replace(/[\\%_]/g, '\\$&')).in('role', ['admin', 'staff']).maybeSingle()
+    // Someone who took themselves off already knows.
+    if (!member?.user_id || member.user_id === c.actor) return json({ status: 'ok', sent: 0 })
+    const settings = (meta?.data ?? {}) as Rec
+    const appUrl = typeof settings.appUrl === 'string' && /^https:\/\//.test(settings.appUrl) ? settings.appUrl : DEFAULT_APP_URL
+    const day = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
+    await admin.from('reminders_sent').upsert({ assignment_id: `removed:${change}`, plan_id: c.plan_id, plan_start: 'removed', channel: 'push' })
+    const sent = await notify(admin, await keys(admin), member.user_id as string, {
+      title: 'Schedule change',
+      body: `You are no longer on ${c.role || 'the team'} for ${String(plan.title ?? 'Service')}, ${day}.`,
+      url: `${appUrl}#/services/mine`,
+      tag: `removed-${change}`,
+    })
+    return json({ status: 'ok', sent })
+  }
+
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
   const { data: caller } = await admin.auth.getUser(token)
   if (!caller?.user) return json({ error: 'Please sign in again.' }, 401)
   const { data: me } = await admin.from('members').select('role').eq('user_id', caller.user.id).maybeSingle()
   if (me?.role !== 'admin' && me?.role !== 'staff') return json({ error: 'Not allowed.' }, 403)
 
-  const body = (await req.json().catch(() => ({}))) as Rec
   const vapid = await keys(admin)
 
   if (body.action === 'key') return json({ key: vapid.pub })
