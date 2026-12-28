@@ -16,7 +16,7 @@ export default function MailControls(){
   const [preview,setPreview] = useState<Preview>()
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState(false)
-  const names: Record<string,string> = { nudge:t('Availability reminder'), access:t('Account invitations'), blockout:t('Days away'), requests:t('Request to serve'), weekly:t('The week ahead') }
+  const names: Record<string,string> = { nudge:t('Availability reminder'), access:t('Account invitations'), blockout:t('Days away'), requests:t('Request to serve'), remind:t('Reminder two days before'), rotation:t('Next month’s schedule'), weekly:t('The week ahead') }
   const states: Record<string,string> = { queued:t('Queued'),cancelled:t('Cancelled'), accepted:t('Accepted by mail server'), failed:t('Failed'), unknown:t('Delivery uncertain'), retry:t('Retry queued'), sending:t('Sending…') }
   async function load(action='list', target?:string) {
     if (action==='resume' && !confirm(t('Resume this job? Overdue messages may go out on the next run.'))) return
@@ -49,10 +49,10 @@ export default function MailControls(){
     {error && <p className="notice bad">{t('Could not verify email status. Refresh before making changes.')}</p>}
     {data?.jobs.map(j=><div className="row wrap" key={j.name}>
       <div className="grow"><strong>{names[j.name]??j.name}</strong>
-        <div className="muted small">{j.paused?t('Paused'):j.done?(j.name==='requests'?t('Requests enabled'):t('Job claimed')):when(j.due)}</div>
+        <div className="muted small">{j.paused?t('Paused'):j.done?(j.name==='requests'||j.name==='remind'?t('Sent automatically'):t('Job claimed')):when(j.due)}</div>
       </div>
-      {j.name!=='access' && <button className="sm" disabled={busy} onClick={()=>void inspect(j.name)}>{t('Preview')}</button>}
-      {(!j.done || j.name==='requests') && <button className="sm" disabled={busy||error} onClick={()=>void load(j.paused?'resume':'pause',j.name)}>{j.paused?t('Approve and resume'):t('Pause')}</button>}
+      {j.name!=='access' && j.name!=='rotation' && <button className="sm" disabled={busy} onClick={()=>void inspect(j.name)}>{t('Preview')}</button>}
+      {(!j.done || j.name==='requests' || j.name==='remind') && <button className="sm" disabled={busy||error} onClick={()=>void load(j.paused?'resume':'pause',j.name)}>{j.paused?t('Approve and resume'):t('Pause')}</button>}
     </div>)}
     {preview && <section className="notice" role="status">
       <strong>{t('Preview only · {n} recipients now',{n:preview.recipients.length})}</strong>
