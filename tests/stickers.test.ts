@@ -1,10 +1,10 @@
 import {it,expect} from 'vitest'
-import {choirAccess} from '../src/logic/choirAccess'
-it('only includes active singers and band members',()=>{
+import {choirAccess,OPEN_PAGES} from '../src/logic/choirAccess'
+it('only includes active singers, band and AVL members',()=>{
   const me={id:'1',status:'member'} as const
   for(const name of ['Band','Singer','Singers','Vocals','AVL','Preachers']){
     const groups=[{name,memberIds:['1']}]
-    expect(choirAccess(groups,me)).toBe(!['AVL','Preachers'].includes(name))
+    expect(choirAccess(groups,me)).toBe(name!=='Preachers')
     expect(choirAccess(groups,{...me,status:'inactive'})).toBe(false)
     expect(choirAccess(groups,{...me,id:'2'})).toBe(false)
   }
@@ -36,4 +36,12 @@ it('keeps a photo in shape when shrinking it',()=>{
   expect(fit(4000,3000,1280)).toEqual({width:1280,height:960})
   expect(fit(3000,4000,1280)).toEqual({width:960,height:1280})
   expect(fit(600,400,1280)).toEqual({width:600,height:400})
+})
+
+it('gives AVL the whole app and other groups only the open pages',()=>{
+  const groups=[{name:'AVL',memberIds:['a']},{name:'Ushers',memberIds:['u']},{name:'Preachers',memberIds:['p']}]
+  expect(choirAccess(groups,{id:'a',status:'member'})).toBe(true)
+  expect(choirAccess(groups,{id:'u',status:'member'})).toBe(false)
+  expect(choirAccess(groups,{id:'p',status:'member'})).toBe(false)
+  expect(OPEN_PAGES).toEqual(['','services','people','groups'])
 })

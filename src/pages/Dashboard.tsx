@@ -37,6 +37,8 @@ export default function Dashboard() {
   const admin = useIsAdmin()
   const me = useMe()
   const choir = choirAccess(db.groups, me)
+  // Rehearsals and songs are for the choir (and administrators); other groups see services only.
+  const full = choir || admin
   const now = today()
   // Remembered on this device so the sign-in screen can greet people with the church's name.
   useEffect(() => { if (db.churchName) localStorage.setItem('cp-church-name', db.churchName) }, [db.churchName])
@@ -153,7 +155,7 @@ export default function Dashboard() {
             )}
           </section>
 
-          {rehearsal && (
+          {full && rehearsal && (
             <a href={`#/calendar/${rehearsal.date}`} className="rehearsal-strip">
               <Icon name="calendar" size={24} />
               <span><small>{t('Next rehearsal')}</small><strong>{shortDate(rehearsal.date)} · {fmtTime(rehearsal.start)}</strong></span>
@@ -161,7 +163,7 @@ export default function Dashboard() {
             </a>
           )}
 
-          {songs.length > 0 && (
+          {full && songs.length > 0 && (
             <div className="card setlist">
               <div className="spread">
                 <div>

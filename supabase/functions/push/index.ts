@@ -139,7 +139,7 @@ Deno.serve(async (req: Request) => {
     const choir = new Set<string>()
     for (const g of groups ?? []) {
       const d = g.data as Rec
-      if (['band', 'singer', 'singers', 'vocals'].includes(String(d.name ?? '').trim().toLowerCase()))
+      if (['band', 'singer', 'singers', 'vocals', 'avl'].includes(String(d.name ?? '').trim().toLowerCase()))
         for (const id of (Array.isArray(d.memberIds) ? d.memberIds : []) as unknown[]) choir.add(String(id))
     }
     const letter = /[\p{L}\p{N}]/u

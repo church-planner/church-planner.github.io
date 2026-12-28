@@ -1,4 +1,4 @@
-import { choirAccess } from './logic/choirAccess'
+import { choirAccess, OPEN_PAGES } from './logic/choirAccess'
 import { SOCIALS, socialUrl, type Social } from './logic/socials'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { signOut, useAuth } from './auth'
@@ -111,9 +111,12 @@ export default function App() {
   const draft = useSheetDraft()
   const me = useMe()
   const choir = choirAccess(db.groups, me)
+  // Songs, calendar and attendance: the choir, and administrators. Chat and contributions stay choir only.
+  const full = choir || (auth.status === 'member' && auth.role === 'admin')
+  const allowed = (path: string) => full ? choir || !['chat', 'finance'].includes(path) : OPEN_PAGES.includes(path)
   const [section = '', id, sub] = useRoute()
   const [menuOpen, setMenuOpen] = useState(false)
-  const tabs = !choir ? ['', 'services', 'calendar', 'songs'] : auth.status === 'member' && auth.role === 'admin' ? ['', 'services', 'chat', 'songs'] : ['', 'chat', 'services', 'songs']
+  const tabs = !full ? OPEN_PAGES : !choir ? ['', 'services', 'calendar', 'songs'] : auth.status === 'member' && auth.role === 'admin' ? ['', 'services', 'chat', 'songs'] : ['', 'chat', 'services', 'songs']
   useEffect(() => {
     const breakpoint = window.matchMedia('(max-width: 860px)')
     const reset = () => setMenuOpen(false)
@@ -150,7 +153,7 @@ export default function App() {
       const quick = Date.now() - start.at < 700
       start = null
       if (!quick || Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) * 0.45 || String(getSelection() ?? '')) return
-      const routes = choir ? SWIPE : SWIPE.filter(p => p !== 'chat' && p !== 'finance')
+      const routes = SWIPE.filter(allowed)
       const at = routes.indexOf(section)
       const next = routes[at + (dx < 0 ? 1 : -1)]
       if (at < 0 || next === undefined) return
@@ -161,7 +164,7 @@ export default function App() {
     addEventListener('touchstart', down, { passive: true })
     addEventListener('touchend', up, { passive: true })
     return () => { removeEventListener('touchstart', down); removeEventListener('touchend', up) }
-  }, [auth.status, section, id, menuOpen, choir])
+  }, [auth.status, section, id, menuOpen, choir, full])
   // Picking a page closes the phone menu.
   useEffect(() => setMenuOpen(false), [section, id, sub])
   useEffect(() => {
@@ -202,10 +205,10 @@ export default function App() {
   if (section === 'people') page = <People id={id} />
   else if (section === 'services') page = id ? <PlanDetail id={id} edit={admin && sub === 'edit'} /> : <Services />
   else if (choir && section === 'chat') page = <Chat />
-  else if (section === 'songs') page = <Songs playlists={id === 'playlists'} id={id} />
+  else if (full && section === 'songs') page = <Songs playlists={id === 'playlists'} id={id} />
   else if (section === 'groups') page = id ? <GroupDetail id={id} /> : <Groups />
-  else if (section === 'calendar') page = <Calendar requestedDay={id} />
-  else if (section === 'checkins') page = <CheckIns key={id ?? ''} sessionId={id} />
+  else if (full && section === 'calendar') page = <Calendar requestedDay={id} />
+  else if (full && section === 'checkins') page = <CheckIns key={id ?? ''} sessionId={id} />
   else if (choir && (section === 'finance' || section === 'giving')) page = <Finance />
   else if (section === 'auditions' && admin) page = <Auditions />
   else if (section === 'settings') page = <Settings />
@@ -232,7 +235,7 @@ export default function App() {
           {db.churchName}
         </div>
         <div className="nav-links" onClick={() => setMenuOpen(false)}>
-          {NAV.filter(([path]) => choir || !['chat', 'finance'].includes(path)).map(([path, label]) => (
+          {NAV.filter(([path]) => allowed(path)).map(([path, label]) => (
             <a key={path} href={`#/${path}`} className={section === path ? 'active' : ''}>
               <Icon name={(path === 'finance' ? 'giving' : path || 'home') as IconName} />
               {t(label)}
@@ -258,7 +261,7 @@ export default function App() {
       </nav>
       <div className="top-actions no-print">
       <LiveIn />
-      <SearchButton />
+      <SearchButton songs={full} />
       <Bell {...bell} />
       <ProfileMenu name={me ? `${me.firstName} ${me.lastName}`.trim() : ''} email={auth.email} role={admin ? t('Admin') : t('View only')}
         admin={admin} church={db.churchName} onSignOut={confirmSignOut} />
@@ -298,7 +301,7 @@ export default function App() {
             )}
           </div>
           <nav className="foot-nav" aria-label={t('Main navigation')}>
-            {NAV.filter(([path]) => choir || !['chat', 'finance'].includes(path)).map(([path, label]) => (
+            {NAV.filter(([path]) => allowed(path)).map(([path, label]) => (
               <a key={path} href={`#/${path}`} aria-current={section === path ? 'page' : undefined}>
                 {t(label)}
               </a>

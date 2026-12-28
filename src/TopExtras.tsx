@@ -37,7 +37,7 @@ export function LiveIn() {
 }
 
 /** One search box for people, songs, services and groups. */
-export function SearchButton() {
+export function SearchButton({ songs = true }: { songs?: boolean }) {
   const db = useDB()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -46,7 +46,7 @@ export function SearchButton() {
   const results = !needle ? [] : [
     ...db.people.filter((p) => hit(fullName(p))).map((p) => ({ key: 'p' + p.id, kind: t('Person'), title: fullName(p), sub: [p.voice && t(p.voice), p.instrument].filter(Boolean).join(' · '), href: `#/people/${p.id}` })),
     ...db.plans.filter((p) => p.date >= today() && hit(`${p.title} ${fmtDate(p.date, { weekday: 'long', month: 'long', day: 'numeric' })}`)).map((p) => ({ key: 's' + p.id, kind: t('Service'), title: p.title, sub: `${fmtDate(p.date, { weekday: 'short', month: 'short', day: 'numeric' })}${p.time ? ` · ${fmtTime(p.time)}` : ''}`, href: `#/services/${p.id}` })),
-    ...db.songs.filter((s) => hit(`${s.title} ${s.artist ?? ''}`)).map((s) => ({ key: 'm' + s.id, kind: t('Song'), title: s.title, sub: s.artist ?? '', href: `#/songs/${s.id}` })),
+    ...(songs ? db.songs : []).filter((s) => hit(`${s.title} ${s.artist ?? ''}`)).map((s) => ({ key: 'm' + s.id, kind: t('Song'), title: s.title, sub: s.artist ?? '', href: `#/songs/${s.id}` })),
     ...db.groups.filter((g) => hit(g.name)).map((g) => ({ key: 'g' + g.id, kind: t('Group'), title: g.name, sub: '', href: `#/groups/${g.id}` })),
   ].slice(0, 12)
   const close = () => { setOpen(false); setQ('') }
@@ -56,7 +56,7 @@ export function SearchButton() {
       {open && (
         <Modal title={t('Search')} onClose={close}>
           <div className="find">
-            <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('People, songs, services, groups')}
+            <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={songs ? t('People, songs, services, groups') : t('People, services, groups')}
               onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) { location.hash = results[0].href; close() } }} />
             {needle && results.length === 0 && <p className="muted">{t('No matches.')}</p>}
             <ul>
