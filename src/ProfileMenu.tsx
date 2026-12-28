@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from './i18n'
 import { ChoirMark, Icon } from './icons'
-import { LangSwitch, today } from './ui'
-import { useDB } from './store'
+import { LangSwitch, squarePhoto, toast, today } from './ui'
+import { syncNow, useDB } from './store'
+import { supabase } from './cloud'
 
 /** Top-right account button: who is signed in, Settings, About and Sign out. */
 export function ProfileMenu({ name, email, role, admin, church, onSignOut }: {
@@ -26,7 +27,26 @@ export function ProfileMenu({ name, email, role, admin, church, onSignOut }: {
     addEventListener('keydown', esc)
     return () => removeEventListener('keydown', esc)
   }, [about])
-  const photo = db.people.find((p) => p.email.trim().toLowerCase() === email.trim().toLowerCase())?.photo
+  const mine = db.people.find((p) => p.email.trim().toLowerCase() === email.trim().toLowerCase())
+  const photo = mine?.photo
+  const picker = useRef<HTMLInputElement>(null)
+  const [saving, setSaving] = useState(false)
+  // The database only lets each person change the picture on their own entry.
+  const setMyPhoto = async (next: string) => {
+    setSaving(true)
+    const { error } = await supabase.rpc('set_my_photo', { photo: next })
+    if (!error) await syncNow()
+    setSaving(false)
+    toast(error ? error.message : next ? t('Photo saved.') : t('Photo removed.'))
+  }
+  const choose = async (file?: File) => {
+    if (!file) return
+    try {
+      await setMyPhoto(await squarePhoto(file))
+    } catch {
+      toast(t('That picture could not be read. Try another one.'))
+    }
+  }
   const face = photo && photo.startsWith('data:image/') ? <img src={photo} alt="" /> : null
   const initials = (name || email).split(/[\s.@_-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
 
@@ -38,13 +58,18 @@ export function ProfileMenu({ name, email, role, admin, church, onSignOut }: {
       {open && (
         <div className="profile-menu" role="menu">
           <div className="profile-who">
-            <span className="profile-face" aria-hidden="true">{face ?? initials}</span>
+            {mine
+              ? <button type="button" className="profile-face pick" disabled={saving} aria-label={photo ? t('Change photo') : t('Add a photo')} onClick={() => picker.current?.click()}>{face ?? initials}<i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg></i></button>
+              : <span className="profile-face" aria-hidden="true">{face ?? initials}</span>}
             <div>
               <strong>{name || email}</strong>
               {name && <span>{email}</span>}
               <em className={admin ? 'role admin' : 'role'}>{role}</em>
             </div>
           </div>
+          {mine && <button role="menuitem" disabled={saving} onClick={() => picker.current?.click()}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>{saving ? t('Saving…') : photo ? t('Change photo') : t('Add a photo')}</button>}
+          {mine && photo && <button role="menuitem" disabled={saving} onClick={() => void setMyPhoto('')}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>{t('Remove photo')}</button>}
+          <input ref={picker} type="file" accept="image/*" hidden onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; void choose(file) }} />
           <a role="menuitem" href="#/services" onClick={() => setOpen(false)}><Icon name="calendar" />{t('My schedule')}</a>
           <a role="menuitem" href="#/settings" onClick={() => setOpen(false)}><Icon name="settings" />{admin ? t('Settings') : t('Account')}</a>
           <button role="menuitem" onClick={() => { setOpen(false); setAbout(true) }}><Icon name="home" />{t('About')}</button>
