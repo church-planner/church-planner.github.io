@@ -49,6 +49,8 @@ export interface Team {
   optional?: string[]
   /** Who usually takes a role (role name → person id). A new plan starts with them in it. */
   usual?: Record<string, string>
+  /** Standing roles (role name → person id): the monthly schedule gives them to that person on every Sunday it creates. */
+  always?: Record<string, string>
 }
 
 export interface PlanItem {

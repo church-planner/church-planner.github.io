@@ -20,6 +20,9 @@ const ROLE_KEY = 'church-planner-role-v1'
 
 let state: Auth = { status: 'loading' }
 let inviteHandled = false
+/** Set while someone who forgot their password types the emailed code: once it is accepted they choose a new password. */
+let choosing = false
+export const expectNewPassword = (on = true) => { choosing = on }
 /** True while the token of an invitation or password link is being checked. */
 let openingLink = !!emailLink
 const listeners = new Set<() => void>()
@@ -96,6 +99,10 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (arrivedByInvite && session && !inviteHandled) {
     inviteHandled = true
     return set({ status: 'recovery', invite: true })
+  }
+  if (choosing && session && event === 'SIGNED_IN') {
+    choosing = false
+    return set({ status: 'recovery', invite: false })
   }
   if (state.status === 'recovery' && session) return // stay on the new-password form
   // Supabase forbids calling its own API from inside this callback, so defer.

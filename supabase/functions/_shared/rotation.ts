@@ -3,7 +3,7 @@ export interface Person { id:string; firstName:string; status:string; email?:str
 interface Assignment { id:string; personId:string; teamId:string; position:string; status:'pending'|'confirmed'|'declined' }
 interface Item { id:string; type:'song'|'item'|'header'; title:string; minutes:number; notes:string }
 export interface Plan { id:string; date:string; time:string; endTime?:string; callTime?:string; title:string; series:string; items:Item[]; assignments:Assignment[]; micTeam?:string }
-export interface Input { people:Person[]; teams:{id:string;name:string}[]; groups:{name:string;memberIds:string[]}[]; plans:Plan[] }
+export interface Input { people:Person[]; teams:{id:string;name:string;always?:Record<string,string>}[]; groups:{name:string;memberIds:string[]}[]; plans:Plan[] }
 export const order: [string,number][] = [
   ['Welcome and opening prayer',5], ['Worship',0],
   ['Worship song 1',5], ['Worship song 2',4], ['Worship song 3',3],
@@ -67,7 +67,8 @@ export function rotate(db:Input, month:string, responses:string[], simulate=fals
         ((roles[0].teamId===music && teamId===sound) || (roles[0].teamId===sound && teamId===music))
     }
     for(const id of used){
-      const roles=occupied.filter(a=>a.personId===id)
+      // Only the rotation's own teams count: someone may also hold parts of the service (prayer, offering).
+      const roles=occupied.filter(a=>a.personId===id && [vocals,music,sound].includes(a.teamId))
       if(roles.length>1 && !(roles.length===2 && band.some(p=>p.id===id) &&
         roles.some(a=>a.teamId===music) && roles.some(a=>a.teamId===sound))) throw Error('Double booking on '+date)
     }
@@ -113,6 +114,14 @@ export function rotate(db:Input, month:string, responses:string[], simulate=fals
       if(occupied.some(a=>a.teamId===vocals && a.position==='Mic '+i)) continue
       if(extras>0){extras--;continue}
       assign(vocals,'Mic '+i,pins.get('Mic '+i)??selected.shift())
+    }
+    // Standing parts of the service: the Offering is the Bishop's unless he says otherwise (the Service team's "always").
+    const service=db.teams.find(t=>t.name.trim().toLowerCase()==='service')
+    for(const [position,id] of Object.entries(service?.always??{})){
+      const p=db.people.find(x=>x.id===id)
+      if(!service || !p || p.status==='inactive' || p.unavailable?.includes(date)) continue
+      if(plan.assignments.some(a=>a.teamId===service.id && a.position===position)) continue
+      plan.assignments.push({id:crypto.randomUUID(),personId:p.id,teamId:service.id,position,status:'pending'})
     }
     result.push({plan,open,existing:!!old,rest:singers.filter(p=>p.unavailable?.includes(date)||plan.assignments.some(a=>a.personId===p.id&&a.status==='declined')),missing:[...singers,...band,...avl].filter(p=>!replied(p))})
     history.push(plan)

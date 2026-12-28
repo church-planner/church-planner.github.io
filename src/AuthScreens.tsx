@@ -1,7 +1,7 @@
 import { ChoirMark } from './icons'
 import { Slides } from './Slides'
 import { useEffect, useState, type ReactNode } from 'react'
-import { recheck, signOut } from './auth'
+import { expectNewPassword, recheck, signOut } from './auth'
 import { APP_URL, linkError, supabase } from './cloud'
 import { locale, t } from './i18n'
 import { CodeInput, Field, LangSwitch, formData } from './ui'
@@ -118,12 +118,29 @@ export function Login() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(linkError && t('That email link did not work: {error}.', { error: linkError }))
   const [info, setInfo] = useState('')
+  // Forgot password, step two: the address a code was emailed to. The code is typed here, in the app itself,
+  // because a link in an email opens the phone's browser, not the app on the home screen.
+  const [codeFor, setCodeFor] = useState('')
 
   const switchTo = (m: typeof mode) => {
     setReveal(false)
     setMode(m)
     setError('')
     setInfo('')
+    setCodeFor('')
+    expectNewPassword(false)
+  }
+
+  const useCode = async (code: string) => {
+    setBusy(true)
+    setError('')
+    expectNewPassword()
+    const { error } = await supabase.auth.verifyOtp({ email: codeFor, token: code.trim(), type: 'email' }).catch(() => ({ error: true }))
+    if (error) {
+      expectNewPassword(false)
+      setError(t('That code is invalid or expired. Use the newest code.'))
+    }
+    setBusy(false)
   }
 
   const submit = async (f: Record<string, string>) => {
@@ -134,17 +151,35 @@ export function Login() {
       const { error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.password })
       if (error) setError(error.message)
     } else {
-      const { error } = await supabase.auth.resetPasswordForEmail(f.email, { redirectTo: APP_URL })
-      if (error) setError(error.message)
-      else setInfo(t('If that email has an account, a reset link is on its way. Open it in this browser.'))
+      const { error } = await supabase.auth.signInWithOtp({ email: f.email.trim(), options: { shouldCreateUser: false, emailRedirectTo: APP_URL } })
+      if (error?.status === 429) setError(t('Please wait a minute before requesting another code.'))
+      else if (error && error.code !== 'otp_disabled' && error.code !== 'user_not_found' && error.code !== 'signup_disabled') setError(t('Unable to request a code. Please try again later.'))
+      else setCodeFor(f.email.trim())
     }
     setBusy(false)
   }
 
+  if (codeFor) return (
+    <Shell title={t('Enter your code')} sub={codeFor}>
+      <form className="stack" key="reset-code" style={{ gap: '.8rem' }} onSubmit={(e) => void useCode(formData(e).code)}>
+        <p role="status">{t('We emailed you a code. Type it here, then you will choose a new password. Do not tap the link in the email.')}</p>
+        <Field label={t('Enter your code')}>
+          <input autoFocus type="text" name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6,10}" required maxLength={10} readOnly={busy} />
+        </Field>
+        {error && <p role="alert" className="notice bad">{error}</p>}
+        <button className="primary" disabled={busy}>{busy ? t('Checking…') : t('Continue')}</button>
+      </form>
+      <div className="auth-links">
+        <button className="ghost" onClick={() => switchTo('forgot')}>{t('Use another email or request a new code')}</button>
+        <button className="ghost" onClick={() => switchTo('in')}>{t('Back to sign in')}</button>
+      </div>
+    </Shell>
+  )
+
   return (
     <Shell
       title={mode === 'in' ? t('Sign in') : t('Reset your password')}
-      sub={mode === 'in' ? t('Welcome back.') : t('We will email you a link to choose a new password.')}
+      sub={mode === 'in' ? t('Welcome back.') : t('We will email you a code. You type it here, then choose a new password.')}
     >
       <form className="stack" style={{ gap: '.8rem' }} onSubmit={(e) => void submit(formData(e))}>
         <Field label={t('Email')}>
@@ -169,7 +204,7 @@ export function Login() {
         {error && <p className="notice bad">{error}</p>}
         {info && <p className="notice good">{info}</p>}
         <button className="primary" disabled={busy}>
-          {busy ? t('Please wait…') : mode === 'in' ? t('Sign in') : t('Send reset link')}
+          {busy ? t('Please wait…') : mode === 'in' ? t('Sign in') : t('Email me a code')}
         </button>
       </form>
       <div className="auth-links">
