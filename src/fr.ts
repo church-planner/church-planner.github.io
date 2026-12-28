@@ -15,6 +15,7 @@ export const fr: Record<string, string> = {
   "Make a silent loop up to 3 seconds long. Only the finished sticker is shared, and it joins the choir stickers for everyone to reuse.": "Crée une boucle muette de 3 secondes maximum. Seul le sticker terminé est partagé, et il rejoint les stickers de la chorale pour que tout le monde puisse le réutiliser.",
   "Library": "Bibliothèque",
   "Add a picture": "Ajouter une photo",
+  "Go to the latest message": "Aller au dernier message",
   "Reminder two days before": "Rappel deux jours avant",
   "Next month’s schedule": "Planning du mois prochain",
   "Sent automatically": "Envoyé automatiquement",

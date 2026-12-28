@@ -1998,3 +1998,8 @@ main .page:has(> .card.hero) a.rehearsal-strip strong { color:#1b1612; }
 .thread.talk .msg:not(.mine) .msg-head strong { background:color-mix(in srgb, var(--talk) 18%, #fff); color:color-mix(in srgb, var(--talk) 70%, #17130f); }
 .thread.talk .msg-actions button:not(.danger) { background:color-mix(in srgb, var(--talk) 16%, #fff); color:color-mix(in srgb, var(--talk) 70%, #17130f); }
 .composer .replying.talk { box-shadow:inset 6px 0 0 var(--talk); }
+
+/* ---------- Chat: an arrow that jumps to the newest message ---------- */
+.composer .to-latest { position:absolute; right:1rem; bottom:calc(100% + .7rem); width:46px; height:46px; padding:0; display:grid; place-items:center; border:0; border-radius:50%; background:#1b1612; color:#fff; box-shadow:0 10px 24px -10px #000000b3, 0 0 0 3px #fff; cursor:pointer; }
+.composer .to-latest:hover { background:var(--accent); }
+@media (prefers-reduced-motion:no-preference) { .composer .to-latest { animation:t-rise .25s var(--ease) both; } }

@@ -72,6 +72,14 @@ export default function Chat() {
   }, [newest])
   // Open on the latest messages, like any chat.
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [])
+  // Away from the newest message: offer an arrow that jumps back down.
+  const [away, setAway] = useState(false)
+  useEffect(() => {
+    if (!end.current) return
+    const watch = new IntersectionObserver(([e]) => setAway(!e.isIntersecting), { rootMargin: '0px 0px 500px 0px' })
+    watch.observe(end.current)
+    return () => watch.disconnect()
+  }, [])
   // The message being answered was removed: stop replying to it.
   useEffect(() => {
     if (replyTo && !(db.messages ?? []).some((m) => m.id === replyTo.id)) setReplyTo(null)
@@ -203,6 +211,11 @@ export default function Chat() {
         </div>
         <div ref={end} />
         <form className="composer" onSubmit={(e) => { e.preventDefault(); void send() }}>
+          {away && (
+            <button type="button" className="to-latest" aria-label={t('Go to the latest message')} title={t('Go to the latest message')} onClick={() => end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })}>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+            </button>
+          )}
           {replyTo && (
             <div className={colors.has(replyTo.id) ? 'replying talk' : 'replying'} style={tint(replyTo.id)}>
               <span>{t('Replying to {name}', { name: replyTo.by })}</span>
