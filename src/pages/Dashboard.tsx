@@ -10,6 +10,7 @@ import { attentionLines } from '../logic/attention'
 import { planSummary } from '../logic/services'
 import { youtubeThumb } from '../logic/embed'
 import { spotifyCover } from '../logic/song'
+import { nextRehearsal } from '../logic/calendar'
 import { Announcements } from './Announcements'
 import Practice from './Practice'
 import { NotificationPrompt } from './Notifications'
@@ -56,9 +57,7 @@ export default function Dashboard() {
   const phone = matchMedia('(max-width: 640px)').matches
   const later = others.slice(0, phone ? 2 : 3)
 
-  const rehearsal = db.events
-    .filter((e) => e.date >= now && /rehears|répét|repet/i.test(e.title))
-    .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0]
+  const rehearsal = nextRehearsal(db, now)
   // Songs are shown one service at a time, so a busy week never becomes one long mixed list.
   const [pick, setPick] = useState('')
   const [showAll, setShowAll] = useState(false)
@@ -158,7 +157,7 @@ export default function Dashboard() {
           {full && rehearsal && (
             <a href={`#/calendar/${rehearsal.date}`} className="rehearsal-strip">
               <Icon name="calendar" size={24} />
-              <span><small>{t('Next rehearsal')}</small><strong>{shortDate(rehearsal.date)} · {fmtTime(rehearsal.start)}</strong></span>
+              <span><small>{t('Next rehearsal')}</small><strong>{shortDate(rehearsal.date)} · {fmtTime(rehearsal.start)}{rehearsal.planTitle ? ` · ${rehearsal.planTitle}` : ''}</strong></span>
               <span aria-hidden="true">→</span>
             </a>
           )}

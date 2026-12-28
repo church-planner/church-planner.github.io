@@ -28,6 +28,15 @@ const ORDER: Record<CalKind, number> = { away: 0, birthday: 1, service: 2, rehea
 const name = (p: Person) => `${p.firstName} ${p.lastName}`.trim()
 export const isRehearsal = (title: string) => /rehears|r[ée]p[ée]t|practi[cs]e/i.test(title)
 
+/** The soonest rehearsal from today on: one on the calendar, or one set on a service ("Edit the hours"). */
+export function nextRehearsal(db: { events: ChurchEvent[]; plans: Plan[] }, today: string) {
+  const all = [
+    ...db.events.filter((e) => isRehearsal(e.title)).map((e) => ({ date: e.date, start: e.start, title: e.title, planTitle: '' })),
+    ...db.plans.flatMap((p) => (p.times ?? []).filter((x) => isRehearsal(x.label)).map((x) => ({ date: x.date, start: x.start, title: x.label, planTitle: p.title }))),
+  ]
+  return all.filter((x) => x.date >= today).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0]
+}
+
 /** Everything the calendar shows for one month ("YYYY-MM"), in day and time order. */
 export function calendarItems(db: { plans: Plan[]; events: ChurchEvent[]; people: Person[] }, month: string, meId: string | undefined, admin: boolean): CalItem[] {
   const items: CalItem[] = []

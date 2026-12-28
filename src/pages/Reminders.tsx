@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { supabase } from '../cloud'
 import { t } from '../i18n'
 import { Icon, type IconName } from '../icons'
-import { isRehearsal } from '../logic/calendar'
+import { nextRehearsal } from '../logic/calendar'
 import { update, useDB } from '../store'
 import { Field, fmtDate, fmtTime, today } from '../ui'
 
@@ -38,7 +38,7 @@ export default function Reminders() {
   const active = db.people.filter((p) => p.status !== 'inactive')
   const reachable = active.filter((p) => p.email.trim()).length
   const now = today()
-  const nextPractice = db.events.filter((e) => e.date >= now && isRehearsal(e.title)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0]
+  const nextPractice = nextRehearsal(db, now)
   const nextService = db.plans.filter((p) => p.date >= now && p.assignments.some((a) => a.status !== 'declined')).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0]
   const when = (date: string, time: string) => fmtDate(date, { weekday: 'short', month: 'short', day: 'numeric' }) + (time ? ` · ${fmtTime(time)}` : '')
 

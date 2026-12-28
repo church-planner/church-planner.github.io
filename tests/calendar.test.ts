@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calendarItems } from '../src/logic/calendar'
+import { calendarItems, nextRehearsal } from '../src/logic/calendar'
 import type { ChurchEvent, Person, Plan } from '../src/types'
 
 const person = (id: string, firstName: string, extra: Partial<Person> = {}): Person =>
@@ -56,4 +56,11 @@ describe('calendar', () => {
     ])
     expect(list.filter((i) => i.kind === 'service').map((i) => i.callTime)).toEqual([undefined, '08:25'])
   })
+})
+
+it('the next rehearsal can be one set on a service', () => {
+  const events = [{ id: 'e', title: 'Rehearsal', date: '2027-01-02', start: '09:00', end: '11:00', room: '', description: '' }]
+  const plans = [{ id: 'p', title: 'Crossover Service', date: '2026-12-31', time: '22:00', series: '', items: [], assignments: [], times: [{ id: 't', label: 'Rehearsal', date: '2026-12-30', start: '15:00', end: '18:00' }] }]
+  expect(nextRehearsal({ events, plans } as never, '2026-12-28')).toMatchObject({ date: '2026-12-30', start: '15:00', planTitle: 'Crossover Service' })
+  expect(nextRehearsal({ events, plans } as never, '2026-12-31')).toMatchObject({ date: '2027-01-02', planTitle: '' })
 })
