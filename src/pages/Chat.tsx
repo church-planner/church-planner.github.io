@@ -2,11 +2,11 @@ import { choirAccess } from '../logic/choirAccess'
 import { GifArt, StickerArt, StickerPicker } from './Stickers'
 import { gifBody, gifFor, type Gif } from '../logic/gifs'
 import { shrinkPhoto } from '../logic/photo'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useAuth, useIsAdmin } from '../auth'
 import { supabase } from '../cloud'
 import { locale, t } from '../i18n'
-import { dayOf, latestFromOthers, linkify, mentionMatches, mentionParts, mentionQuery, shortLink, threads } from '../logic/chat'
+import { dayOf, latestFromOthers, linkify, mentionMatches, mentionParts, mentionQuery, shortLink, talkColors, threads } from '../logic/chat'
 import { embedFor } from '../logic/embed'
 import { play } from '../Player'
 import { syncNow, uid, useDB } from '../store'
@@ -49,6 +49,8 @@ export default function Chat() {
   const end = useRef<HTMLDivElement>(null)
 
   const all = threads(db.messages ?? [])
+  const colors = talkColors(all)
+  const tint = (id?: string) => (id && colors.has(id) ? ({ '--talk': colors.get(id) } as CSSProperties) : undefined)
   const list = all.slice(-shown)
   const room = db.people.filter((p) => choirAccess(db.groups,p) && p.photo).concat(db.people.filter((p) => choirAccess(db.groups,p) && !p.photo))
   // Typing "@" offers the choir's names; a name written that way is highlighted in the message.
@@ -192,7 +194,7 @@ export default function Chat() {
         {!all.length && <p className="muted chat-empty">{t('No messages yet. Start the conversation.')}</p>}
         <div className="chat-list" aria-live="polite">
           {list.map(({ root, replies }, i) => (
-            <section className="thread" key={root.id}>
+            <section className={colors.has(root.id) ? 'thread talk' : 'thread'} style={tint(root.id)} key={root.id}>
               {(i === 0 || dayOf(list[i - 1].root.at) !== dayOf(root.at)) && <div className="day-line"><span>{dayLabel(dayOf(root.at))}</span></div>}
               {bubble(root, root)}
               {replies.length > 0 && <div className="replies">{replies.map((r) => bubble(r, root))}</div>}
@@ -202,7 +204,7 @@ export default function Chat() {
         <div ref={end} />
         <form className="composer" onSubmit={(e) => { e.preventDefault(); void send() }}>
           {replyTo && (
-            <div className="replying">
+            <div className={colors.has(replyTo.id) ? 'replying talk' : 'replying'} style={tint(replyTo.id)}>
               <span>{t('Replying to {name}', { name: replyTo.by })}</span>
               <button type="button" className="ghost sm" onClick={() => setReplyTo(null)}>{t('Cancel')}</button>
             </div>

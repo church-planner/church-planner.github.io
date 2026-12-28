@@ -1989,3 +1989,12 @@ main .card.plan-summary { flex-wrap:wrap; }
 main .page:has(> .card.hero) a.rehearsal-strip { background:linear-gradient(120deg, #fff, #fffaf3 65%, color-mix(in srgb, #f0b232 20%, #fff)); color:#1b1612; box-shadow:0 16px 34px -24px #0006; }
 main .page:has(> .card.hero) a.rehearsal-strip svg, main .page:has(> .card.hero) a.rehearsal-strip small { color:#8a5a00; }
 main .page:has(> .card.hero) a.rehearsal-strip strong { color:#1b1612; }
+
+/* ---------- Chat: each conversation (a message with replies) wears its own color ---------- */
+.thread.talk { margin:.5rem 0; padding:.7rem .7rem .8rem .9rem; border-radius:16px; background:color-mix(in srgb, var(--talk) 9%, #fff); box-shadow:inset 5px 0 0 var(--talk), 0 0 0 1px color-mix(in srgb, var(--talk) 22%, transparent); }
+.thread.talk .replies { border-left-color:color-mix(in srgb, var(--talk) 60%, transparent); }
+.thread.talk .msg:not(.mine) .bubble { box-shadow:inset 4px 0 0 var(--talk), 0 6px 16px -12px #000000a6; }
+.thread.talk .msg.mine .bubble { box-shadow:inset -4px 0 0 var(--talk), 0 10px 22px -12px #000000a6; }
+.thread.talk .msg:not(.mine) .msg-head strong { background:color-mix(in srgb, var(--talk) 18%, #fff); color:color-mix(in srgb, var(--talk) 70%, #17130f); }
+.thread.talk .msg-actions button:not(.danger) { background:color-mix(in srgb, var(--talk) 16%, #fff); color:color-mix(in srgb, var(--talk) 70%, #17130f); }
+.composer .replying.talk { box-shadow:inset 6px 0 0 var(--talk); }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { latestFromOthers, linkify, shortLink, threads } from '../src/logic/chat'
+import { latestFromOthers, linkify, shortLink, talkColors, TALK_COLORS, threads } from '../src/logic/chat'
 
 const m = (id: string, at: string, replyTo?: string, uid = 'u1') => ({ id, at, text: id, by: 'A', uid, ...(replyTo ? { replyTo } : {}) })
 
@@ -8,6 +8,13 @@ describe('chat', () => {
     const list = threads([m('b', '2026-12-21T10:00:00Z'), m('r2', '2026-12-21T12:00:00Z', 'a'), m('a', '2026-12-21T09:00:00Z'), m('r1', '2026-12-21T11:00:00Z', 'a'), m('lost', '2026-12-21T11:00:00Z', 'gone')])
     expect(list.map((t) => t.root.id)).toEqual(['a', 'b'])
     expect(list[0].replies.map((r) => r.id)).toEqual(['r1', 'r2'])
+  })
+  it('gives each conversation with replies its own color, in turn', () => {
+    const list = threads([m('a', '2026-12-21T09:00:00Z'), m('b', '2026-12-21T10:00:00Z'), m('c', '2026-12-21T11:00:00Z'), m('r1', '2026-12-21T12:00:00Z', 'a'), m('r2', '2026-12-21T12:00:00Z', 'c')])
+    const colors = talkColors(list)
+    expect([...colors.keys()]).toEqual(['a', 'c'])
+    expect(colors.get('a')).toBe(TALK_COLORS[0])
+    expect(colors.get('c')).toBe(TALK_COLORS[1])
   })
   it('makes only web links clickable and leaves trailing punctuation out', () => {
     expect(linkify('See https://youtube.com/playlist?list=abc, thanks')).toEqual([

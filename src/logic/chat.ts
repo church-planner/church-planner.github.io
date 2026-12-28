@@ -10,6 +10,14 @@ export function threads(messages: Message[]): Thread[] {
   return roots.map((root) => ({ root, replies: messages.filter((m) => m.replyTo === root.id).sort(byTime) }))
 }
 
+/** One color per conversation (a first message that has replies), in turn, so neighbours never match. */
+export const TALK_COLORS = ['#2f6fde', '#1f9d6b', '#8b4fd6', '#d6457a', '#0f95a8', '#c98a12']
+export function talkColors(list: Thread[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const { root, replies } of list) if (replies.length) out.set(root.id, TALK_COLORS[out.size % TALK_COLORS.length])
+  return out
+}
+
 export type Part = { text: string; url?: string }
 
 /** Splits a message so web links can be made clickable. Only http(s) links count. */
