@@ -10,6 +10,7 @@ import ServiceDay from './ServiceDay'
 import { Respond, useMe } from './Mine'
 import SongPicker from './SongPicker'
 import PlanTimes from './PlanTimes'
+import PlanHistory from './PlanHistory'
 import { flushNow, remove, save, uid, update, useDB } from '../store'
 import type { AssignmentStatus, Plan } from '../types'
 import { lyricsSearch, spotifyCover } from '../logic/song'
@@ -676,6 +677,8 @@ export default function PlanDetail({ id, edit }: { id: string; edit: boolean }) 
           </p>
         </div>
       </div>
+
+      {admin && <PlanHistory planId={plan.id} />}
 
       <div className="card no-print plan-attendance">
         <div className="grow">

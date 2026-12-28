@@ -2020,3 +2020,12 @@ main .page:has(> .card.hero) a.rehearsal-strip strong { color:#1b1612; }
 .seen-list span { display:inline-flex; align-items:center; gap:.3rem; }
 .seen-list .avatar { width:20px; height:20px; font-size:.5rem; }
 .seen-list .not-yet { color:var(--muted); }
+
+/* ---------- Service page: who changed what (administrators) ---------- */
+.plan-history { margin-top:1rem; }
+.plan-history summary { cursor:pointer; display:flex; flex-wrap:wrap; align-items:baseline; gap:.2rem .7rem; }
+.plan-history summary small { color:var(--muted); }
+.history-row { display:grid; grid-template-columns:9.5rem 1fr; gap:.2rem .8rem; padding:.5rem 0; border-top:1px solid var(--line); font-size:.92rem; }
+.history-row:first-of-type { margin-top:.7rem; }
+.history-row time { color:var(--muted); font-size:.82rem; }
+@media (max-width:640px) { .history-row { grid-template-columns:1fr; } }
