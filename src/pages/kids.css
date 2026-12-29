@@ -1,0 +1,102 @@
+/* Kids check-in. A door-side tool: one task per screen, large touch targets, and the two things a
+   volunteer must never miss (allergy alerts and the pickup code) carry the strongest marks. */
+.kids-stack { display:flex; flex-direction:column; gap:1rem; }
+.kids-row { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
+.kids-spread { justify-content:space-between; }
+.kids-end { align-items:flex-end; }
+.kids .grow { flex:1 1 200px; min-width:0; }
+.kids .grow2 { flex:2 1 240px; min-width:0; }
+.kids-num { flex:0 1 110px; }
+.kids-start { align-self:flex-start; }
+.kids-left { margin-right:auto; }
+.kids-narrow { width:100%; max-width:760px; margin-inline:auto; }
+.kids-tabs { align-self:flex-start; max-width:100%; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+.kids-tabs button { white-space:nowrap; flex:none; }
+.kids-count { display:inline-grid; place-items:center; min-width:1.35rem; height:1.35rem; margin-left:.4rem; padding:0 .3rem; border-radius:999px; background:var(--good); color:#fff; font-size:.72rem; font-variant-numeric:tabular-nums; }
+/* The app sits on dark photos with light text. Everything in kids check-in is drawn on its own light
+   sheet instead, so headings and hints stay readable there and on the locked parent screen. */
+.kids-sheet, .kids-kiosk { --on:var(--ink); --muted:#6a6157; }
+.kids-sheet { background:var(--bg); color:var(--ink); border-radius:22px; padding:clamp(.8rem,2.5vw,1.4rem); box-shadow:0 18px 40px -24px #000; }
+.kids-done { display:flex; align-items:center; gap:.7rem; }
+.kids-tick { display:grid; place-items:center; width:2.6rem; height:2.6rem; flex:none; border-radius:50%; background:var(--good); color:#fff; font-size:1.5rem; }
+.kids a[href^='tel:'] { color:var(--accent-strong); font-weight:700; white-space:nowrap; }
+.kids-stat small { font-size:1rem; font-weight:600; color:var(--muted); }
+.kids hr { width:100%; border:0; border-top:1px solid var(--line); margin:.25rem 0; }
+.kids h2, .kids h3 { margin:0; }
+.kids-big { font-size:clamp(1.6rem,4vw,2.3rem); line-height:1.1; }
+.kids-bigbtn { min-height:60px; font-size:1.15rem; padding-inline:1.6rem; }
+
+.kids-f { display:flex; flex-direction:column; gap:.3rem; font-size:.86rem; font-weight:600; color:var(--muted); min-width:0; }
+.kids-f :is(input, select) { width:100%; min-height:46px; color:var(--ink); }
+.kids-two { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:.75rem; }
+.kids-search { font-size:1.35rem; min-height:66px; padding:.8rem 1.1rem; border-width:2px; width:100%; }
+.kids-code-in { max-width:270px; text-transform:uppercase; font-family:Consolas,'Courier New',monospace; letter-spacing:.14em; font-size:1.3rem; min-height:48px; }
+.kids-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.6rem; }
+.kids-childrow { display:flex; flex-direction:column; gap:.7rem; padding:.9rem; border:1px solid var(--line); border-radius:var(--r-md); background:var(--bg); }
+
+.kids-chip { display:inline-flex; align-items:center; padding:.15rem .6rem; border-radius:999px; font-size:.8rem; font-weight:700; background:var(--sunken); white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.kids-chip.alert { background:var(--bad); color:#fff; white-space:normal; border-radius:10px; }
+.kids-chip.sun { background:var(--sun-soft, #fff0dc); color:#7a4a00; }
+.kids-chip.ok { background:var(--good-soft); color:var(--good); }
+.kids-chip.room { background:var(--accent-soft); color:var(--accent-strong); }
+.kids-chip.room.lg { font-size:.95rem; padding:.35rem .9rem; }
+.kids-chip.code { font-family:Consolas,'Courier New',monospace; font-size:.95rem; letter-spacing:.12em; background:var(--navy); color:#fff; }
+
+.kids-list { display:flex; flex-direction:column; }
+.card.kids-list { padding-block:.25rem; }
+.kids-item { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .9rem; padding:.85rem 0; border-top:1px solid var(--line); margin:0; }
+.kids-item:first-child { border-top:0; }
+.kids-item b { font-size:1.05rem; }
+button.kids-item.pick { width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--line); border-radius:0; padding:1rem .5rem; color:inherit; box-shadow:none; min-height:0; font-weight:inherit; }
+button.kids-item.pick:first-child { border-top:0; }
+button.kids-item.pick:hover { background:var(--accent-soft); }
+
+.kids-kid { display:flex; align-items:center; gap:.9rem; padding:1rem; border:2px solid var(--line); border-radius:var(--r-lg); background:var(--surface); cursor:pointer; }
+.kids-kid:has(input:checked) { border-color:var(--accent); background:var(--accent-soft); }
+.kids-kid.in { cursor:default; background:var(--sunken); flex-wrap:wrap; }
+.kids-kid input { width:28px; height:28px; flex:none; accent-color:var(--accent); }
+.kids-kid .grow { display:flex; flex-direction:column; gap:.3rem; }
+.kids-kid b { font-size:1.25rem; }
+
+.kids-codebox { text-align:center; background:var(--navy); color:#fff; border-radius:var(--r-lg); padding:1.4rem 1rem; }
+.kids-codebox p { margin:0; }
+.kids-codebox .c { font:800 clamp(3rem,12vw,5.5rem)/1.05 Consolas,'Courier New',monospace; letter-spacing:.14em; color:var(--sun); }
+
+.kids-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:1rem; align-items:start; }
+.kids-stat { display:flex; flex-direction:column; align-items:flex-end; }
+.kids-stat.left { align-items:flex-start; }
+.kids-stat b { font-size:2rem; line-height:1; font-variant-numeric:tabular-nums; }
+.kids-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:1rem; }
+.kids-tablewrap { overflow-x:auto; }
+.kids-tablewrap table { border-collapse:collapse; width:100%; font-size:.95rem; }
+.kids-tablewrap :is(th, td) { text-align:left; padding:.55rem .75rem; border-bottom:1px solid var(--line); white-space:nowrap; }
+.kids-tablewrap th { font-size:.76rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+
+/* Locked for parents: the check-in screen covers the whole app. */
+.kids-kiosk { position:fixed; inset:0; z-index:900; background:var(--bg); color:var(--ink); overflow-y:auto; display:flex; flex-direction:column; }
+.kids-kiosk-bar { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.6rem 1rem; background:var(--navy); color:#fff; }
+.kids-kiosk-bar button { color:#fff; border:1.5px solid #ffffff55; }
+.kids-kiosk-body { padding:1.5rem 1rem 3rem; }
+.kids-modal.overlay { z-index:1000; }
+
+/* Tags: the same markup previews on screen and prints. Black on white for thermal label printers. */
+.kids-labels { display:flex; flex-wrap:wrap; gap:12px; }
+.kids-label { width:94mm; height:56mm; max-width:100%; background:#fff; color:#000; border:1px dashed #9aa4b8; border-radius:6px; padding:4mm; display:flex; flex-direction:column; gap:1.5mm; overflow:hidden; font-family:Arial,Helvetica,sans-serif; line-height:1.2; }
+.kids-label .nm { font-size:26pt; font-weight:800; line-height:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.kids-label .ln { font-size:12pt; font-weight:600; }
+.kids-label .al { background:#000; color:#fff; font-weight:800; font-size:10.5pt; padding:1mm 2mm; border-radius:1mm; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.kids-label .nt { font-size:9pt; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.kids-label .ft { margin-top:auto; display:flex; justify-content:space-between; align-items:flex-end; gap:3mm; font-size:9pt; }
+.kids-label .cd { font:800 24pt/1 'Courier New',monospace; letter-spacing:.1em; }
+.kids-label.parent .cd { font-size:40pt; }
+.kids-label ul { margin:0; padding-left:5mm; font-size:11pt; font-weight:600; }
+.kids-print { display:none; }
+@page kids-roll { size:100mm 62mm; margin:3mm; }
+@media print {
+  html.kids-printing body > * { display:none !important; }
+  html.kids-printing body > .kids-print { display:block !important; }
+  html.kids-printing body { background:#fff !important; }
+  html.kids-printing .kids-label { border:1px solid #000; break-inside:avoid; }
+  html.kids-printing.kids-roll .kids-labels { display:block; }
+  html.kids-printing.kids-roll .kids-label { page:kids-roll; break-after:page; border:0; }
+}

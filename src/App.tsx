@@ -16,6 +16,7 @@ import { Player } from './Player'
 import { Slides } from './Slides'
 import { refreshPush } from './push'
 import { useMe } from './pages/Mine'
+import { kidsLocked, useKidsAccess } from './kids'
 import Dashboard from './pages/Dashboard'
 
 // Home loads with the app; every other page is fetched the first time it is opened.
@@ -30,6 +31,8 @@ const CheckIns = lazy(() => import('./pages/CheckIns'))
 const Finance = lazy(() => import('./pages/Finance'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Chat = lazy(() => import('./pages/Chat'))
+const Kids = lazy(() => import('./pages/Kids'))
+const KidsPreview = lazy(() => import('./pages/KidsPreview'))
 
 const NAV = [
   ['', 'Home'],
@@ -41,6 +44,7 @@ const NAV = [
   ['calendar', 'Calendar'],
   ['checkins', 'Attendance'],
   ['finance', 'Contributions'],
+  ['kids', 'Kids check-in'],
 ] as const
 
 // The order pages follow when swiping sideways on a phone.
@@ -113,8 +117,19 @@ export default function App() {
   const choir = choirAccess(db.groups, me)
   // Songs, calendar and attendance: the choir, and administrators. Chat and contributions stay choir only.
   const full = choir || (auth.status === 'member' && auth.role === 'admin')
-  const allowed = (path: string) => full ? choir || !['chat', 'finance'].includes(path) : OPEN_PAGES.includes(path)
-  const [section = '', id, sub] = useRoute()
+  // Kids check-in has its own team: the Sunday school director, the volunteers, and administrators who choose them.
+  const kids = useKidsAccess(auth.status === 'member' ? auth.userId : '')
+  const kidsOpen = kids.level !== 'none' || kids.manage
+  const allowed = (path: string) => path === 'kids' ? kidsOpen : full ? choir || !['chat', 'finance'].includes(path) : OPEN_PAGES.includes(path)
+  const [route = '', id, sub] = useRoute()
+  // A device locked for parents stays on kids check-in, whatever the address says.
+  const [kiosk, setKiosk] = useState(kidsLocked)
+  useEffect(() => {
+    const sync = () => setKiosk(kidsLocked())
+    addEventListener('cp-kids-lock', sync)
+    return () => removeEventListener('cp-kids-lock', sync)
+  }, [])
+  const section = kiosk && kids.level !== 'none' ? 'kids' : route
   const [menuOpen, setMenuOpen] = useState(false)
   const tabs = !full ? OPEN_PAGES : !choir ? ['', 'services', 'calendar', 'songs'] : auth.status === 'member' && auth.role === 'admin' ? ['', 'services', 'chat', 'songs'] : ['', 'chat', 'services', 'songs']
   useEffect(() => {
@@ -211,6 +226,9 @@ export default function App() {
   else if (full && section === 'checkins') page = <CheckIns key={id ?? ''} sessionId={id} />
   else if (choir && (section === 'finance' || section === 'giving')) page = <Finance />
   else if (section === 'auditions' && admin) page = <Auditions />
+  else if (section === 'kids' && kidsOpen) page = <Kids access={kids} />
+  // Local development only: the kids screens with made-up families, nothing saved.
+  else if (import.meta.env.DEV && section === 'preview-kids') page = <KidsPreview />
   else if (section === 'settings') page = <Settings />
   else page = <Dashboard />
 

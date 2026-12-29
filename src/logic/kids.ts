@@ -1,0 +1,209 @@
+// Kids check-in: the rules, kept apart from the screens so they can be tested.
+
+export interface KidsRoom {
+  id: string
+  name: string
+  min: number
+  max: number
+  /** Most children the room takes; 0 or missing means no limit. */
+  capacity?: number
+}
+/** A weekly service: day 0 is Sunday, time is 24-hour HH:MM. */
+export interface KidsService { id: string; day: number; time: string }
+export interface KidsSettings { rooms: KidsRoom[]; services: KidsService[]; labelMode: 'roll' | 'sheet' }
+export interface Guardian { name: string; phone: string }
+export interface Child {
+  id: string
+  first: string
+  last: string
+  /** YYYY-MM-DD. */
+  birth: string
+  /** A room chosen for this child; empty means "by age". */
+  roomId: string
+  allergies: string
+  notes: string
+}
+export interface Family {
+  id: string
+  name: string
+  guardians: Guardian[]
+  /** Other adults allowed to pick up, in the parent's words. */
+  pickup: string
+  /** Day the family was registered, YYYY-MM-DD. */
+  created: string
+  children: Child[]
+}
+export interface KidsCheckIn {
+  id: string
+  childId: string
+  familyId: string
+  date: string
+  /** "<day> <HH:MM>" of the service, or "special". */
+  service: string
+  roomId: string
+  /** Printed on the child's tag and on the parent's tag: they must match at pickup. */
+  code: string
+  inAt: string
+  outAt: string
+  /** How the child was released: by the tag's code, or to a named adult whose ID was checked. */
+  outHow: '' | 'code' | 'id'
+  outBy: string
+}
+export interface KidsData { settings: KidsSettings; families: Family[]; checkins: KidsCheckIn[] }
+
+export const defaultSettings = (): KidsSettings => ({
+  rooms: [
+    { id: 'nursery', name: 'Nursery', min: 0, max: 2 },
+    { id: 'preschool', name: 'Preschool', min: 3, max: 5 },
+    { id: 'elementary', name: 'Elementary', min: 6, max: 10 },
+    { id: 'preteens', name: 'Preteens', min: 11, max: 12 },
+  ],
+  services: [
+    { id: 'sun-1', day: 0, time: '09:00' },
+    { id: 'sun-2', day: 0, time: '11:00' },
+  ],
+  labelMode: 'roll',
+})
+
+export const digits = (s: string) => (s || '').replace(/\D/g, '')
+
+/** Age in whole months on a day, or null when the birth date is missing, malformed or in the future. */
+export function ageMonths(birth: string, on: string): number | null {
+  const ok = /^\d{4}-\d{2}-\d{2}$/
+  if (!ok.test(birth || '') || !ok.test(on)) return null
+  const [by, bm, bd] = birth.split('-').map(Number)
+  const [y, m, d] = on.split('-').map(Number)
+  const months = (y - by) * 12 + (m - bm) - (d < bd ? 1 : 0)
+  return months < 0 ? null : months
+}
+
+/** A child's room: the one chosen for them, otherwise the first whose ages fit. */
+export function roomFor(child: Pick<Child, 'birth' | 'roomId'>, rooms: KidsRoom[], on: string): KidsRoom | null {
+  const fixed = rooms.find((r) => r.id === child.roomId)
+  if (fixed) return fixed
+  const months = ageMonths(child.birth, on)
+  if (months === null) return null
+  const years = Math.floor(months / 12)
+  return rooms.find((r) => years >= r.min && years <= r.max) ?? null
+}
+
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+/** Four characters, leaving out the ones that are easy to misread (0 O 1 I L). Never one already in use today. */
+export function makeCode(taken: Set<string>, random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))): string {
+  for (;;) {
+    const code = [...random(4)].map((b) => ALPHABET[b % ALPHABET.length]).join('')
+    if (!taken.has(code)) return code
+  }
+}
+
+export const serviceKey = (s: Pick<KidsService, 'day' | 'time'>) => `${s.day} ${s.time}`
+
+/** The services to offer at check-in and the one to preselect: the one starting next, or still running. */
+export function serviceChoices(services: KidsService[], weekday: number, minutes: number): { list: string[]; pick: string } {
+  const start = (s: KidsService) => Number(s.time.slice(0, 2)) * 60 + Number(s.time.slice(3))
+  const today = services.filter((s) => s.day === weekday).sort((a, b) => start(a) - start(b))
+  const current = today.find((s) => start(s) + 75 >= minutes) ?? today[today.length - 1]
+  return {
+    list: [...(today.length ? today : services).map(serviceKey), 'special'],
+    pick: current ? serviceKey(current) : 'special',
+  }
+}
+
+/** Families matching what a parent typed: a family, parent or child name, or part of a phone number. */
+export function matchFamilies(families: Family[], query: string, limit = 8): Family[] {
+  const text = query.trim().toLocaleLowerCase()
+  const num = digits(query)
+  if (text.length < 2) return []
+  return families
+    .filter((f) => {
+      const hay = [f.name, ...f.guardians.map((g) => g.name), ...f.children.map((c) => `${c.first} ${c.last}`)].join(' ').toLocaleLowerCase()
+      return hay.includes(text) || (num.length >= 3 && f.guardians.some((g) => digits(g.phone).includes(num)))
+    })
+    .slice(0, limit)
+}
+
+/** Tidies a family typed into the form and says what is still missing ('' when it can be saved). */
+export function cleanFamily(draft: Family, today: string): { family: Family; problem: '' | 'name' | 'guardian' | 'child' } {
+  const name = draft.name.trim()
+  const family: Family = {
+    ...draft,
+    name,
+    pickup: draft.pickup.trim(),
+    guardians: draft.guardians.map((g) => ({ name: g.name.trim(), phone: g.phone.trim() })).filter((g) => g.name || g.phone),
+    children: draft.children.map((c) => ({ ...c, first: c.first.trim(), last: c.last.trim() || name, allergies: c.allergies.trim(), notes: c.notes.trim() })),
+  }
+  const first = family.guardians[0]
+  const problem = !name ? 'name'
+    : !first || !first.name || digits(first.phone).length < 7 ? 'guardian'
+    : !family.children.length || family.children.some((c) => !c.first || ageMonths(c.birth, today) === null) ? 'child'
+    : ''
+  return { family, problem }
+}
+
+/** True when the child's birthday falls within a few days of the given day, either side. */
+export function birthdayNear(birth: string, on: string, days = 3): boolean {
+  if (ageMonths(birth, on) === null) return false
+  const [, m, d] = birth.split('-').map(Number)
+  const [y, om, od] = on.split('-').map(Number)
+  const day = Date.UTC(y, om - 1, od)
+  return [y - 1, y, y + 1].some((year) => Math.abs(Date.UTC(year, m - 1, d) - day) <= days * 86400000)
+}
+
+const addDays = (date: string, n: number) => {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
+}
+
+/** Children who came in the weeks before, but not in the last `weeks` weeks: the ones to call. Longest away first. */
+export function missedLately(data: Pick<KidsData, 'families' | 'checkins'>, today: string, weeks = 3) {
+  const last = new Map<string, string>()
+  for (const c of data.checkins) if (c.date <= today && c.date > (last.get(c.childId) ?? '')) last.set(c.childId, c.date)
+  const cutoff = addDays(today, -weeks * 7)
+  const out: { child: Child; family: Family; last: string }[] = []
+  for (const family of data.families)
+    for (const child of family.children) {
+      const seen = last.get(child.id)
+      if (seen && seen <= cutoff) out.push({ child, family, last: seen })
+    }
+  return out.sort((a, b) => a.last.localeCompare(b.last))
+}
+
+/** The most recent days with check-ins, newest first: how many children came and how many families were new. */
+export function recentDays(data: Pick<KidsData, 'families' | 'checkins'>, limit = 8) {
+  const days = new Map<string, { children: Set<string>; families: Set<string> }>()
+  for (const c of data.checkins) {
+    const day = days.get(c.date) ?? { children: new Set<string>(), families: new Set<string>() }
+    day.children.add(c.childId)
+    day.families.add(c.familyId)
+    days.set(c.date, day)
+  }
+  return [...days].sort((a, b) => b[0].localeCompare(a[0])).slice(0, limit).map(([date, day]) => ({
+    date,
+    children: day.children.size,
+    firstTime: data.families.filter((f) => f.created === date && day.families.has(f.id)).length,
+  }))
+}
+
+/** The check-in a child still has open today, if any. */
+export const openCheckIn = (checkins: KidsCheckIn[], childId: string, today: string) =>
+  checkins.find((c) => c.childId === childId && c.date === today && !c.outAt)
+
+/**
+ * The rows that check these children in. Brothers and sisters share one code, including
+ * those checked in earlier at the same service; children already in are left alone.
+ */
+export function checkInRows(
+  data: KidsData, family: Family, childIds: Set<string>, service: string, today: string, nowIso: string,
+  newId: () => string, random?: (n: number) => Uint8Array,
+): KidsCheckIn[] {
+  const todays = data.checkins.filter((c) => c.date === today)
+  const code = todays.find((c) => c.familyId === family.id && c.service === service && !c.outAt)?.code
+    ?? makeCode(new Set(todays.map((c) => c.code)), random)
+  const rows: KidsCheckIn[] = []
+  for (const child of family.children) {
+    const room = roomFor(child, data.settings.rooms, today)
+    if (!childIds.has(child.id) || !room || openCheckIn(data.checkins, child.id, today)) continue
+    rows.push({ id: newId(), childId: child.id, familyId: family.id, date: today, service, roomId: room.id, code, inAt: nowIso, outAt: '', outHow: '', outBy: '' })
+  }
+  return rows
+}
