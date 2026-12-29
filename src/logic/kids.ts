@@ -46,7 +46,8 @@ export interface KidsCheckIn {
   inAt: string
   outAt: string
   /** How the child was released: by the tag's code, or to a named adult whose ID was checked. */
-  outHow: '' | 'code' | 'id'
+  /** How the child left. 'mistake' is a check-in that was undone: it is kept in the database but never shown or counted. */
+  outHow: '' | 'code' | 'id' | 'mistake'
   outBy: string
 }
 export interface KidsData { settings: KidsSettings; families: Family[]; checkins: KidsCheckIn[] }
@@ -183,6 +184,9 @@ export function recentDays(data: Pick<KidsData, 'families' | 'checkins'>, limit 
     firstTime: data.families.filter((f) => f.created === date && day.families.has(f.id)).length,
   }))
 }
+
+/** Check-ins that really happened: the ones undone as a mistake are left out. */
+export const realCheckIns = (rows: KidsCheckIn[]) => rows.filter((r) => r.outHow !== 'mistake')
 
 /** The check-in a child still has open today, if any. */
 export const openCheckIn = (checkins: KidsCheckIn[], childId: string, today: string) =>

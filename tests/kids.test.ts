@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ageMonths, birthdayNear, checkInRows, missedLately, recentDays, cleanFamily, defaultSettings, makeCode, matchFamilies, roomFor, serviceChoices, type Family, type KidsData } from '../src/logic/kids'
+import { realCheckIns, ageMonths, birthdayNear, checkInRows, missedLately, recentDays, cleanFamily, defaultSettings, makeCode, matchFamilies, roomFor, serviceChoices, type Family, type KidsData } from '../src/logic/kids'
 
 const child = (id: string, first: string, birth: string, extra = {}) => ({ id, first, last: 'Mwangi', birth, roomId: '', allergies: '', notes: '', ...extra })
 const family: Family = {
@@ -90,6 +90,10 @@ describe('team helpers', () => {
     const d = { families: [family], checkins: [row('a', '2026-11-22'), row('z', '2026-12-06'), row('z', '2026-12-27')] }
     expect(missedLately(d, '2026-12-29').map((m) => [m.child.id, m.last])).toEqual([['a', '2026-11-22']])
     expect(missedLately({ ...d, checkins: [row('a', '2026-12-01'), row('z', '2026-12-06')] }, '2026-12-29').map((m) => m.child.id)).toEqual(['a', 'z'])
+  })
+  it('leaves out a check-in that was undone as a mistake', () => {
+    const rows = [row('a', '2026-12-01'), { ...row('z', '2026-12-01'), outAt: 'x', outHow: 'mistake' as const }]
+    expect(realCheckIns(rows).map((r) => r.childId)).toEqual(['a'])
   })
   it('sums up recent days, counting a child once and a new family on its first day only', () => {
     const d = { families: [family], checkins: [row('a', '2026-12-01'), row('z', '2026-12-01'), row('a', '2026-12-08')] }

@@ -34,9 +34,14 @@ const findChild = (data: KidsData, id: string) => {
 const roomName = (s: KidsSettings, id: string) => s.rooms.find((r) => r.id === id)?.name ?? t('No room')
 const firstVisit = (data: KidsData, r: KidsCheckIn) => data.families.find((f) => f.id === r.familyId)?.created === r.date
 /** Parents and guardians, each phone number a link that starts a call on a phone. */
-const Guardians = ({ family }: { family: Family }) => (
+const Guardians = ({ family, text }: { family: Family; text?: string }) => (
   <div className="small muted">
-    {family.guardians.map((g, i) => <span key={i}>{i > 0 && ' · '}{g.name} <a href={`tel:${digits(g.phone)}`}>{g.phone}</a></span>)}
+    {family.guardians.map((g, i) => (
+      <span key={i}>
+        {i > 0 && ' · '}{g.name} <a href={`tel:${digits(g.phone)}`}>{g.phone}</a>
+        {text && <> <a className="kids-sms" href={`sms:${digits(g.phone)}?&body=${encodeURIComponent(text)}`}>{t('Text')}</a></>}
+      </span>
+    ))}
   </div>
 )
 const releasedBy = (r: KidsCheckIn) => (!r.outAt ? '' : r.outHow === 'code' ? t('Tag code') : t('ID checked: {name}', { name: r.outBy }))
@@ -480,7 +485,7 @@ function Rooms({ kids, data }: { kids: KidsStore; data: KidsData }) {
                             {found.child.allergies && <span className="kids-chip alert">{t('Allergy / medical: {what}', { what: found.child.allergies })}</span>}
                           </div>
                           {found.child.notes && <div className="small">{found.child.notes}</div>}
-                          <Guardians family={found.family} />
+                          <Guardians family={found.family} text={t('{child} needs you in {room}. Please come to the kids area.', { child: found.child.first, room: room.name })} />
                         </span>
                         <span className="kids-chip code">{r.code}</span>
                         <button className="sm" onClick={() => setReprint(r)}>{t('Tags')}</button>
@@ -495,7 +500,12 @@ function Rooms({ kids, data }: { kids: KidsStore; data: KidsData }) {
         })}
       </div>
       {roster && createPortal(<div className="kids-print"><Roster data={data} room={roster.room} rows={roster.rows} /></div>, document.body)}
-      {pickup && <PickupDialog data={data} row={pickup} onClose={() => setPickup(undefined)} onRelease={async (how, by) => { if (await release([pickup], how, by)) setPickup(undefined) }} />}
+      {pickup && (
+        <PickupDialog data={data} row={pickup} onClose={() => setPickup(undefined)}
+          onRelease={async (how, by) => { if (await release([pickup], how, by)) setPickup(undefined) }}
+          onMove={async (roomId) => { if (await kids.saveCheckIns([{ ...pickup, roomId }])) setPickup(undefined) }}
+          onUndo={async () => { if (await kids.saveCheckIns([{ ...pickup, outAt: new Date().toISOString(), outHow: 'mistake', outBy: '' }])) setPickup(undefined) }} />
+      )}
       {reprint && (
         <KModal title={t('Print tags again')} onClose={() => setReprint(undefined)}>
           <Tags data={data} rows={inNow.filter((c) => c.code === reprint.code && c.familyId === reprint.familyId)} code={reprint.code} />
@@ -505,7 +515,10 @@ function Rooms({ kids, data }: { kids: KidsStore; data: KidsData }) {
   )
 }
 
-function PickupDialog({ data, row, onClose, onRelease }: { data: KidsData; row: KidsCheckIn; onClose: () => void; onRelease: (how: 'code' | 'id', by: string) => void }) {
+function PickupDialog({ data, row, onClose, onRelease, onMove, onUndo }: {
+  data: KidsData; row: KidsCheckIn; onClose: () => void; onRelease: (how: 'code' | 'id', by: string) => void; onMove: (roomId: string) => void; onUndo: () => void
+}) {
+  const [room, setRoom] = useState(row.roomId)
   const [code, setCode] = useState('')
   const [who, setWho] = useState('')
   const [error, setError] = useState('')
@@ -530,6 +543,19 @@ function PickupDialog({ data, row, onClose, onRelease }: { data: KidsData; row: 
         <button onClick={onClose}>{t('Cancel')}</button>
         <button className="danger" onClick={() => (who.trim().length < 3 ? setError(t('Write the full name of the adult picking up.')) : onRelease('id', who.trim()))}>{t('Check out without tag')}</button>
       </div>
+      <details className="kids-more">
+        <summary>{t('Move to another room, or undo this check-in')}</summary>
+        <div className="kids-stack">
+          <div className="kids-row">
+            <select value={room} aria-label={t('Room')} onChange={(e) => setRoom(e.target.value)}>
+              {data.settings.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+            <button disabled={room === row.roomId} onClick={() => onMove(room)}>{t('Move to this room')}</button>
+          </div>
+          <p className="muted small">{t('The room on the child’s printed tag stays the same. Print the tags again if the teachers need it.')}</p>
+          <button className="kids-left" onClick={() => { if (confirm(t('Undo the check-in of {name}? Use this only if the child was checked in by mistake and is not here.', { name: found.child.first }))) onUndo() }}>{t('Checked in by mistake, undo')}</button>
+        </div>
+      </details>
     </KModal>
   )
 }

@@ -110,3 +110,8 @@ button.kids-item.pick:hover { background:var(--accent-soft); }
   html.kids-printing.kids-roll .kids-labels { display:block; }
   html.kids-printing.kids-roll .kids-label { page:kids-roll; break-after:page; border:0; }
 }
+
+.kids-sms { display:inline-block; margin-left:.15rem; padding:0 .45rem; border-radius:999px; background:var(--accent-soft, #f1e4d8); color:var(--accent-strong); font-weight:700; text-decoration:none; }
+.kids-more { border-top:1px solid var(--line); padding-top:.7rem; }
+.kids-more summary { cursor:pointer; font-weight:700; color:var(--muted); }
+.kids-more[open] summary { margin-bottom:.7rem; }

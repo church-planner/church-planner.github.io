@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './cloud'
-import { defaultSettings, type Family, type KidsCheckIn, type KidsData, type KidsSettings } from './logic/kids'
+import { defaultSettings, type Family, type KidsCheckIn, type KidsData, type KidsSettings, realCheckIns } from './logic/kids'
 
 // Children's records are kept apart from the planner's shared data: they are read straight from
 // the server by people with kids access, and never written to this device's storage.
@@ -81,9 +81,9 @@ export const cloudBackend: KidsBackend = {
       all<Family>('families'),
       all<KidsCheckIn>('checkins', (q) => q.gte('data->>date', since)),
     ])
-    return { settings: { ...defaultSettings(), ...settings[0] }, families, checkins }
+    return { settings: { ...defaultSettings(), ...settings[0] }, families, checkins: realCheckIns(checkins) }
   },
-  day: (date) => all<KidsCheckIn>('checkins', (q) => q.eq('data->>date', date)),
+  day: async (date) => realCheckIns(await all<KidsCheckIn>('checkins', (q) => q.eq('data->>date', date))),
   async put(collection, items) {
     const { error } = await supabase.from('kids_records').upsert(items.map((data) => ({ collection, id: data.id, data })))
     if (error) throw new Error(error.message)
@@ -101,8 +101,8 @@ export function memoryBackend(seed: KidsData): KidsBackend {
   const data: KidsData = structuredClone(seed)
   const merge = <T extends { id: string }>(list: T[], items: T[]) => [...list.filter((x) => !items.some((i) => i.id === x.id)), ...items]
   return {
-    load: async () => structuredClone(data),
-    day: async (date) => data.checkins.filter((c) => c.date === date),
+    load: async () => structuredClone({ ...data, checkins: realCheckIns(data.checkins) }),
+    day: async (date) => realCheckIns(data.checkins).filter((c) => c.date === date),
     async put(collection, items) {
       if (collection === 'settings') data.settings = items[0] as unknown as KidsSettings
       else if (collection === 'families') data.families = merge(data.families, items as Family[])
@@ -164,7 +164,7 @@ export function useKids(backend: KidsBackend, onError: (message: string) => void
     removeFamily: (id: string) => change(
       (d) => ({ ...d, families: d.families.filter((f) => f.id !== id), checkins: d.checkins.filter((c) => c.familyId !== id) }),
       () => backend.removeFamily(id)),
-    saveCheckIns: (rows: KidsCheckIn[]) => change((d) => ({ ...d, checkins: merge(d.checkins, rows) }), () => backend.put('checkins', rows)),
+    saveCheckIns: (rows: KidsCheckIn[]) => change((d) => ({ ...d, checkins: realCheckIns(merge(d.checkins, rows)) }), () => backend.put('checkins', rows)),
     saveSettings: (s: KidsSettings) => change((d) => ({ ...d, settings: s }), () => backend.put('settings', [{ ...s, id: 'main' }])),
   }
 }

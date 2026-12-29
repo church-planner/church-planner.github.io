@@ -1608,4 +1608,11 @@ export const fr: Record<string, string> = {
   'Here today': "Présents aujourd'hui",
   'Registered today': "Inscrits aujourd'hui",
   'Not here in the last six weeks': "Pas venus ces six dernières semaines",
+  'Text': "SMS",
+  '{child} needs you in {room}. Please come to the kids area.': "{child} a besoin de vous en salle {room}. Merci de venir à l'espace enfants.",
+  'Move to another room, or undo this check-in': "Changer de salle ou annuler cette arrivée",
+  'Move to this room': "Déplacer dans cette salle",
+  'The room on the child’s printed tag stays the same. Print the tags again if the teachers need it.': "La salle imprimée sur l'étiquette de l'enfant ne change pas. Réimprimez les étiquettes si les moniteurs en ont besoin.",
+  'Undo the check-in of {name}? Use this only if the child was checked in by mistake and is not here.': "Annuler l'arrivée de {name} ? À utiliser seulement si l'enfant a été enregistré par erreur et n'est pas là.",
+  'Checked in by mistake, undo': "Enregistré par erreur, annuler",
 }
