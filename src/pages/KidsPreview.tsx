@@ -28,8 +28,11 @@ const past = (childId: string, days: number): KidsCheckIn => ({
 const HISTORY = [30, 23, 16, 9, 2].flatMap((d) => [past('Mwangi-Amani', d), past('Mwangi-Zuri', d)])
   .concat([30, 23].map((d) => past('Johnson-Micah', d)), [16, 9].map((d) => past('Okafor-Kelechi', d)))
 
+// #/preview-kids/empty shows what a director sees before any family exists.
+const EMPTY = location.hash.endsWith('/empty')
+
 export default function KidsPreview() {
-  const backend = useMemo(() => memoryBackend({ settings: { ...defaultSettings(), rooms: defaultSettings().rooms.map((r) => (r.id === 'elementary' ? { ...r, capacity: 2 } : r)) }, families: SAMPLE, checkins: HISTORY }), [])
+  const backend = useMemo(() => memoryBackend({ settings: { ...defaultSettings(), rooms: defaultSettings().rooms.map((r) => (r.id === 'elementary' ? { ...r, capacity: 2 } : r)) }, families: EMPTY ? [] : SAMPLE, checkins: EMPTY ? [] : HISTORY }), [])
   const [people, setPeople] = useState<KidsPerson[]>([
     { id: '1', email: 'director@example.org', name: 'Sample Director', level: 'director' },
     { id: '2', email: 'helper@example.org', name: 'Sample Helper', level: 'volunteer' },

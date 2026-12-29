@@ -84,8 +84,9 @@ button.kids-item.pick:hover { background:var(--accent-soft); }
 .kids-label { width:94mm; height:56mm; max-width:100%; background:#fff; color:#000; border:1px dashed #9aa4b8; border-radius:6px; padding:4mm; display:flex; flex-direction:column; gap:1.5mm; overflow:hidden; font-family:Arial,Helvetica,sans-serif; line-height:1.2; }
 .kids-label .nm { font-size:26pt; font-weight:800; line-height:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .kids-label .ln { font-size:12pt; font-weight:600; }
-.kids-label .al { background:#000; color:#fff; font-weight:800; font-size:10.5pt; padding:1mm 2mm; border-radius:1mm; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.kids-label .nt { font-size:9pt; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* An allergy is never cut short on the tag: it wraps onto up to three lines. */
+.kids-label .al { background:#000; color:#fff; font-weight:800; font-size:10pt; line-height:1.15; padding:1mm 2mm; border-radius:1mm; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+.kids-label .nt { font-size:9pt; line-height:1.15; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; }
 .kids-label .ft { margin-top:auto; display:flex; justify-content:space-between; align-items:flex-end; gap:3mm; font-size:9pt; }
 .kids-label .cd { font:800 24pt/1 'Courier New',monospace; letter-spacing:.1em; }
 .kids-label.parent .cd { font-size:40pt; }
@@ -100,6 +101,7 @@ button.kids-item.pick:hover { background:var(--accent-soft); }
 .kids-roster tr { break-inside:avoid; }
 .kids-roster .cd { font:800 12pt/1.2 'Courier New',monospace; letter-spacing:.08em; white-space:nowrap; }
 .kids-roster .box { width:14mm; }
+.kids-roster td:is(:nth-child(2), :nth-child(6)) { white-space:nowrap; }
 .kids-print { display:none; }
 @page kids-roll { size:100mm 62mm; margin:3mm; }
 @media print {
