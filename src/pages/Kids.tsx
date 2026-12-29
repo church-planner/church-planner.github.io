@@ -333,18 +333,24 @@ function TagSheet({ data, rows, code }: { data: KidsData; rows: KidsCheckIn[]; c
   )
 }
 
-function Tags({ data, rows, code, onDone }: { data: KidsData; rows: KidsCheckIn[]; code: string; onDone?: () => void }) {
+/** Prints only what is drawn in the `.kids-print` portal while `printing` is true; `roll` is one label per page. */
+function usePrint(roll: boolean) {
   const [printing, setPrinting] = useState(false)
   useEffect(() => {
     if (!printing) return
     const root = document.documentElement
     root.classList.add('kids-printing')
-    root.classList.toggle('kids-roll', data.settings.labelMode === 'roll')
+    root.classList.toggle('kids-roll', roll)
     const after = () => { root.classList.remove('kids-printing', 'kids-roll'); setPrinting(false) }
     addEventListener('afterprint', after, { once: true })
     window.print()
     return () => removeEventListener('afterprint', after)
   }, [printing])
+  return [printing, setPrinting] as const
+}
+
+function Tags({ data, rows, code, onDone }: { data: KidsData; rows: KidsCheckIn[]; code: string; onDone?: () => void }) {
+  const [printing, setPrinting] = usePrint(data.settings.labelMode === 'roll')
   return (
     <>
       <div className="kids-row">
@@ -358,12 +364,54 @@ function Tags({ data, rows, code, onDone }: { data: KidsData; rows: KidsCheckIn[
 }
 
 /* ---------- rooms and pickup ---------- */
+/** A paper list of one room: who is in it, what to watch for, who to call. The teacher's copy if the internet drops. */
+function Roster({ data, room, rows }: { data: KidsData; room: string; rows: KidsCheckIn[] }) {
+  const church = useDB().churchName
+  return (
+    <div className="kids-roster">
+      <h1>{room}</h1>
+      <p>{church} · {fmtDate(today(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {rows.length === 1 ? t('1 child') : t('{n} children', { n: rows.length })}</p>
+      <table>
+        <thead><tr><th>{t('Child')}</th><th>{t('Age')}</th><th>{t('Allergies and notes')}</th><th>{t('Parents')}</th><th>{t('Code')}</th><th>{t('In')}</th><th>{t('Out')}</th></tr></thead>
+        <tbody>
+          {rows.map((r) => {
+            const found = findChild(data, r.childId)
+            if (!found) return null
+            return (
+              <tr key={r.id}>
+                <td><b>{found.child.first} {found.child.last}</b></td>
+                <td>{ageText(found.child.birth)}</td>
+                <td>{found.child.allergies && <b>{found.child.allergies}</b>}{found.child.allergies && found.child.notes && <br />}{found.child.notes}</td>
+                <td>{found.family.guardians.map((g, i) => <div key={i}>{g.name} {g.phone}</div>)}</td>
+                <td className="cd">{r.code}</td>
+                <td>{clock(r.inAt)}</td>
+                <td className="box" />
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <p>{t('Release a child only to the adult holding the tag with the same code.')}</p>
+    </div>
+  )
+}
+
 function Rooms({ kids, data }: { kids: KidsStore; data: KidsData }) {
   const [code, setCode] = useState('')
   const [asked, setAsked] = useState('')
   const [pickup, setPickup] = useState<KidsCheckIn>()
   const [reprint, setReprint] = useState<KidsCheckIn>()
+  const [find, setFind] = useState('')
+  const [roster, setRoster] = useState<{ room: string; rows: KidsCheckIn[] }>()
+  const [printing, setPrinting] = usePrint(false)
+  useEffect(() => { if (!printing) setRoster(undefined) }, [printing])
   const inNow = data.checkins.filter((c) => c.date === today() && !c.outAt)
+  const q = find.trim().toLocaleLowerCase()
+  const shown = (r: KidsCheckIn) => {
+    if (!q) return true
+    const found = findChild(data, r.childId)
+    return !!found && `${found.child.first} ${found.child.last} ${found.family.name}`.toLocaleLowerCase().includes(q)
+  }
   const matches = asked ? inNow.filter((c) => c.code === asked) : []
   const release = (rows: KidsCheckIn[], outHow: 'code' | 'id', outBy: string) => {
     const outAt = new Date().toISOString()
@@ -394,19 +442,29 @@ function Rooms({ kids, data }: { kids: KidsStore; data: KidsData }) {
           </>
         )}
       </section>
+      {inNow.length > 5 && <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={t('Find a child in the rooms')} aria-label={t('Find a child in the rooms')} />}
       <div className="kids-grid">
         {rooms.map((room) => {
-          const rows = inNow.filter((c) => (data.settings.rooms.some((r) => r.id === c.roomId) ? c.roomId : '') === room.id)
-          if (!room.known && !rows.length) return null
+          const all = inNow.filter((c) => (data.settings.rooms.some((r) => r.id === c.roomId) ? c.roomId : '') === room.id)
+          const rows = all.filter(shown)
+          if (!room.known && !all.length) return null
+          if (q && !rows.length) return null
+          const alerts = all.filter((r) => findChild(data, r.childId)?.child.allergies).length
           return (
             <section key={room.id} className="card kids-stack">
               <div className="kids-row kids-spread">
                 <div><h2>{room.name}</h2>{room.known && <span className="muted small">{t('Ages {min} to {max}', { min: room.min, max: room.max })}</span>}</div>
                 <div className="kids-stat">
-                  <b>{rows.length}{room.capacity ? <small> / {room.capacity}</small> : null}</b>
-                  {room.capacity && rows.length >= room.capacity ? <span className="kids-chip alert">{t('Room is full')}</span> : <span className="muted small">{t('here now')}</span>}
+                  <b>{all.length}{room.capacity ? <small> / {room.capacity}</small> : null}</b>
+                  {room.capacity && all.length >= room.capacity ? <span className="kids-chip alert">{t('Room is full')}</span> : <span className="muted small">{t('here now')}</span>}
                 </div>
               </div>
+              {all.length > 0 && (
+                <div className="kids-row">
+                  {alerts > 0 && <span className="kids-chip alert">{alerts === 1 ? t('1 allergy or medical need') : t('{n} allergies or medical needs', { n: alerts })}</span>}
+                  <button className="sm" onClick={() => { setRoster({ room: room.name, rows: all }); setPrinting(true) }}>{t('Print room list')}</button>
+                </div>
+              )}
               {!rows.length ? <p className="muted">{t('No children checked in.')}</p> : (
                 <div className="kids-list">
                   {rows.map((r) => {
@@ -436,6 +494,7 @@ function Rooms({ kids, data }: { kids: KidsStore; data: KidsData }) {
           )
         })}
       </div>
+      {roster && createPortal(<div className="kids-print"><Roster data={data} room={roster.room} rows={roster.rows} /></div>, document.body)}
       {pickup && <PickupDialog data={data} row={pickup} onClose={() => setPickup(undefined)} onRelease={async (how, by) => { if (await release([pickup], how, by)) setPickup(undefined) }} />}
       {reprint && (
         <KModal title={t('Print tags again')} onClose={() => setReprint(undefined)}>
@@ -484,6 +543,17 @@ function Families({ kids, data, director }: { kids: KidsStore; data: KidsData; d
     .filter((f) => !q || [f.name, ...f.guardians.map((g) => `${g.name} ${g.phone}`), ...f.children.map((c) => c.first)].join(' ').toLocaleLowerCase().includes(q))
     .sort((a, b) => a.name.localeCompare(b.name))
   const children = data.families.reduce((n, f) => n + f.children.length, 0)
+  const lastCame = useMemo(() => {
+    const last = new Map<string, string>()
+    for (const c of data.checkins) if (c.date > (last.get(c.familyId) ?? '')) last.set(c.familyId, c.date)
+    return last
+  }, [data.checkins])
+  const came = (f: Family) => {
+    const last = lastCame.get(f.id)
+    if (last === today()) return t('Here today')
+    if (last) return t('Last came {date}', { date: fmtDate(last, { weekday: 'short', month: 'short', day: 'numeric' }) })
+    return f.created === today() ? t('Registered today') : t('Not here in the last six weeks')
+  }
   return (
     <div className="kids-stack">
       <div className="kids-row kids-spread">
@@ -494,7 +564,7 @@ function Families({ kids, data, director }: { kids: KidsStore; data: KidsData; d
       <div className="card kids-list">
         {list.map((f) => (
           <div key={f.id} className="kids-item">
-            <span className="grow"><b>{f.name}</b><br /><span className="muted small">{f.guardians.map((g) => `${g.name} ${g.phone}`).join(' · ')}</span></span>
+            <span className="grow"><b>{f.name}</b><br /><span className="muted small">{f.guardians.map((g) => `${g.name} ${g.phone}`).join(' · ')}<br />{came(f)}</span></span>
             <span className="kids-row grow2">{f.children.map((c) => <span key={c.id} className={c.allergies ? 'kids-chip alert' : 'kids-chip'}>{c.first}, {ageText(c.birth)}</span>)}</span>
             <button className="sm" onClick={() => setForm(f)}>{t('Edit')}</button>
           </div>
