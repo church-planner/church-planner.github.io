@@ -2034,8 +2034,18 @@ main .page:has(> .card.hero) a.rehearsal-strip strong { color:#1b1612; }
 @media (max-width:860px) {
   /* The top bar sits over the page as it scrolls: nearly solid, so text under it cannot show through the church name. */
   .sidebar { background:rgba(23,19,15,.97); }
+  /* Items that slide in from the side must not make the page scroll sideways while they arrive. */
+  main { overflow-x:clip; }
   /* A row of filters wider than the screen scrolls sideways instead of widening the whole page. */
   .song-tools .seg { max-width:100%; overflow-x:auto; scrollbar-width:none; }
   .song-tools .seg::-webkit-scrollbar { display:none; }
   .song-tools .seg button { flex:none; white-space:nowrap; }
+  /* Fingers need more room than a mouse: small buttons and text links get a taller touch area without moving anything. */
+  .msg-actions button { min-height:36px !important; padding:.45rem .6rem; }
+  .site-foot nav.foot-nav a { display:inline-flex; align-items:center; min-height:40px; }
+  a.all-mine, .more-link, .team-band a { position:relative; }
+  :is(a.all-mine, .more-link, .team-band a)::after { content:''; position:absolute; inset:-.7rem -.5rem; }
+  .year-bars button { padding:.45rem 0; }
+  /* The month letters under the contribution bars were under 10px on a phone. */
+  .year-bars .m { font-size:.66rem; }
 }
