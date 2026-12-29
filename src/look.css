@@ -2029,3 +2029,13 @@ main .page:has(> .card.hero) a.rehearsal-strip strong { color:#1b1612; }
 .history-row:first-of-type { margin-top:.7rem; }
 .history-row time { color:var(--muted); font-size:.82rem; }
 @media (max-width:640px) { .history-row { grid-template-columns:1fr; } }
+
+/* ---------- Phones ---------- */
+@media (max-width:860px) {
+  /* The top bar sits over the page as it scrolls: nearly solid, so text under it cannot show through the church name. */
+  .sidebar { background:rgba(23,19,15,.97); }
+  /* A row of filters wider than the screen scrolls sideways instead of widening the whole page. */
+  .song-tools .seg { max-width:100%; overflow-x:auto; scrollbar-width:none; }
+  .song-tools .seg::-webkit-scrollbar { display:none; }
+  .song-tools .seg button { flex:none; white-space:nowrap; }
+}

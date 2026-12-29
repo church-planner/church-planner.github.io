@@ -115,3 +115,34 @@ button.kids-item.pick:hover { background:var(--accent-soft); }
 .kids-more { border-top:1px solid var(--line); padding-top:.7rem; }
 .kids-more summary { cursor:pointer; font-weight:700; color:var(--muted); }
 .kids-more[open] summary { margin-bottom:.7rem; }
+
+.kids-acts { display:flex; gap:.5rem; }
+/* ---------- phones ---------- */
+@media (max-width:860px) {
+  /* The check-in button stays in reach above the app's bottom bar while the list of children scrolls. */
+  .kids-checkbar { position:sticky; bottom:calc(var(--dock, 64px) + 1.5rem); z-index:5; }
+  .kids-kiosk .kids-checkbar { bottom:1rem; }
+  .kids-checkbar button { width:100%; box-shadow:0 14px 28px -12px #000c; }
+  .kids-checkbar button:disabled { opacity:1; background:#cdbfb2; color:#fff; }
+}
+@media (max-width:640px) {
+  .kids-sheet { border-radius:18px; padding:.7rem; }
+  .kids-sheet .card { padding:1rem; }
+  .kids-stats { grid-template-columns:1fr 1fr; gap:.9rem .6rem; }
+  .kids-stat b { font-size:1.7rem; }
+  .kids-acts { flex:1 1 100%; }
+  .kids-acts button { flex:1; min-height:44px; justify-content:center; text-align:center; }
+  .kids-num { flex:1 1 0; min-width:0; }
+  .kids-kid { padding:.8rem; gap:.7rem; }
+  .kids-row.kids-spread > button, .kids-row.kids-spread > .primary { flex:1 1 auto; }
+  /* A wide table becomes one card per child, each value with its heading beside it. */
+  table.kids-cards thead { display:none; }
+  table.kids-cards, table.kids-cards tbody { display:block; }
+  table.kids-cards tr { display:block; padding:.7rem 0; border-bottom:1px solid var(--line); }
+  table.kids-cards tr:last-child { border-bottom:0; }
+  table.kids-cards td { display:flex; justify-content:space-between; gap:1rem; padding:.15rem 0; border:0; white-space:normal; text-align:right; }
+  table.kids-cards td::before { content:attr(data-label); color:var(--muted); font-size:.8rem; text-align:left; flex:none; }
+  table.kids-cards td:first-child { font-weight:800; font-size:1.05rem; text-align:left; }
+  table.kids-cards td:first-child::before { content:none; }
+  table.kids-cards td.empty { display:none; }
+}

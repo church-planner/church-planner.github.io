@@ -282,9 +282,11 @@ function CheckInFlow({ kids, data, kiosk }: { kids: KidsStore; data: KidsData; k
             {choices.list.map((key) => <option key={key} value={key}>{serviceText(key)}</option>)}
           </select>
         </F>
-        <button className="primary kids-bigbtn" disabled={!picked.size || busy} onClick={() => void checkIn()}>
-          {!picked.size ? t('Choose who is here today') : picked.size === 1 ? t('Check in 1 child') : t('Check in {n} children', { n: picked.size })}
-        </button>
+        <div className="kids-checkbar">
+          <button className="primary kids-bigbtn" disabled={!picked.size || busy} onClick={() => void checkIn()}>
+            {!picked.size ? t('Choose who is here today') : picked.size === 1 ? t('Check in 1 child') : t('Check in {n} children', { n: picked.size })}
+          </button>
+        </div>
         {!kiosk && <button className="ghost kids-start" onClick={() => setForm(family)}>{t('Edit this family')}</button>}
         {formWindow}
       </div>
@@ -494,8 +496,10 @@ function Rooms({ kids, data }: { kids: KidsStore; data: KidsData }) {
                           <Guardians family={found.family} text={t('{child} needs you in {room}. Please come to the kids area.', { child: found.child.first, room: room.name })} />
                         </span>
                         <span className="kids-chip code">{r.code}</span>
-                        <button className="sm" onClick={() => setReprint(r)}>{t('Tags')}</button>
-                        <button className="sm" onClick={() => setPickup(r)}>{t('Check out')}</button>
+                        <span className="kids-acts">
+                          <button className="sm" onClick={() => setReprint(r)}>{t('Tags')}</button>
+                          <button className="sm" onClick={() => setPickup(r)}>{t('Check out')}</button>
+                        </span>
                       </div>
                     )
                   })}
@@ -721,9 +725,9 @@ function Reports({ kids, data }: { kids: KidsStore; data: KidsData }) {
       </div>
       <div className="card kids-tablewrap">
         {!rows.length ? <p className="muted">{t('No check-ins on this day.')}</p> : (
-          <table>
+          <table className="kids-cards">
             <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-            <tbody>{rows.map((r, i) => <tr key={raw[i].id}>{r.map((v, n) => <td key={n}>{v}</td>)}</tr>)}</tbody>
+            <tbody>{rows.map((r, i) => <tr key={raw[i].id}>{r.map((v, n) => (v || n === 0 ? <td key={n} data-label={head[n]}>{v}</td> : <td key={n} className="empty" />))}</tr>)}</tbody>
           </table>
         )}
       </div>
