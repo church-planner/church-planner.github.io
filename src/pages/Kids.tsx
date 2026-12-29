@@ -4,7 +4,7 @@ import { signOut } from '../auth'
 import { locale, t } from '../i18n'
 import { cloudBackend, kidsLocked, kidsPin, setKidsLocked, setKidsPin, useKids, type Kids as KidsStore, type KidsAccess, type KidsBackend, type KidsLevel } from '../kids'
 import {
-  ageMonths, birthdayNear, checkInRows, cleanFamily, digits, matchFamilies, missedLately, openCheckIn, recentDays, roomFor, sameFamily, serviceChoices,
+  ageMonths, birthdayNear, checkInRows, cleanFamily, digits, matchFamilies, missedLately, openCheckIn, IMPORT_COLUMNS, readFamilies, recentDays, roomFor, sameFamily, serviceChoices,
   type Child, type Family, type KidsCheckIn, type KidsData, type KidsSettings,
 } from '../logic/kids'
 import { useDB } from '../store'
@@ -131,6 +131,18 @@ function Team({ access, backend }: { access: AccessApi; backend: KidsBackend }) 
         ))}
       </div>
       {kids.failed && <p className="notice bad">{t('Offline: what you see may be out of date, and changes cannot be saved.')}</p>}
+      {tab === 'checkin' && director && !data.families.length && (
+        <div className="card kids-stack">
+          <h2>{t('Getting started')}</h2>
+          <ol className="kids-steps">
+            <li><b>{t('Set your rooms and service times.')}</b> {t('Open Settings. The rooms and ages there are only a starting point.')}</li>
+            <li><b>{t('Choose your team.')}</b> {t('Also in Settings: everyone who will check children in or out needs kids access.')}</li>
+            <li><b>{t('Add your families.')}</b> {t('Open Families to import a list you already have, or let parents register themselves on Sunday.')}</li>
+            <li><b>{t('On Sunday, press “Lock for parents”.')}</b> {t('The device then shows parents only the check-in screen. Use a second device for Rooms & pickup.')}</li>
+          </ol>
+          <div className="kids-row"><button onClick={() => setTab('settings')}>{t('Open Settings')}</button><button onClick={() => setTab('families')}>{t('Open Families')}</button></div>
+        </div>
+      )}
       {tab === 'checkin' && <CheckInFlow kids={kids} data={data} />}
       {tab === 'rooms' && <Rooms kids={kids} data={data} />}
       {tab === 'families' && <Families kids={kids} data={data} director={director} />}
@@ -574,6 +586,7 @@ function PickupDialog({ data, row, onClose, onRelease, onMove, onUndo }: {
 function Families({ kids, data, director }: { kids: KidsStore; data: KidsData; director: boolean }) {
   const [query, setQuery] = useState('')
   const [form, setForm] = useState<Family | 'new'>()
+  const [importing, setImporting] = useState(false)
   const q = query.trim().toLocaleLowerCase()
   const list = data.families
     .filter((f) => !q || [f.name, ...f.guardians.map((g) => `${g.name} ${g.phone}`), ...f.children.map((c) => c.first)].join(' ').toLocaleLowerCase().includes(q))
@@ -594,7 +607,10 @@ function Families({ kids, data, director }: { kids: KidsStore; data: KidsData; d
     <div className="kids-stack">
       <div className="kids-row kids-spread">
         <p className="muted">{t('{families} families, {children} children', { families: data.families.length, children })}</p>
-        <button className="primary" onClick={() => setForm('new')}>{t('Add a family')}</button>
+        <div className="kids-row">
+          {director && <button onClick={() => setImporting(true)}>{t('Import a list')}</button>}
+          <button className="primary" onClick={() => setForm('new')}>{t('Add a family')}</button>
+        </div>
       </div>
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Search families')} aria-label={t('Search families')} />
       <div className="card kids-list">
@@ -607,12 +623,48 @@ function Families({ kids, data, director }: { kids: KidsStore; data: KidsData; d
         ))}
         {!list.length && <p className="muted kids-item">{data.families.length ? t('No family matches that search.') : t('No families yet. Add the first one.')}</p>}
       </div>
+      {importing && <ImportDialog kids={kids} existing={data.families} onClose={() => setImporting(false)} />}
       {form && (
         <FamilyForm family={form === 'new' ? undefined : form} settings={data.settings} others={data.families} onClose={() => setForm(undefined)}
           onSave={async (f) => { if (await kids.saveFamily(f)) setForm(undefined) }}
           onDelete={director && form !== 'new' ? async () => { if (await kids.removeFamily(form.id)) setForm(undefined) } : undefined} />
       )}
     </div>
+  )
+}
+
+function ImportDialog({ kids, existing, onClose }: { kids: KidsStore; existing: Family[]; onClose: () => void }) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const found = useMemo(() => readFamilies(text, existing, today(), newId), [text, existing])
+  const template = () => downloadFile('kids-families-template.csv', '\ufeff' + [IMPORT_COLUMNS.map((c) => t(c)).join(','), 'Sample,Mary Sample,555-010-0000,Anna,2019-03-14,Peanuts', 'Sample,Mary Sample,555-010-0000,Ben,2021-11-02,'].join('\r\n'), 'text/csv')
+  const pick = (file?: File) => { if (file) void file.text().then(setText) }
+  return (
+    <KModal title={t('Import a list of families')} onClose={onClose}>
+      <p className="muted">{t('Use a spreadsheet with one row per child and these columns, in this order:')}</p>
+      <p className="kids-row">{IMPORT_COLUMNS.map((c) => <span key={c} className="kids-chip">{t(c)}</span>)}</p>
+      <p className="muted small">{t('Birth dates look like 2019-03-14 or 3/14/2019 (month first). Children with the same family name and phone are put in one family.')}</p>
+      <div className="kids-row">
+        <button onClick={template}>{t('Download a template')}</button>
+        <label className="kids-file"><span>{t('Choose a .csv file')}</span><input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={(e) => pick(e.target.files?.[0])} /></label>
+      </div>
+      <F label={t('Or copy the rows from your spreadsheet and paste them here')}>
+        <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
+      </F>
+      {text.trim() && (
+        <div className="kids-stack">
+          <p><b>{t('{families} families, {children} children', { families: found.families.length, children: found.children })}</b> {t('ready to import.')}</p>
+          {found.skipped > 0 && <p className="muted small">{t('Already registered with the same phone number, so skipped: {n}', { n: found.skipped })}</p>}
+          {found.bad.length > 0 && <p className="notice" role="alert">{t('These rows cannot be used and will be left out: {rows}. Each row needs a family name, a parent, a phone number, a child’s first name and a real birth date.', { rows: found.bad.slice(0, 20).join(', ') + (found.bad.length > 20 ? '…' : '') })}</p>}
+        </div>
+      )}
+      <div className="kids-actions">
+        <button onClick={onClose}>{t('Cancel')}</button>
+        <button className="primary" disabled={!found.families.length || busy} onClick={async () => { setBusy(true); const ok = await kids.saveFamilies(found.families); setBusy(false); if (ok) { toast(t('{families} families, {children} children', { families: found.families.length, children: found.children })); onClose() } }}>
+          {t('Import')}
+        </button>
+      </div>
+    </KModal>
   )
 }
 

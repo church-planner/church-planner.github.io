@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { realCheckIns, sameFamily, ageMonths, birthdayNear, checkInRows, missedLately, recentDays, cleanFamily, defaultSettings, makeCode, matchFamilies, roomFor, serviceChoices, type Family, type KidsData } from '../src/logic/kids'
+import { readDate, readFamilies, splitRows, realCheckIns, sameFamily, ageMonths, birthdayNear, checkInRows, missedLately, recentDays, cleanFamily, defaultSettings, makeCode, matchFamilies, roomFor, serviceChoices, type Family, type KidsData } from '../src/logic/kids'
 
 const child = (id: string, first: string, birth: string, extra = {}) => ({ id, first, last: 'Mwangi', birth, roomId: '', allergies: '', notes: '', ...extra })
 const family: Family = {
@@ -104,6 +104,41 @@ describe('team helpers', () => {
   it('sums up recent days, counting a child once and a new family on its first day only', () => {
     const d = { families: [family], checkins: [row('a', '2026-12-01'), row('z', '2026-12-01'), row('a', '2026-12-08')] }
     expect(recentDays(d)).toEqual([{ date: '2026-12-08', children: 1, firstTime: 0 }, { date: '2026-12-01', children: 2, firstTime: 1 }])
+  })
+})
+
+describe('importing a list of families', () => {
+  const ids = () => { let n = 0; return () => `id${++n}` }
+  it('splits tabs, commas and semicolons, and keeps commas inside quotes', () => {
+    expect(splitRows('a\tb\n\nc\td')).toEqual([['a', 'b'], ['c', 'd']])
+    expect(splitRows('"Doe, Jr",x\r\n"say ""hi""",y')).toEqual([['Doe, Jr', 'x'], ['say "hi"', 'y']])
+    expect(splitRows('a;b,c;d')).toEqual([['a', 'b,c', 'd']])
+  })
+  it('reads dates both ways and refuses impossible ones', () => {
+    expect(readDate('2019-3-4')).toBe('2019-03-04')
+    expect(readDate('3/14/2019')).toBe('2019-03-14')
+    expect(readDate('2/30/2019')).toBe('')
+    expect(readDate('soon')).toBe('')
+  })
+  it('groups rows into families, skips the heading, known phones and bad rows', () => {
+    const text = [
+      'Family name,Parent or guardian,Mobile phone,Child first name,Birth date,Allergies',
+      'Banda,Ruth Banda,555-010-9000,Tom,2018-05-01,',
+      'Banda,Ruth Banda,(555) 010 9000,Ana,6/2/2021,Eggs',
+      'Banda,Ruth Banda,555-010-9000,Tom,2018-05-01,',
+      'Mwangi,Grace Mwangi,5550101234,Amani,2019-03-14,',
+      'Nobirth,Some One,555-010-7777,Kid,,',
+      'Future,Some One,555-010-8888,Kid,2030-01-01,',
+    ].join('\n')
+    const out = readFamilies(text, [family], '2026-12-29', ids())
+    expect(out.families.map((f) => [f.name, f.children.map((c) => `${c.first} ${c.birth} ${c.allergies}`)])).toEqual([['Banda', ['Tom 2018-05-01 ', 'Ana 2021-06-02 Eggs']]])
+    expect(out.skipped).toBe(1)
+    expect(out.bad).toEqual([6, 7])
+    expect(out.children).toBe(2)
+    expect(out.families[0].created).toBe('')
+  })
+  it('works without a heading row', () => {
+    expect(readFamilies('Banda\tRuth Banda\t555-010-9000\tTom\t2018-05-01', [], '2026-12-29', ids()).families).toHaveLength(1)
   })
 })
 

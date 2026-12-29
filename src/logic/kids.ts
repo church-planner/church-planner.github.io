@@ -144,6 +144,69 @@ export function cleanFamily(draft: Family, today: string): { family: Family; pro
   return { family, problem }
 }
 
+/** Splits pasted spreadsheet text into rows of cells: tabs (copied from a spreadsheet), commas or semicolons, with "quoted" cells. */
+export function splitRows(text: string): string[][] {
+  const first = text.split(/\r?\n/, 1)[0] ?? ''
+  const count = (ch: string) => first.split(ch).length - 1
+  const sep = count('\t') ? '\t' : count(';') > count(',') ? ';' : ','
+  const rows: string[][] = []
+  let row: string[] = [], cell = '', quoted = false
+  const endRow = () => { row.push(cell.trim()); cell = ''; if (row.some((c) => c)) rows.push(row); row = [] }
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++ } else if (ch === '"') quoted = false
+      else cell += ch
+    } else if (ch === '"' && !cell.trim()) quoted = true
+    else if (ch === sep) { row.push(cell.trim()); cell = '' }
+    else if (ch === '\n') endRow()
+    else if (ch !== '\r') cell += ch
+  }
+  endRow()
+  return rows
+}
+
+/** A birth date as typed in a spreadsheet: 2019-03-14, or month/day/year as in 3/14/2019. Empty when it is not a real date. */
+export function readDate(value: string): string {
+  const v = value.trim()
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v)
+  let parts = m ? [+m[1], +m[2], +m[3]] : null
+  if (!parts && (m = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/.exec(v))) parts = [+m[3], +m[1], +m[2]]
+  if (!parts) return ''
+  const [y, mo, d] = parts
+  const date = new Date(Date.UTC(y, mo - 1, d))
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return ''
+  return date.toISOString().slice(0, 10)
+}
+
+export const IMPORT_COLUMNS = ['Family name', 'Parent or guardian', 'Mobile phone', 'Child first name', 'Birth date', 'Allergies or medical needs'] as const
+
+/**
+ * Families from a spreadsheet with one row per child, in the IMPORT_COLUMNS order. Rows with the same family
+ * name and phone become one family. A family whose phone is already registered is skipped, not doubled.
+ * `bad` lists the spreadsheet rows (1-based) that could not be used.
+ */
+export function readFamilies(text: string, existing: Family[], today: string, newId: () => string) {
+  const rows = splitRows(text)
+  const header = rows.length && !readDate(rows[0][4] ?? '') && !/\d{3}/.test(rows[0][2] ?? '') ? 1 : 0
+  const byKey = new Map<string, Family>()
+  const bad: number[] = []
+  rows.slice(header).forEach((cells, i) => {
+    const [name = '', parent = '', phone = '', first = '', birth = '', allergies = ''] = cells
+    const born = readDate(birth)
+    if (!name || !parent || digits(phone).length < 7 || !first || !born || ageMonths(born, today) === null) return void bad.push(i + header + 1)
+    const key = `${name.toLocaleLowerCase()}|${digits(phone)}`
+    // No `created` day: a family brought in from a list is not a first-time visitor when it first checks in.
+    const family = byKey.get(key) ?? { id: newId(), name, pickup: '', created: '', guardians: [{ name: parent, phone }], children: [] }
+    if (!family.children.some((c) => c.first.toLocaleLowerCase() === first.toLocaleLowerCase() && c.birth === born))
+      family.children.push({ id: newId(), first, last: name, birth: born, roomId: '', allergies, notes: '' })
+    byKey.set(key, family)
+  })
+  const all = [...byKey.values()]
+  const families = all.filter((f) => !sameFamily(existing, f))
+  return { families, skipped: all.length - families.length, bad, children: families.reduce((n, f) => n + f.children.length, 0) }
+}
+
 /** True when the child's birthday falls within a few days of the given day, either side. */
 export function birthdayNear(birth: string, on: string, days = 3): boolean {
   if (ageMonths(birth, on) === null) return false

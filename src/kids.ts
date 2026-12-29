@@ -171,6 +171,7 @@ export function useKids(backend: KidsBackend, onError: (message: string) => void
   return {
     data, failed, reload,
     day: (date: string) => backend.day(date),
+    saveFamilies: (list: Family[]) => change((d) => ({ ...d, families: merge(d.families, list) }), () => backend.put('families', list)),
     saveFamily: (f: Family) => change((d) => ({ ...d, families: merge(d.families, [f]) }), () => backend.put('families', [f])),
     removeFamily: (id: string) => change(
       (d) => ({ ...d, families: d.families.filter((f) => f.id !== id), checkins: d.checkins.filter((c) => c.familyId !== id) }),
