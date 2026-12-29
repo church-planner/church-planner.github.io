@@ -1615,4 +1615,9 @@ export const fr: Record<string, string> = {
   'The room on the child’s printed tag stays the same. Print the tags again if the teachers need it.': "La salle imprimée sur l'étiquette de l'enfant ne change pas. Réimprimez les étiquettes si les moniteurs en ont besoin.",
   'Undo the check-in of {name}? Use this only if the child was checked in by mistake and is not here.': "Annuler l'arrivée de {name} ? À utiliser seulement si l'enfant a été enregistré par erreur et n'est pas là.",
   'Checked in by mistake, undo': "Enregistré par erreur, annuler",
+  'Parent, on the locked screen': "Parent, sur l'écran verrouillé",
+  'The {name} family is already registered with this phone number. Close this and search for it instead of registering again.': "La famille {name} est déjà inscrite avec ce numéro de téléphone. Fermez cette fenêtre et cherchez-la au lieu de l'inscrire à nouveau.",
+  'Checked in by': "Arrivée enregistrée par",
+  'Checked out by': "Départ enregistré par",
+  'Download the last six weeks': "Télécharger les six dernières semaines",
 }

@@ -36,5 +36,5 @@ export default function KidsPreview() {
     { id: '3', email: 'singer@example.org', name: null, level: 'none' },
   ])
   const assign = async (target: string, choice: KidsLevel) => { setPeople(people.map((p) => (p.id === target ? { ...p, level: choice } : p))); return '' }
-  return <Kids access={{ level: 'director', manage: true, people, assign }} backend={backend} />
+  return <Kids access={{ level: 'director', manage: true, people, assign }} backend={backend} staff="Sample Director" />
 }

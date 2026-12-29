@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { signOut } from '../auth'
 import { locale, t } from '../i18n'
 import { cloudBackend, kidsLocked, kidsPin, setKidsLocked, setKidsPin, useKids, type Kids as KidsStore, type KidsAccess, type KidsBackend, type KidsLevel } from '../kids'
 import {
-  ageMonths, birthdayNear, checkInRows, cleanFamily, digits, matchFamilies, missedLately, openCheckIn, recentDays, roomFor, serviceChoices,
+  ageMonths, birthdayNear, checkInRows, cleanFamily, digits, matchFamilies, missedLately, openCheckIn, recentDays, roomFor, sameFamily, serviceChoices,
   type Child, type Family, type KidsCheckIn, type KidsData, type KidsSettings,
 } from '../logic/kids'
 import { useDB } from '../store'
@@ -63,7 +63,11 @@ function KModal({ title, onClose, children }: { title: string; onClose: () => vo
 }
 const F = ({ label, children }: { label: string; children: ReactNode }) => <label className="kids-f"><span>{label}</span>{children}</label>
 
-export default function Kids({ access, backend = cloudBackend }: { access: AccessApi; backend?: KidsBackend }) {
+/** The name of the person signed in on this device, written on each check-in and pickup. */
+const Staff = createContext('')
+const byText = (who?: string) => (who === 'kiosk' ? t('Parent, on the locked screen') : who ?? '')
+
+export default function Kids({ access, backend = cloudBackend, staff = '' }: { access: AccessApi; backend?: KidsBackend; staff?: string }) {
   if (access.level === 'none') {
     return (
       <div className="kids kids-stack">
@@ -77,7 +81,7 @@ export default function Kids({ access, backend = cloudBackend }: { access: Acces
       </div>
     )
   }
-  return <Team access={access} backend={backend} />
+  return <Staff.Provider value={staff}><Team access={access} backend={backend} /></Staff.Provider>
 }
 
 function Team({ access, backend }: { access: AccessApi; backend: KidsBackend }) {
@@ -200,9 +204,10 @@ function CheckInFlow({ kids, data, kiosk }: { kids: KidsStore; data: KidsData; k
   const choices = serviceChoices(data.settings.services, now.getDay(), now.getHours() * 60 + now.getMinutes())
   const chosen = service || choices.pick
 
+  const staff = useContext(Staff)
   async function checkIn() {
     if (!family || busy) return
-    const rows = checkInRows(data, family, picked, chosen, today(), new Date().toISOString(), newId)
+    const rows = checkInRows(data, family, picked, chosen, today(), new Date().toISOString(), newId).map((r) => ({ ...r, inBy: kiosk ? 'kiosk' : staff }))
     if (!rows.length) return
     setBusy(true)
     const ok = await kids.saveCheckIns(rows)
@@ -211,7 +216,7 @@ function CheckInFlow({ kids, data, kiosk }: { kids: KidsStore; data: KidsData; k
   }
 
   const formWindow = form && (
-    <FamilyForm family={form === 'new' ? undefined : form} settings={data.settings} simple={kiosk} onClose={() => setForm(undefined)}
+    <FamilyForm family={form === 'new' ? undefined : form} settings={data.settings} others={data.families} simple={kiosk} onClose={() => setForm(undefined)}
       onSave={async (f) => { if (await kids.saveFamily(f)) { setForm(undefined); setFamilyId(f.id); setPicked(new Set()) } }} />
   )
 
@@ -407,6 +412,7 @@ function Rooms({ kids, data }: { kids: KidsStore; data: KidsData }) {
   const [pickup, setPickup] = useState<KidsCheckIn>()
   const [reprint, setReprint] = useState<KidsCheckIn>()
   const [find, setFind] = useState('')
+  const staff = useContext(Staff)
   const [roster, setRoster] = useState<{ room: string; rows: KidsCheckIn[] }>()
   const [printing, setPrinting] = usePrint(false)
   useEffect(() => { if (!printing) setRoster(undefined) }, [printing])
@@ -420,7 +426,7 @@ function Rooms({ kids, data }: { kids: KidsStore; data: KidsData }) {
   const matches = asked ? inNow.filter((c) => c.code === asked) : []
   const release = (rows: KidsCheckIn[], outHow: 'code' | 'id', outBy: string) => {
     const outAt = new Date().toISOString()
-    return kids.saveCheckIns(rows.map((r) => ({ ...r, outAt, outHow, outBy })))
+    return kids.saveCheckIns(rows.map((r) => ({ ...r, outAt, outHow, outBy, outStaff: staff })))
   }
   const rooms = [...data.settings.rooms.map((r) => ({ ...r, known: true })), { id: '', name: t('No room'), min: 0, max: 0, capacity: 0, known: false }]
   return (
@@ -598,7 +604,7 @@ function Families({ kids, data, director }: { kids: KidsStore; data: KidsData; d
         {!list.length && <p className="muted kids-item">{data.families.length ? t('No family matches that search.') : t('No families yet. Add the first one.')}</p>}
       </div>
       {form && (
-        <FamilyForm family={form === 'new' ? undefined : form} settings={data.settings} onClose={() => setForm(undefined)}
+        <FamilyForm family={form === 'new' ? undefined : form} settings={data.settings} others={data.families} onClose={() => setForm(undefined)}
           onSave={async (f) => { if (await kids.saveFamily(f)) setForm(undefined) }}
           onDelete={director && form !== 'new' ? async () => { if (await kids.removeFamily(form.id)) setForm(undefined) } : undefined} />
       )}
@@ -608,8 +614,8 @@ function Families({ kids, data, director }: { kids: KidsStore; data: KidsData; d
 
 const blankChild = (): Child => ({ id: newId(), first: '', last: '', birth: '', roomId: '', allergies: '', notes: '' })
 
-function FamilyForm({ family, settings, simple, onSave, onDelete, onClose }: {
-  family?: Family; settings: KidsSettings; simple?: boolean; onSave: (f: Family) => void; onDelete?: () => void; onClose: () => void
+function FamilyForm({ family, settings, others, simple, onSave, onDelete, onClose }: {
+  family?: Family; settings: KidsSettings; others: Family[]; simple?: boolean; onSave: (f: Family) => void; onDelete?: () => void; onClose: () => void
 }) {
   const [d, setD] = useState<Family>(() => {
     const start: Family = family ? structuredClone(family) : { id: newId(), name: '', guardians: [], pickup: '', created: today(), children: [blankChild()] }
@@ -617,6 +623,7 @@ function FamilyForm({ family, settings, simple, onSave, onDelete, onClose }: {
     return start
   })
   const [error, setError] = useState('')
+  const twin = family ? undefined : sameFamily(others, d)
   const guardian = (i: number, key: 'name' | 'phone', value: string) => setD({ ...d, guardians: d.guardians.map((g, n) => (n === i ? { ...g, [key]: value } : g)) })
   const child = (i: number, patch: Partial<Child>) => setD({ ...d, children: d.children.map((c, n) => (n === i ? { ...c, ...patch } : c)) })
   function save() {
@@ -633,6 +640,7 @@ function FamilyForm({ family, settings, simple, onSave, onDelete, onClose }: {
         <F label={t('Second parent or guardian (optional)')}><input type="text" autoComplete="off" value={d.guardians[1].name} onChange={(e) => guardian(1, 'name', e.target.value)} /></F>
         <F label={t('Mobile phone')}><input type="tel" autoComplete="off" value={d.guardians[1].phone} onChange={(e) => guardian(1, 'phone', e.target.value)} /></F>
       </div>
+      {twin && <p className="notice" role="alert">{t('The {name} family is already registered with this phone number. Close this and search for it instead of registering again.', { name: twin.name })}</p>}
       <F label={t('Other adults allowed to pick up (optional)')}><input type="text" value={d.pickup} onChange={(e) => setD({ ...d, pickup: e.target.value })} /></F>
       {d.children.map((c, i) => (
         <div key={c.id} className="kids-childrow">
@@ -685,15 +693,18 @@ function Reports({ kids, data }: { kids: KidsStore; data: KidsData }) {
     void kids.day(date).then((rows) => { if (mine === request.current) setOlder({ date, rows }) }).catch(() => toast(t('Could not load that day.')))
   }, [date, oldest])
   const raw = [...(date >= oldest ? data.checkins.filter((c) => c.date === date) : older?.date === date ? older.rows : [])].sort((a, b) => a.inAt.localeCompare(b.inAt))
-  const head = [t('Child'), t('Room'), t('Service'), t('In'), t('Out'), t('Released by'), t('Code')]
-  const rows = raw.map((r) => {
+  const head = [t('Child'), t('Room'), t('Service'), t('In'), t('Checked in by'), t('Out'), t('Released by'), t('Checked out by'), t('Code')]
+  const line = (r: KidsCheckIn) => {
     const found = findChild(data, r.childId)
-    return [found ? `${found.child.first} ${found.child.last}` : t('Removed child'), roomName(data.settings, r.roomId), serviceText(r.service), clock(r.inAt), clock(r.outAt) || t('Still here'), releasedBy(r), r.code]
-  })
+    return [found ? `${found.child.first} ${found.child.last}` : t('Removed child'), roomName(data.settings, r.roomId), serviceText(r.service), clock(r.inAt), byText(r.inBy), clock(r.outAt) || t('Still here'), releasedBy(r), byText(r.outStaff), r.code]
+  }
+  const rows = raw.map(line)
+  const sheet = (name: string, table: string[][]) => downloadFile(name, '\ufeff' + table.map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(',')).join('\r\n'), 'text/csv')
+  const everything = () => sheet(`kids-check-in-${oldest}-to-${today()}.csv`, [[t('Date'), ...head], ...[...data.checkins].sort((a, b) => a.inAt.localeCompare(b.inAt)).map((r) => [r.date, ...line(r)])])
   const recent = useMemo(() => recentDays(data), [data])
   const missed = useMemo(() => missedLately(data, today()), [data])
   const firstTime = data.families.filter((f) => f.created === date && raw.some((c) => c.familyId === f.id)).length
-  const csv = () => downloadFile(`kids-check-in-${date}.csv`, '\ufeff' + [head, ...rows].map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(',')).join('\r\n'), 'text/csv')
+  const csv = () => sheet(`kids-check-in-${date}.csv`, [head, ...rows])
   const stats: [number, string][] = [
     [raw.length, t('children checked in')], [raw.filter((c) => !c.outAt).length, t('not picked up yet')],
     [firstTime, t('first-time families')], [raw.filter((c) => c.outAt && c.outHow !== 'code').length, t('released without a tag')],
@@ -718,7 +729,7 @@ function Reports({ kids, data }: { kids: KidsStore; data: KidsData }) {
       </div>
       {recent.length > 0 && (
         <div className="card kids-stack kids-tablewrap">
-          <h2>{t('Recent days')}</h2>
+          <div className="kids-row kids-spread"><h2>{t('Recent days')}</h2><button onClick={everything}>{t('Download the last six weeks')}</button></div>
           <table>
             <thead><tr><th>{t('Day')}</th><th>{t('Children')}</th><th>{t('First-time families')}</th></tr></thead>
             <tbody>

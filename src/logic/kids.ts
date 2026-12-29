@@ -46,6 +46,9 @@ export interface KidsCheckIn {
   inAt: string
   outAt: string
   /** How the child was released: by the tag's code, or to a named adult whose ID was checked. */
+  /** Who was signed in on the device that checked the child in ('kiosk' on a screen locked for parents) and out. */
+  inBy?: string
+  outStaff?: string
   /** How the child left. 'mistake' is a check-in that was undone: it is kept in the database but never shown or counted. */
   outHow: '' | 'code' | 'id' | 'mistake'
   outBy: string
@@ -183,6 +186,13 @@ export function recentDays(data: Pick<KidsData, 'families' | 'checkins'>, limit 
     children: day.children.size,
     firstTime: data.families.filter((f) => f.created === date && day.families.has(f.id)).length,
   }))
+}
+
+/** A family already registered with one of these phone numbers, so a parent is not registered twice. */
+export function sameFamily(families: Family[], draft: Family): Family | undefined {
+  const phones = draft.guardians.map((g) => digits(g.phone)).filter((p) => p.length >= 7)
+  if (!phones.length) return undefined
+  return families.find((f) => f.id !== draft.id && f.guardians.some((g) => phones.includes(digits(g.phone))))
 }
 
 /** Check-ins that really happened: the ones undone as a mistake are left out. */

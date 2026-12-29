@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { realCheckIns, ageMonths, birthdayNear, checkInRows, missedLately, recentDays, cleanFamily, defaultSettings, makeCode, matchFamilies, roomFor, serviceChoices, type Family, type KidsData } from '../src/logic/kids'
+import { realCheckIns, sameFamily, ageMonths, birthdayNear, checkInRows, missedLately, recentDays, cleanFamily, defaultSettings, makeCode, matchFamilies, roomFor, serviceChoices, type Family, type KidsData } from '../src/logic/kids'
 
 const child = (id: string, first: string, birth: string, extra = {}) => ({ id, first, last: 'Mwangi', birth, roomId: '', allergies: '', notes: '', ...extra })
 const family: Family = {
@@ -94,6 +94,12 @@ describe('team helpers', () => {
   it('leaves out a check-in that was undone as a mistake', () => {
     const rows = [row('a', '2026-12-01'), { ...row('z', '2026-12-01'), outAt: 'x', outHow: 'mistake' as const }]
     expect(realCheckIns(rows).map((r) => r.childId)).toEqual(['a'])
+  })
+  it('finds a family already registered with the same phone, however it is typed', () => {
+    const draft = { ...family, id: 'new', guardians: [{ name: 'Someone', phone: family.guardians[0].phone.replace(/\D/g, '') }] }
+    expect(sameFamily([family], draft)?.id).toBe(family.id)
+    expect(sameFamily([family], { ...draft, guardians: [{ name: 'Someone', phone: '555' }] })).toBeUndefined()
+    expect(sameFamily([family], family)).toBeUndefined()
   })
   it('sums up recent days, counting a child once and a new family on its first day only', () => {
     const d = { families: [family], checkins: [row('a', '2026-12-01'), row('z', '2026-12-01'), row('a', '2026-12-08')] }

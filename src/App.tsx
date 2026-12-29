@@ -226,7 +226,7 @@ export default function App() {
   else if (full && section === 'checkins') page = <CheckIns key={id ?? ''} sessionId={id} />
   else if (choir && (section === 'finance' || section === 'giving')) page = <Finance />
   else if (section === 'auditions' && admin) page = <Auditions />
-  else if (section === 'kids' && kidsOpen) page = <Kids access={kids} />
+  else if (section === 'kids' && kidsOpen) page = <Kids access={kids} staff={me ? `${me.firstName} ${me.lastName}`.trim() : auth.email} />
   // Local development only: the kids screens with made-up families, nothing saved.
   else if (import.meta.env.DEV && section === 'preview-kids') page = <KidsPreview />
   else if (section === 'settings') page = <Settings />
