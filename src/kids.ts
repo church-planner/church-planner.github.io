@@ -54,6 +54,8 @@ export interface KidsBackend {
   day(date: string): Promise<KidsCheckIn[]>
   put(collection: Collection, items: { id: string }[]): Promise<void>
   removeFamily(id: string): Promise<void>
+  /** Calls back whenever someone changes the kids data; returns how to stop. Optional: without it the page just polls. */
+  watch?(changed: () => void): () => void
 }
 
 const daysAgo = (n: number) => {
@@ -93,6 +95,12 @@ export const cloudBackend: KidsBackend = {
     if (gone.error) throw new Error(gone.error.message)
     const { error } = await supabase.from('kids_records').delete().eq('collection', 'families').eq('id', id)
     if (error) throw new Error(error.message)
+  },
+  watch(changed) {
+    const channel = supabase.channel('kids-' + crypto.randomUUID())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'kids_records' }, changed)
+      .subscribe()
+    return () => { void supabase.removeChannel(channel) }
   },
 }
 
@@ -134,10 +142,13 @@ export function useKids(backend: KidsBackend, onError: (message: string) => void
   useEffect(() => {
     void reload()
     const tick = () => { if (!document.hidden) void reload() }
-    const timer = setInterval(tick, 15000)
+    // Live changes arrive within a second; the timer is the fallback for a dropped connection.
+    const timer = setInterval(tick, 20000)
+    let soon = 0
+    const stop = backend.watch?.(() => { clearTimeout(soon); soon = window.setTimeout(tick, 350) })
     addEventListener('focus', tick)
     document.addEventListener('visibilitychange', tick)
-    return () => { clearInterval(timer); removeEventListener('focus', tick); document.removeEventListener('visibilitychange', tick) }
+    return () => { clearInterval(timer); clearTimeout(soon); stop?.(); removeEventListener('focus', tick); document.removeEventListener('visibilitychange', tick) }
   }, [reload])
 
   async function change(apply: (d: KidsData) => KidsData, send: () => Promise<void>) {
