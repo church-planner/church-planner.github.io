@@ -15,6 +15,13 @@ type AccessApi = KidsAccess & { assign: (target: string, choice: KidsLevel) => P
 type Tab = 'checkin' | 'rooms' | 'families' | 'reports' | 'settings'
 
 const newId = () => crypto.randomUUID()
+/** "1 family, 2 children": the counts in words, right for one or many. */
+const countText = (families: number, children: number) =>
+  `${families === 1 ? t('1 family') : t('{n} families', { n: families })}, ${children === 1 ? t('1 child') : t('{n} children', { n: children })}`
+const longDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString(locale(), { year: 'numeric', month: 'long', day: 'numeric' })
+}
 const ageText = (birth: string) => {
   const m = ageMonths(birth, today())
   return m === null ? t('Age not set') : m >= 12 ? t('{n} yr', { n: Math.floor(m / 12) }) : t('{n} mo', { n: m })
@@ -606,7 +613,7 @@ function Families({ kids, data, director }: { kids: KidsStore; data: KidsData; d
   return (
     <div className="kids-stack">
       <div className="kids-row kids-spread">
-        <p className="muted">{t('{families} families, {children} children', { families: data.families.length, children })}</p>
+        <p className="muted">{countText(data.families.length, children)}</p>
         <div className="kids-row">
           {director && <button onClick={() => setImporting(true)}>{t('Import a list')}</button>}
           <button className="primary" onClick={() => setForm('new')}>{t('Add a family')}</button>
@@ -661,14 +668,25 @@ function ImportDialog({ kids, existing, onClose }: { kids: KidsStore; existing: 
       </F>
       {text.trim() && (
         <div className="kids-stack">
-          <p><b>{t('{families} families, {children} children', { families: found.families.length, children: found.children })}</b> {t('ready to import.')}</p>
+          <p><b>{countText(found.families.length, found.children)}</b> {t('ready to import.')}</p>
+          {found.families.length > 0 && (
+            <div>
+              <p className="muted small">{t('Check the birth dates before importing:')}</p>
+              <ul className="kids-preview">
+                {found.families.flatMap((f) => f.children.map((c) => ({ f, c }))).slice(0, 6).map(({ f, c }) => (
+                  <li key={c.id}><b>{c.first} {f.name}</b><span>{longDate(c.birth)} · {ageText(c.birth)}</span></li>
+                ))}
+              </ul>
+              {found.children > 6 && <p className="muted small">{t('and {n} more', { n: found.children - 6 })}</p>}
+            </div>
+          )}
           {found.skipped > 0 && <p className="muted small">{t('Already registered with the same phone number, so skipped: {n}', { n: found.skipped })}</p>}
           {found.bad.length > 0 && <p className="notice" role="alert">{t('These rows cannot be used and will be left out: {rows}. Each row needs a family name, a parent, a phone number, a child’s first name and a real birth date.', { rows: found.bad.slice(0, 20).join(', ') + (found.bad.length > 20 ? '…' : '') })}</p>}
         </div>
       )}
       <div className="kids-actions">
         <button onClick={onClose}>{t('Cancel')}</button>
-        <button className="primary" disabled={!found.families.length || busy} onClick={async () => { setBusy(true); const ok = await kids.saveFamilies(found.families); setBusy(false); if (ok) { toast(t('{families} families, {children} children', { families: found.families.length, children: found.children })); onClose() } }}>
+        <button className="primary" disabled={!found.families.length || busy} onClick={async () => { setBusy(true); const ok = await kids.saveFamilies(found.families); setBusy(false); if (ok) { toast(countText(found.families.length, found.children)); onClose() } }}>
           {t('Import')}
         </button>
       </div>

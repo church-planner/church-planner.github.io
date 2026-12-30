@@ -118,6 +118,10 @@ button.kids-item.pick:hover { background:var(--accent-soft); }
 .kids-more summary { cursor:pointer; font-weight:700; color:var(--muted); }
 .kids-more[open] summary { margin-bottom:.7rem; }
 
+.kids-preview { list-style:none; margin:.3rem 0 0; padding:0; border:1px solid var(--line); border-radius:12px; }
+.kids-preview li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.1rem .8rem; padding:.45rem .7rem; }
+.kids-preview li + li { border-top:1px solid var(--line); }
+.kids-preview span { color:var(--muted); }
 .kids-steps { margin:0; padding-left:1.3rem; display:flex; flex-direction:column; gap:.6rem; }
 .kids-steps li::marker { font-weight:800; }
 .kids-file { position:relative; display:inline-flex; align-items:center; min-height:44px; padding:0 1rem; border:1.5px solid var(--line); border-radius:var(--r-md, 12px); background:var(--surface, #fff); font-weight:700; cursor:pointer; }
