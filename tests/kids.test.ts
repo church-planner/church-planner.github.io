@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readDate, readFamilies, splitRows, realCheckIns, sameFamily, ageMonths, birthdayNear, checkInRows, missedLately, recentDays, cleanFamily, defaultSettings, makeCode, matchFamilies, roomFor, serviceChoices, type Family, type KidsData } from '../src/logic/kids'
+import { looksDayFirst, readDate, readFamilies, splitRows, realCheckIns, sameFamily, ageMonths, birthdayNear, checkInRows, missedLately, recentDays, cleanFamily, defaultSettings, makeCode, matchFamilies, roomFor, serviceChoices, type Family, type KidsData } from '../src/logic/kids'
 
 const child = (id: string, first: string, birth: string, extra = {}) => ({ id, first, last: 'Mwangi', birth, roomId: '', allergies: '', notes: '', ...extra })
 const family: Family = {
@@ -136,6 +136,16 @@ describe('importing a list of families', () => {
     expect(out.bad).toEqual([6, 7])
     expect(out.children).toBe(2)
     expect(out.families[0].created).toBe('')
+  })
+  it('reads day-first dates when asked, and notices a list that can only be day-first', () => {
+    expect(readDate('14/3/2019', true)).toBe('2019-03-14')
+    expect(readDate('14-03-2019', true)).toBe('2019-03-14')
+    expect(readDate('14/3/2019')).toBe('')
+    const row = (d: string) => `Banda,Ruth Banda,555-010-9000,Tom,${d},`
+    expect(looksDayFirst([row('5/6/2019'), row('25/6/2019')].join('\n'))).toBe(true)
+    expect(looksDayFirst([row('5/6/2019'), row('6/25/2019')].join('\n'))).toBe(false)
+    expect(looksDayFirst(row('5/6/2019'))).toBe(false)
+    expect(readFamilies(row('25/6/2019'), [], '2026-12-29', ids(), true).families[0].children[0].birth).toBe('2019-06-25')
   })
   it('works without a heading row', () => {
     expect(readFamilies('Banda\tRuth Banda\t555-010-9000\tTom\t2018-05-01', [], '2026-12-29', ids()).families).toHaveLength(1)

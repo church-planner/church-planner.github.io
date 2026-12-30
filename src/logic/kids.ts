@@ -166,17 +166,27 @@ export function splitRows(text: string): string[][] {
   return rows
 }
 
-/** A birth date as typed in a spreadsheet: 2019-03-14, or month/day/year as in 3/14/2019. Empty when it is not a real date. */
-export function readDate(value: string): string {
+/** A birth date as typed in a spreadsheet: 2019-03-14, or 3/14/2019 (14/3/2019 when dayFirst). Empty when it is not a real date. */
+export function readDate(value: string, dayFirst = false): string {
   const v = value.trim()
   let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v)
   let parts = m ? [+m[1], +m[2], +m[3]] : null
-  if (!parts && (m = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/.exec(v))) parts = [+m[3], +m[1], +m[2]]
+  if (!parts && (m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(v))) parts = dayFirst ? [+m[3], +m[2], +m[1]] : [+m[3], +m[1], +m[2]]
   if (!parts) return ''
   const [y, mo, d] = parts
   const date = new Date(Date.UTC(y, mo - 1, d))
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return ''
   return date.toISOString().slice(0, 10)
+}
+
+/** True when the birth dates in a pasted list can only be day-first (a first number above 12 and never a second one). */
+export function looksDayFirst(text: string): boolean {
+  let first = false, second = false
+  for (const row of splitRows(text)) {
+    const m = /^(\d{1,2})[/.-](\d{1,2})[/.-]\d{4}$/.exec(row[4] ?? '')
+    if (m) { if (+m[1] > 12) first = true; if (+m[2] > 12) second = true }
+  }
+  return first && !second
 }
 
 export const IMPORT_COLUMNS = ['Family name', 'Parent or guardian', 'Mobile phone', 'Child first name', 'Birth date', 'Allergies or medical needs'] as const
@@ -186,14 +196,14 @@ export const IMPORT_COLUMNS = ['Family name', 'Parent or guardian', 'Mobile phon
  * name and phone become one family. A family whose phone is already registered is skipped, not doubled.
  * `bad` lists the spreadsheet rows (1-based) that could not be used.
  */
-export function readFamilies(text: string, existing: Family[], today: string, newId: () => string) {
+export function readFamilies(text: string, existing: Family[], today: string, newId: () => string, dayFirst = false) {
   const rows = splitRows(text)
-  const header = rows.length && !readDate(rows[0][4] ?? '') && !/\d{3}/.test(rows[0][2] ?? '') ? 1 : 0
+  const header = rows.length && !/\d{4}/.test(rows[0][4] ?? '') && !/\d{3}/.test(rows[0][2] ?? '') ? 1 : 0
   const byKey = new Map<string, Family>()
   const bad: number[] = []
   rows.slice(header).forEach((cells, i) => {
     const [name = '', parent = '', phone = '', first = '', birth = '', allergies = ''] = cells
-    const born = readDate(birth)
+    const born = readDate(birth, dayFirst)
     if (!name || !parent || digits(phone).length < 7 || !first || !born || ageMonths(born, today) === null) return void bad.push(i + header + 1)
     const key = `${name.toLocaleLowerCase()}|${digits(phone)}`
     // No `created` day: a family brought in from a list is not a first-time visitor when it first checks in.

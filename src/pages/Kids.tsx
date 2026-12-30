@@ -4,7 +4,7 @@ import { signOut } from '../auth'
 import { locale, t } from '../i18n'
 import { cloudBackend, kidsLocked, kidsPin, setKidsLocked, setKidsPin, useKids, type Kids as KidsStore, type KidsAccess, type KidsBackend, type KidsLevel } from '../kids'
 import {
-  ageMonths, birthdayNear, checkInRows, cleanFamily, digits, matchFamilies, missedLately, openCheckIn, IMPORT_COLUMNS, readFamilies, recentDays, roomFor, sameFamily, serviceChoices,
+  ageMonths, birthdayNear, checkInRows, cleanFamily, digits, matchFamilies, missedLately, openCheckIn, IMPORT_COLUMNS, looksDayFirst, readFamilies, recentDays, roomFor, sameFamily, serviceChoices,
   type Child, type Family, type KidsCheckIn, type KidsData, type KidsSettings,
 } from '../logic/kids'
 import { useDB } from '../store'
@@ -636,20 +636,28 @@ function Families({ kids, data, director }: { kids: KidsStore; data: KidsData; d
 function ImportDialog({ kids, existing, onClose }: { kids: KidsStore; existing: Family[]; onClose: () => void }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
-  const found = useMemo(() => readFamilies(text, existing, today(), newId), [text, existing])
+  const [order, setOrder] = useState<'mdy' | 'dmy'>()
+  const dayFirst = order ? order === 'dmy' : looksDayFirst(text)
+  const found = useMemo(() => readFamilies(text, existing, today(), newId, dayFirst), [text, existing, dayFirst])
   const template = () => downloadFile('kids-families-template.csv', '\ufeff' + [IMPORT_COLUMNS.map((c) => t(c)).join(','), 'Sample,Mary Sample,555-010-0000,Anna,2019-03-14,Peanuts', 'Sample,Mary Sample,555-010-0000,Ben,2021-11-02,'].join('\r\n'), 'text/csv')
   const pick = (file?: File) => { if (file) void file.text().then(setText) }
   return (
     <KModal title={t('Import a list of families')} onClose={onClose}>
       <p className="muted">{t('Use a spreadsheet with one row per child and these columns, in this order:')}</p>
       <p className="kids-row">{IMPORT_COLUMNS.map((c) => <span key={c} className="kids-chip">{t(c)}</span>)}</p>
-      <p className="muted small">{t('Birth dates look like 2019-03-14 or 3/14/2019 (month first). Children with the same family name and phone are put in one family.')}</p>
+      <p className="muted small">{t('Children with the same family name and phone are put in one family.')}</p>
       <div className="kids-row">
         <button onClick={template}>{t('Download a template')}</button>
         <label className="kids-file"><span>{t('Choose a .csv file')}</span><input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={(e) => pick(e.target.files?.[0])} /></label>
       </div>
       <F label={t('Or copy the rows from your spreadsheet and paste them here')}>
         <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
+      </F>
+      <F label={t('How dates are written in your list')}>
+        <select value={dayFirst ? 'dmy' : 'mdy'} onChange={(e) => setOrder(e.target.value as 'mdy' | 'dmy')}>
+          <option value="mdy">{t('Month first: 3/14/2019')}</option>
+          <option value="dmy">{t('Day first: 14/3/2019')}</option>
+        </select>
       </F>
       {text.trim() && (
         <div className="kids-stack">
