@@ -2,14 +2,14 @@ import {useEffect, useState} from 'react'
 import {supabase} from '../cloud'
 import {lang} from '../i18n'
 import {useIsAdmin} from '../auth'
-import {previous} from '../serviceFlowPrevious'
-import {release} from '../serviceFlowRelease'
+import {authenticatedRelease} from '../authenticatedRelease'
+import {release as base} from '../serviceFlowRelease'
 
-const latest=release
+
 const storage=supabase.storage.from('serviceflow-releases')
 const fileName=(i:number)=>String(i).padStart(4,'0')+'.part'
 const tr=(en:string,fr:string)=>lang==='fr'?fr:en
-async function verify(blob:Blob,i:number,release:typeof previous){
+async function verify(blob:Blob,i:number,release:typeof base){
  const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())
  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==release.parts[i])
  throw Error('integrity')
@@ -17,44 +17,47 @@ async function verify(blob:Blob,i:number,release:typeof previous){
 export default function ServiceFlowDownload(){
  const admin=useIsAdmin()
  const [ready,setReady]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[progress,setProgress]=useState(0)
+ const [release,setRelease]=useState(base)
  async function check(){
+ try{
+ const prefix='0'.repeat(64)
+ const index=await storage.list(prefix)
+ if(index.error)throw Error()
+ let release=base
+ if(index.data.some(x=>x.name==='0000.part')){
+  const object=await storage.download(prefix+'/0000.part')
+  if(!object.data)throw Error()
+  release=await authenticatedRelease(object.data)
+ }
+ setRelease(release)
  const {data,error}=await storage.list(release.hash,{limit:500})
  if(error){setMessage(tr('Private storage unavailable. Check your connection and admin access.','Stockage privé indisponible. Vérifiez votre connexion et vos droits.'));return}
  const names=new Set(data.map(v=>v.name))
  const complete=release.parts.every((_,i)=>names.has(fileName(i)))
  setReady(complete)
- setMessage(complete?'':tr('An administrator must upload the verified installer once before downloading.','Un administrateur doit déposer le fichier vérifié avant le premier téléchargement.'))
+ setMessage(complete?'':tr('Release incomplete. Please retry later.','Version incomplète. Réessayez plus tard.'))
+ }catch{setReady(false);setMessage(tr('Could not verify the private release.','Impossible de vérifier la version privée.'))}
  }
- useEffect(()=>{if(admin)void check()},[admin])
+ useEffect(()=>{if(!admin)return;void check();const id=setInterval(()=>{if(!document.hidden)void check()},300000);return ()=>clearInterval(id)},[admin])
  if(!admin)return null
- async function transfer(source?:File,release:typeof previous=latest){
+ async function transfer(){
  if(busy)return
+ const selected=release
  setBusy(true);setProgress(0)
- const total=release.parts.length
+ const total=selected.parts.length
  const chunks:Blob[]=[]
  try{
- if(source){
- setMessage(tr('Checking this release…','Vérification de la version…'))
- if(source.size!==release.size)throw Error('integrity')
- for(let i=0;i<total;i++)await verify(source.slice(i*release.chunk,(i+1)*release.chunk),i,release)
- }
- setMessage(source?tr('Uploading privately…','Envoi privé…'):tr('Downloading and verifying…','Téléchargement et vérification…'))
+ setMessage(tr('Downloading and verifying…','Téléchargement et vérification…'))
  for(let i=0;i<total;i++){
- const key=release.hash+'/'+fileName(i)
- if(source){
- const bytes=await source.slice(i*release.chunk,(i+1)*release.chunk).arrayBuffer()
- const {error}=await storage.upload(key,bytes,{upsert:true,contentType:'application/octet-stream',cacheControl:'0'})
- if(error)throw error
- }else{
+ const key=selected.hash+'/'+fileName(i)
  const {data,error}=await storage.download(key)
  if(error||!data)throw error
  await verify(data,i,release)
  chunks.push(data)
- }
  setProgress(i+1)
  }
- if(source){await check();setMessage(tr('Upload completed.','Envoi terminé.'))}
- else{
+
+ {
  const blob=new Blob(chunks,{type:'application/octet-stream'})
  if(blob.size!==release.size)throw Error('integrity')
  const link=document.createElement('a')
@@ -74,14 +77,6 @@ export default function ServiceFlowDownload(){
  <button className="primary" disabled={busy||!ready} onClick={()=>void transfer()}>{tr('Download ServiceFlow for Windows','Télécharger ServiceFlow pour Windows')}</button>
  {busy&&<progress style={{width:'100%'}} value={progress} max={release.parts.length}/>}
  <small role="status">{message}</small>
- {!ready && !busy && <button onClick={()=>void transfer(undefined,previous)}>{tr('Download previous version','Télécharger la version précédente')} · {previous.version}</button>}
- <details open={!ready}><summary>{tr('Verified installer upload','Déposer le fichier vérifié')}</summary>
- <p className="muted small" style={{overflowWrap:'anywhere'}}>SHA-256 · {release.hash}</p>
- <input type="file" disabled={busy} accept=".exe" aria-label={tr('Select installer','Choisir le fichier')} onChange={e=>{
- const f=e.target.files?.[0];e.target.value=''
- if(f&&confirm(tr('Upload this verified release to private administrator storage?','Envoyer cette version au stockage privé des administrateurs ?')))void transfer(f)
- }}/>
- <button disabled={busy} onClick={()=>void check()}>{tr('Check availability','Vérifier la disponibilité')}</button>
- </details>
+ <button disabled={busy} onClick={()=>void check()}>{tr('Check for updates','Rechercher des mises à jour')}</button>
  </section>
 }
