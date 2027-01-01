@@ -8,6 +8,7 @@ import type { DB } from '../types'
 import { t } from '../i18n'
 import { supabase } from '../cloud'
 import { Field, Header, LangSwitch, Modal, downloadFile, formData, toast, today } from '../ui'
+import ServiceFlowDownload from './ServiceFlowDownload'
 import Account from './Account'
 import Install from './Install'
 import Reminders from './Reminders'
@@ -86,6 +87,7 @@ export default function Settings() {
           <NotificationSettings />
           {language}
           <Install />
+          <ServiceFlowDownload />
         </>}
 
         {current[0] === 'church' && <>
