@@ -2,12 +2,14 @@ import {useEffect, useState} from 'react'
 import {supabase} from '../cloud'
 import {lang} from '../i18n'
 import {useIsAdmin} from '../auth'
+import {previous} from '../serviceFlowPrevious'
 import {release} from '../serviceFlowRelease'
 
+const latest=release
 const storage=supabase.storage.from('serviceflow-releases')
 const fileName=(i:number)=>String(i).padStart(4,'0')+'.part'
 const tr=(en:string,fr:string)=>lang==='fr'?fr:en
-async function verify(blob:Blob,i:number){
+async function verify(blob:Blob,i:number,release:typeof previous){
  const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())
  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==release.parts[i])
  throw Error('integrity')
@@ -25,7 +27,7 @@ export default function ServiceFlowDownload(){
  }
  useEffect(()=>{if(admin)void check()},[admin])
  if(!admin)return null
- async function transfer(source?:File){
+ async function transfer(source?:File,release:typeof previous=latest){
  if(busy)return
  setBusy(true);setProgress(0)
  const total=release.parts.length
@@ -34,7 +36,7 @@ export default function ServiceFlowDownload(){
  if(source){
  setMessage(tr('Checking this release…','Vérification de la version…'))
  if(source.size!==release.size)throw Error('integrity')
- for(let i=0;i<total;i++)await verify(source.slice(i*release.chunk,(i+1)*release.chunk),i)
+ for(let i=0;i<total;i++)await verify(source.slice(i*release.chunk,(i+1)*release.chunk),i,release)
  }
  setMessage(source?tr('Uploading privately…','Envoi privé…'):tr('Downloading and verifying…','Téléchargement et vérification…'))
  for(let i=0;i<total;i++){
@@ -46,7 +48,7 @@ export default function ServiceFlowDownload(){
  }else{
  const {data,error}=await storage.download(key)
  if(error||!data)throw error
- await verify(data,i)
+ await verify(data,i,release)
  chunks.push(data)
  }
  setProgress(i+1)
@@ -72,6 +74,7 @@ export default function ServiceFlowDownload(){
  <button className="primary" disabled={busy||!ready} onClick={()=>void transfer()}>{tr('Download ServiceFlow for Windows','Télécharger ServiceFlow pour Windows')}</button>
  {busy&&<progress style={{width:'100%'}} value={progress} max={release.parts.length}/>}
  <small role="status">{message}</small>
+ {!ready && !busy && <button onClick={()=>void transfer(undefined,previous)}>{tr('Download previous version','Télécharger la version précédente')} · {previous.version}</button>}
  <details open={!ready}><summary>{tr('Verified installer upload','Déposer le fichier vérifié')}</summary>
  <p className="muted small" style={{overflowWrap:'anywhere'}}>SHA-256 · {release.hash}</p>
  <input type="file" disabled={busy} accept=".exe" aria-label={tr('Select installer','Choisir le fichier')} onChange={e=>{
